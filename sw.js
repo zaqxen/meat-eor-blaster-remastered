@@ -1,23 +1,38 @@
-/* Scoped offline cache for Meat-eor Blaster Remastered. */
+/* Offline cache scoped to this GitHub Pages project. */
 const PREFIX = "meat-eor-remastered-";
-const CACHE = PREFIX + "baseline-v1";
+const CACHE = PREFIX + "production-20261203-1";
 const FILES = ["./index.html", "./BOMB_dragon-studio-cinematic-boom-405463.mp3", "./EXPLODE_freesound_community-explosion-sfx-43814.mp3", "./UFO_universfield-cinematic-impact-boom-03-294435.mp3"];
 self.addEventListener("install", event => {
-  event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(FILES)));
+  event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(FILES)).then(() => self.skipWaiting()));
 });
 self.addEventListener("activate", event => {
   event.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(key => key.startsWith(PREFIX) && key !== CACHE).map(key => caches.delete(key)))).then(() => self.clients.claim()));
 });
+async function serveAsset(request, url) {
+  const cache = await caches.open(CACHE);
+  const cached = await cache.match(url);
+  if (!cached) return fetch(request);
+  const range = request.headers.get("Range");
+  if (!range) return cached;
+  const match = /^bytes=(\d*)-(\d*)$/.exec(range);
+  if (!match || (!match[1] && !match[2])) return fetch(request);
+  const data = await cached.arrayBuffer();
+  const size = data.byteLength;
+  let start = match[1] ? Number(match[1]) : Math.max(0, size - Number(match[2]));
+  let end = match[1] && match[2] ? Math.min(Number(match[2]), size-1) : size-1;
+  if (start >= size || start > end) return new Response(null,{status:416,headers:{"Content-Range":"bytes */"+size}});
+  return new Response(data.slice(start,end+1),{status:206,headers:{"Content-Type":cached.headers.get("Content-Type")||"audio/mpeg","Content-Range":"bytes "+start+"-"+end+"/"+size,"Content-Length":String(end-start+1),"Accept-Ranges":"bytes"}});
+}
 self.addEventListener("fetch", event => {
   const request = event.request;
-  if (request.method !== "GET" || request.headers.has("range")) return;
+  if (request.method !== "GET") return;
   const url = new URL(request.url);
   const scope = new URL(self.registration.scope);
   if (url.origin !== scope.origin || !url.pathname.startsWith(scope.pathname)) return;
   if (request.mode === "navigate") {
-    event.respondWith(fetch(request).catch(() => caches.open(CACHE).then(cache => cache.match("./index.html"))));
+    event.respondWith((async()=>{try{const response=await fetch(request);if(response.ok){const cache=await caches.open(CACHE);await cache.put("./index.html",response.clone());}return response;}catch{const cache=await caches.open(CACHE);return (await cache.match("./index.html"))||Response.error();}})());
     return;
   }
   if (!FILES.some(file => new URL(file, scope).href === url.href)) return;
-  event.respondWith(caches.open(CACHE).then(async cache => (await cache.match(request)) || fetch(request)));
+  event.respondWith(serveAsset(request,url.href));
 });
