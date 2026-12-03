@@ -36,6 +36,25 @@ function runChecks(html){
   assert(html.includes("reward: isBomb ? 0 : standardReward ? 3 : 5"),"Original reward amounts retained");
   assert(html.includes("Math.max(1,state.cycle)-1)%6"),"Terrain rotates by cycle");
   assert(html.includes("function remasterFxSprite("),"Cached effect sprite generator");
+  const choose=new Function(between("function chooseRenderScale(","function remasterRenderScale(")+"return chooseRenderScale;")();
+  for(const [scale,dpr,lite,q,adaptive,expected] of [[1,1,false,1,true,1],[1,3,false,1,true,3],[2,1,false,1,true,2],[2,2,false,1,true,3],[.5,2,false,1,true,1],[1.2,2,false,1,true,2.5],[1,3,true,1,true,1],[1,3,false,.4,true,1],[1,3,false,.6,true,2],[1,3,false,.3,false,3]])assert(choose(scale,dpr,lite,q,adaptive)===expected,"Physical backing resolution");
+  const resize=new Function(between("function resizeLogicalCanvas(","function syncRemasterResolution(")+"return resizeLogicalCanvas;")();
+  const ctx={canvas:{width:360,height:640},setTransform(...args){this.transform=args;}};
+  resize(ctx,360,640,3);
+  assert(ctx.canvas.width===1080&&ctx.canvas.height===1920,"3x physical canvas");
+  assert(ctx.transform[0]===3&&ctx.transform[3]===3,"Logical transform retained");
+  resize(ctx,360,640,1);
+  assert(ctx.canvas.width===360&&ctx.canvas.height===640,"Lite backing canvas");
+  const launcher=new Function("remaster",between("function launcherGeometry(","function renderApprovedLauncher(")+"return {launcherGeometry,rocketVisualPosition};")({approved:true});
+  const geometry=launcher.launcherGeometry(360,640);
+  assert(geometry.baseX+geometry.baseW/2===geometry.x,"Base centered on pivot");
+  assert(geometry.barrelW-16===geometry.muzzle,"Muzzle aligned to barrel");
+  const rocket={x:180,y:566,tx:180,ty:180,launchedAt:100};
+  const start=launcher.rocketVisualPosition(rocket,100,360,640);
+  const end=launcher.rocketVisualPosition(rocket,200,360,640);
+  assert(Math.abs(start.x-180)<1e-6&&Math.abs(start.y-(geometry.y-geometry.muzzle))<1e-6,"Visual rocket starts at muzzle");
+  assert(end.x===rocket.x&&end.y===rocket.y,"Visual rocket returns to simulation trajectory");
+  assert(html.includes('image.src="./world-launcher.webp"'),"World atlas integration");
   return {checks,variants:[...seen],inlineScripts:scripts.length};
 }
 
