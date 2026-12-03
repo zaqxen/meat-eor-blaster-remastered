@@ -1716,6 +1716,8 @@ html,body{width:100%;height:100%;overflow:hidden}
 #game #hud{top:5px}
 #game .card{max-width:340px}
 #game.remaster-active .falling:not(.ufo-drop),#game.remaster-active .ufo{pointer-events:none}
+.atlas-burst { width:96px; height:96px; background-size:768px 96px; animation:atlas-burst-frames 1s steps(8) infinite; }
+@keyframes atlas-burst-frames { from {background-position:0 0} to {background-position:-768px 0} }
 </style>
 </head>
 
@@ -1802,9 +1804,9 @@ const explosionEffects = [
     description: "Starter pack: an expanding white circle that shows your current blast radius."
   },
   {
-    id: "classic", name: "Plain White Pop", cost: 20, unlockLevel: 1, minRocketSize: 1,
+    id: "classic", name: "Spark Pop", cost: 20, unlockLevel: 1, minRocketSize: 1,
     colors: ["#ffffff"], particles: 12, distanceBonus: 0, life: 430,
-    description: "Simple white particle pop."
+    description: "A small golden flash and brief puff of smoke."
   },
   {
     id: "ember", name: "Ember Grill Burst", cost: 60, unlockLevel: 3, minRocketSize: 2,
@@ -1814,17 +1816,17 @@ const explosionEffects = [
   {
     id: "comet", name: "Comet Crackle", cost: 110, unlockLevel: 5, minRocketSize: 3,
     colors: ["#35d4ff", "#ffffff", "#84ff8c", "#fff06a"], particles: 34, distanceBonus: 28, life: 760,
-    description: "Circular crackle ring with mixed bright particles."
+    description: "A fuller fireball with a bright expanding shockwave."
   },
   {
     id: "spiral", name: "Spiral Feast Nova", cost: 180, unlockLevel: 8, minRocketSize: 4,
     colors: ["#35d4ff", "#84ff8c", "#fff06a", "#ff8a30", "#ffffff", "#ff5438"], particles: 46, distanceBonus: 40, life: 920,
-    description: "Swirling multi-color spiral with a larger blast."
+    description: "A larger fiery nova with two layered shockwaves."
   },
   {
     id: "solar", name: "Solar Butcher Bloom", cost: 280, unlockLevel: 11, minRocketSize: 5,
     colors: ["#ffffff", "#fff06a", "#ffb23a", "#ff5438", "#35d4ff", "#84ff8c"], particles: 58, distanceBonus: 54, life: 1120,
-    description: "Complex rays, rings, and dense colored fragments."
+    description: "A heavy debris-filled bloom with three layered shockwaves."
   },
   {
     id: "ultimate", name: "Ultimate Meat-eor Apocalypse", cost: 520, unlockLevel: 12, minRocketSize: 6, requiresMaxRocket: true,
@@ -1859,7 +1861,7 @@ const rocketTrails = [
 const upgradeItems = [
   {
     key: "rocketSize", name: "Rocket Size",
-    desc: "Bigger rockets create wider blast radius and unlock grander explosions.",
+    desc: "Each size evolves your rocket appearance, widens blast radius and unlocks grander explosions.",
     base: 85, max: MAX_ROCKET_SIZE, unlockLevel: 1
   },
   {
@@ -4432,6 +4434,10 @@ function explosionPreviewHtml(effect) {
     `;
   }
 
+  if(remaster.explosionArt){
+    return `<div class="preview"><div role="img" aria-label="${effect.name} animation" class="atlas-burst" style="background-image:url('${remasterEffectPreviewUrl(effect.id)}');animation-duration:${effect.life}ms"></div></div>`;
+  }
+
   const simulatedParticles = Math.floor(effect.particles + state.upgrades.rocketSize * 4);
   const count = Math.min(simulatedParticles, effect.id === "ultimate" ? 64 : 44);
   const dur = (effect.life / 1000).toFixed(2) + "s";
@@ -4638,13 +4644,14 @@ function openShop(fromLevelEnd = false, scrollTop = 0) {
         <button onclick="toggleLiteModeFromShop(${fromLevelEnd ? "true" : "false"})">${state.liteMode ? "Turn Off" : "Turn On"}</button>
       </div>
 
-      <h2>Rocket Skins</h2>
-      <div class="remaster-controls"><label>Appearance (cosmetic only) <select onchange="setRemasterSkin(this.value)">${remasterSkinOptions()}</select></label></div>
+      <h2>Rocket Appearance · ${rocketAppearanceTier()}/${MAX_ROCKET_SIZE}</h2>
+      <p>Upgrade Rocket Size to evolve your rocket. Appearance follows your current size, including after bomb immunity reduces it.</p>
+      <img alt="Current rocket appearance" width="96" height="96" src="${remasterSpriteUrl('rocket-upgrade-'+rocketAppearanceTier())}">
       <h2>Upgrades</h2>
       <div class="shop-grid">${upgradeHtml}</div>
 
       <h2>Explosion Effects</h2>
-      <p>You start with no explosion effect. Every effect has a Rocket Size requirement.</p>
+      <p>Start with a radius ring. Purchased effects progress from a small pop to a grand multi-ring finale; each has a Rocket Size requirement.</p>
       <div class="shop-grid">${effectsHtml}</div>
 
       <h2>Rocket Trails</h2>
@@ -5419,23 +5426,20 @@ window.openShop = openShop;
 
 /* Original procedural 2.5D art and Canvas renderer, no external dependencies.
    V1 simulation and hit nodes remain authoritative. Rendering is independently capped. */
-const remaster = {ctx:null,canvas:null,world:null,worldKey:"",hud:null,pixelScale:0,last:0,frameCost:0,quality:1,trail:[],blasts:[],sprites:new Map(),spriteUrls:new Map(),fx:new Map(),approved:null,worldArt:null,launchAt:-Infinity,launchAngle:-Math.PI/2,fps:30,skin:"classic",adaptive:true,discoveries:{},rng:42};
+const remaster = {ctx:null,canvas:null,world:null,worldKey:"",hud:null,pixelScale:0,last:0,frameCost:0,quality:1,trail:[],blasts:[],sprites:new Map(),spriteUrls:new Map(),fx:new Map(),approved:null,worldArt:null,rocketArt:null,explosionArt:null,launchAt:-Infinity,launchAngle:-Math.PI/2,fps:30,adaptive:true,discoveries:{},rng:42};
 const remasterNames={ufo:"Bonus UFO",steak:"Beef steak",meatball:"Meatball",bacon:"Bacon",ham:"Ham",chicken:"Chicken drumstick",sausage:"Sausage"};
-const skinColors={classic:["#e5edf5","#e74645"],chrome:["#f6faff","#8497b1"],gold:["#ffe9a0","#b66e17"],military:["#a8c994","#456044"],neon:["#c0fcff","#3266d9"],retro:["#ffdfb6","#9f3655"]};
 function remasterHas(object,key){return Object.prototype.hasOwnProperty.call(object,key)}
 function remasterRead(key,fallback){try{return JSON.parse(localStorage.getItem("meatEorBlasterRemastered."+key))??fallback}catch{return fallback}}
 function remasterWrite(key,value){try{localStorage.setItem("meatEorBlasterRemastered."+key,JSON.stringify(value))}catch{}}
 function initRemaster(){
   const opts=remasterRead("graphics",{})||{};
-  remaster.fps=opts.fps===60?60:30; remaster.skin=remasterHas(skinColors,opts.skin)?opts.skin:"classic"; remaster.adaptive=opts.adaptive!==false;
+  remaster.fps=opts.fps===60?60:30; remaster.adaptive=opts.adaptive!==false;
   const saved=remasterRead("encyclopedia",{}); if(saved&&typeof saved==="object")for(const k of Object.keys(remasterNames))if(Number.isFinite(saved[k]))remaster.discoveries[k]=Math.max(0,Math.floor(saved[k]));
   remaster.canvas=document.getElementById("remasterCanvas");
   try{remaster.ctx=remaster.canvas.getContext("2d",{alpha:true});}catch{}
-  if(remaster.ctx){game.classList.add("remaster-active");try{remaster.world=document.getElementById("worldCanvas").getContext("2d")}catch{}if(remaster.world)game.classList.add("remaster-world");try{remaster.hud=document.getElementById("hudCanvas").getContext("2d")}catch{}if(remaster.hud)game.classList.add("remaster-hud");loadApprovedSprites();loadWorldArt();}
+  if(remaster.ctx){game.classList.add("remaster-active");try{remaster.world=document.getElementById("worldCanvas").getContext("2d")}catch{}if(remaster.world)game.classList.add("remaster-world");try{remaster.hud=document.getElementById("hudCanvas").getContext("2d")}catch{}if(remaster.hud)game.classList.add("remaster-hud");loadApprovedSprites();loadWorldArt();loadUpgradeArt();}
 }
-function saveRemasterGraphics(){remasterWrite("graphics",{fps:remaster.fps,skin:remaster.skin,adaptive:remaster.adaptive})}
-function remasterSkinOptions(){return Object.keys(skinColors).map(k=>'<option value="'+k+'" '+(k===remaster.skin?'selected':'')+'>'+k[0].toUpperCase()+k.slice(1)+'</option>').join("")}
-window.setRemasterSkin=function(k){if(remasterHas(skinColors,k)){remaster.skin=k;saveRemasterGraphics()}};
+function saveRemasterGraphics(){remasterWrite("graphics",{fps:remaster.fps,adaptive:remaster.adaptive})}
 window.setRemasterFPS=function(v){remaster.fps=Number(v)===60?60:30;saveRemasterGraphics()};
 window.setRemasterAdaptive=function(v){remaster.adaptive=!!v;remaster.quality=1;saveRemasterGraphics()};
 window.showRemasterSettings=function(paused){
@@ -5580,6 +5584,43 @@ function artEllipse(c,x,y,rx,ry,fill,stroke){c.beginPath();c.ellipse(x,y,rx,ry,0
 function artGradient(c,x,y,r,a,b,d){const g=c.createRadialGradient(x-r*.28,y-r*.36,2,x,y,r);g.addColorStop(0,a);g.addColorStop(.52,b);g.addColorStop(1,d);return g}
 function artPath(c,points,fill,stroke){c.beginPath();c.moveTo(points[0][0],points[0][1]);for(const p of points.slice(1))c.lineTo(p[0],p[1]);c.closePath();c.fillStyle=fill;c.fill();if(stroke){c.strokeStyle=stroke;c.lineWidth=2;c.stroke()}}
 function artCapsule(c,x,y,w,h,fill,stroke){c.beginPath();const r=Math.min(w,h)/2;c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath();c.fillStyle=fill;c.fill();if(stroke){c.strokeStyle=stroke;c.lineWidth=2;c.stroke()}}
+/* Preserve the generated grids: rockets 4 x 4 (fractional 313.5px cells),
+   explosions 4 x 3 (362px cells). Rotate diagonal rocket/trail art to +X once. */
+function rocketAppearanceTier(size=state.upgrades.rocketSize){
+  return Math.max(1,Math.min(MAX_ROCKET_SIZE,Math.floor(Number(size)||1)));
+}
+function upgradeEffectPlan(style,frame){
+  const tier=Math.max(0,explosionEffects.findIndex(e=>e.id===style)-1);
+  const f=Math.max(0,Math.min(7,Math.floor(frame)));
+  const peak=Math.min(5,1+tier);
+  return {blast:f<5?Math.min(peak,Math.round(f*peak/4)):f===5?peak:f,
+    ring:8+Math.min(3,Math.floor(tier*3/5)),layers:1+Math.floor(tier/2)};
+}
+function loadUpgradeArt(){
+  for(const [key,url,w,h] of [["rocketArt","rocket-upgrades.webp",1254,1254],["explosionArt","explosion-effects.webp",1448,1086]]){
+    const image=new Image();
+    image.onload=()=>{
+      if(image.naturalWidth!==w||image.naturalHeight!==h){console.warn("Unexpected upgrade atlas dimensions:",url);return}
+      remaster[key]=image;remaster.sprites.clear();remaster.spriteUrls.clear();remaster.fx.clear();
+      if(overlay.querySelector('.shop-card'))openShop(state.nextReady,currentShopScroll());
+    };
+    image.onerror=()=>console.warn("Upgrade artwork unavailable; using existing fallback:",url);
+    image.src="./"+url;
+  }
+}
+function upgradeTile(family,tile){
+  const image=family==="effect"?remaster.explosionArt:remaster.rocketArt;
+  if(!image)return null;
+  const key="upgrade:"+family+":"+tile;
+  if(remaster.sprites.has(key))return remaster.sprites.get(key);
+  const cell=image.naturalWidth/4,a=document.createElement("canvas");
+  a.width=a.height=192;const c=a.getContext("2d");if(!c)return null;
+  c.translate(96,96);
+  if(family!=="effect")c.rotate(Math.PI/4);
+  const d=family==="effect"?192:136;
+  c.drawImage(image,(tile%4)*cell,Math.floor(tile/4)*cell,cell,cell,-d/2,-d/2,d,d);
+  remaster.sprites.set(key,a);return a;
+}
 const APPROVED_TILES={steak:0,meatball:1,bacon:2,ham:3,chicken:4,sausage:5,rocket0:6,rocket1:7,rocket2:8,bomb:9,ufo:10,launcher:11,explosion:12,shockwave:13,plant:14,steak1:15,steak2:16,steak3:17,steak4:18,launcherbase:19};
 function loadApprovedSprites(){
   const image=new Image();
@@ -5595,22 +5636,21 @@ function loadApprovedSprites(){
   image.onerror=()=>console.warn("Approved artwork not installed; using existing procedural fallback.");
   image.src="./approved-sprites.webp";
 }
-function approvedTile(kind,skin){
+function approvedTile(kind){
   if(!remaster.approved||!remasterHas(APPROVED_TILES,kind))return null;
   const tile=APPROVED_TILES[kind],a=document.createElement("canvas");
   a.width=a.height=128;const ctx=a.getContext("2d");
   if(!ctx)return null;
-  const hues={classic:0,chrome:0,gold:36,military:92,neon:190,retro:325};
-  if(skin&&skin!=="classic"&&"filter" in ctx)ctx.filter=skin==="chrome"?"grayscale(1) brightness(1.15)":"hue-rotate("+(hues[skin]||0)+"deg)";
   ctx.drawImage(remaster.approved,(tile%5)*128,Math.floor(tile/5)*128,128,128,0,0,128,128);
   return a;
 }
 function artSprite(kind){
   if(remaster.sprites.has(kind))return remaster.sprites.get(kind);
-  const rocketMatch=/^rocket-(classic|chrome|gold|military|neon|retro)(?:-([0-2]))?$/.exec(kind);
-  const approved=rocketMatch?approvedTile("rocket"+(rocketMatch[2]||"0"),rocketMatch[1]):approvedTile(kind);
+  const rocketMatch=/^rocket-upgrade-([1-6])$/.exec(kind);
+  const upgrade=rocketMatch?upgradeTile("rocket",Number(rocketMatch[1])-1):null;
+  if(upgrade){remaster.sprites.set(kind,upgrade);return upgrade}
+  const approved=rocketMatch?approvedTile("rocket"+Math.min(2,Math.floor((Number(rocketMatch[1])-1)/2))):approvedTile(kind);
   if(approved){remaster.sprites.set(kind,approved);return approved}
-  if(rocketMatch&&rocketMatch[2]!==undefined)kind="rocket-"+rocketMatch[1];
   if(remaster.sprites.has(kind))return remaster.sprites.get(kind);
   const a=document.createElement("canvas");a.width=a.height=96;const c=a.getContext("2d");
   if(!c)return a;
@@ -5618,7 +5658,7 @@ function artSprite(kind){
   const roast=artGradient(c,48,45,42,"#ffe1a1","#bb612c","#542416");
   const metal=artGradient(c,48,45,45,"#ffffff","#8fa5b8","#26334c");
   if(kind.startsWith("rocket-")){
-    const colors=skinColors[kind.slice(7)]||skinColors.classic;
+    const colors=["#e5edf5","#e74645"];
     artPath(c,[[18,42],[8,23],[36,35],[64,35],[87,48],[64,61],[36,61],[8,73],[18,54]],artGradient(c,48,48,46,colors[0],colors[1],"#271d35"),"#28324b");
     artCapsule(c,20,34,49,28,artGradient(c,42,42,40,"#fff",colors[0],"#58657e"),"#29394a");
     artPath(c,[[65,34],[89,48],[65,62]],colors[1],"#482f39");artEllipse(c,54,48,7,7,"#58bde9","#daeaff");artCapsule(c,10,39,14,18,metal);
@@ -5650,12 +5690,33 @@ function artSprite(kind){
   remaster.sprites.set(kind,a);return a;
 }
 function remasterSpriteUrl(kind){if(!remaster.spriteUrls.has(kind))remaster.spriteUrls.set(kind,artSprite(kind).toDataURL("image/png"));return remaster.spriteUrls.get(kind)}
+function remasterEffectPreviewUrl(style){
+  const key="effect-preview:"+style;
+  if(!remaster.spriteUrls.has(key)){
+    const a=document.createElement("canvas");a.width=768;a.height=96;const c=a.getContext("2d");
+    for(let frame=0;frame<8;frame++)c.drawImage(remasterFxSprite("blast",style,frame),frame*96,0);
+    remaster.spriteUrls.set(key,a.toDataURL("image/png"));
+  }
+  return remaster.spriteUrls.get(key);
+}
 /* Raster sprite animations are generated once per style/frame and reused.
    Source art: approved rocket exhaust, explosion and shockwave tiles. */
-function remasterFxSprite(family,style,frame){
-  const key=family+":"+style+":"+frame;
+function remasterFxSprite(family,style,frame,tier=rocketAppearanceTier()){
+  const key=family+":"+style+":"+frame+":"+(family==="trail"?tier:0);
   if(remaster.fx.has(key))return remaster.fx.get(key);
   const a=document.createElement("canvas");a.width=a.height=96;const c=a.getContext("2d");
+  const plan=upgradeEffectPlan(style,frame);
+  const tile=family==="trail"?(tier>=4?12:8)+Math.min(2,frame%3):family==="ring"?plan.ring:plan.blast;
+  const illustrated=upgradeTile(family==="trail"?"trail":"effect",tile);
+  if(illustrated){
+    c.drawImage(illustrated,0,0,96,96);
+    if(family==="trail"&&style!=="inferno"){
+      const trail=rocketTrails.find(t=>t.id===style)||rocketTrails[0];
+      c.globalCompositeOperation="source-atop";c.globalAlpha=style==="tiny"?.85:.5;
+      c.fillStyle=trail.colors[frame%trail.colors.length];c.fillRect(0,0,96,96);
+    }
+    remaster.fx.set(key,a);return a;
+  }
   const trail=rocketTrails.find(t=>t.id===style)||rocketTrails[0];
   const effect=explosionEffects.find(t=>t.id===style)||explosionEffects[0];
   if(family==="trail"){
@@ -5730,7 +5791,7 @@ function emitRemasterTrail(x,y,bx,by,core){
   const cap=state.liteMode?60:Math.round(300*remaster.quality);
   if(remaster.trail.length>=cap){if(!core)return;remaster.trail.shift();}
   const t=currentTrail(),i=remaster.trail.length;
-  remaster.trail.push({x,y,bx,by,core,style:t.id,seed:i%4,t:performance.now(),life:state.liteMode?90+state.upgrades.trailLength*32:170+state.upgrades.trailLength*95+t.lifeBonus,color:t.colors[i%t.colors.length],size:Math.max(2,t.particleSize+(core?3:0))*(1+state.upgrades.rocketSize*.07)});
+  remaster.trail.push({x,y,bx,by,core,style:t.id,seed:i%4,tier:rocketAppearanceTier(),t:performance.now(),life:state.liteMode?90+state.upgrades.trailLength*32:170+state.upgrades.trailLength*95+t.lifeBonus,color:t.colors[i%t.colors.length],size:Math.max(2,t.particleSize+(core?3:0))*(1+state.upgrades.rocketSize*.07)});
 }
 function emitRemasterExplosion(x,y,scale,effect){
   if(remaster.blasts.length>=40)remaster.blasts.shift();
@@ -5759,8 +5820,9 @@ function renderApprovedLauncher(c,now,w,h){
   if(age>=0&&age<110){
     const alpha=1-age/110,mx=g.x+Math.cos(aim)*(g.muzzle-recoil),my=g.y+Math.sin(aim)*(g.muzzle-recoil);
     c.save();c.globalAlpha=alpha;c.translate(mx,my);c.rotate(aim);
-    artPath(c,[[0,-7],[19,0],[0,7],[-4,0]],"#ff9a31");
-    artPath(c,[[0,-3],[11,0],[0,3],[-2,0]],"#fff7c0");c.restore();
+    const ignition=upgradeTile("trail",6);
+    if(ignition)c.drawImage(ignition,-12,-18,36,36);
+    else{artPath(c,[[0,-7],[19,0],[0,7],[-4,0]],"#ff9a31");artPath(c,[[0,-3],[11,0],[0,3],[-2,0]],"#fff7c0");}c.restore();
   }
 }
 function renderRemaster(now){
@@ -5777,23 +5839,24 @@ function renderRemaster(now){
     if(o.frozen){c.strokeStyle="#75f6ff";c.lineWidth=1.8;c.beginPath();c.arc(cx,cy,o.size*.56,now/500,now/500+Math.PI*1.65);c.stroke();c.fillStyle="#fff";c.font="bold 11px sans-serif";c.textAlign="center";c.fillText(String(o.rocketsLaunched),cx,cy-o.size*.63)}
   }
   remaster.trail=remaster.trail.filter(p=>now-p.t<p.life);
-  for(const p of remaster.trail){const age=Math.max(0,now-p.t)/p.life;c.globalAlpha=(1-age)*.8;c.strokeStyle=c.fillStyle=p.color;if(state.liteMode){c.lineWidth=Math.max(2,p.size*.4);c.beginPath();c.moveTo(p.x,p.y);c.lineTo(p.x+p.bx*18,p.y+p.by*18);c.stroke()}else{const frame=(p.seed+Math.floor(age*4))%4,d=p.size*(p.core?4.5:2.7)*(1-age*.35);c.save();c.translate(p.x+p.bx*age*14,p.y+p.by*age*14);c.rotate(Math.atan2(-p.by,-p.bx));c.drawImage(remasterFxSprite("trail",p.style,frame),-d/2,-d/2,d,d);c.restore()}}
+  for(const p of remaster.trail){const age=Math.max(0,now-p.t)/p.life;c.globalAlpha=(1-age)*.8;c.strokeStyle=c.fillStyle=p.color;if(state.liteMode){c.lineWidth=Math.max(2,p.size*.4);c.beginPath();c.moveTo(p.x,p.y);c.lineTo(p.x+p.bx*18,p.y+p.by*18);c.stroke()}else{const frame=(p.seed+Math.floor(age*4))%4,d=p.size*(p.core?4.5:2.7)*(1-age*.35);c.save();c.translate(p.x+p.bx*age*14,p.y+p.by*age*14);c.rotate(Math.atan2(-p.by,-p.bx));c.drawImage(remasterFxSprite("trail",p.style,frame,p.tier),-d/2,-d/2,d,d);c.restore()}}
   c.globalAlpha=1;
-  for(const r of state.rockets){if(!r.el.isConnected)continue;const size=parseFloat(r.el.style.fontSize)||rocketFontSize();c.save();const visual=rocketVisualPosition(r,now,w,h),frame=Math.floor(visual.age/75)%3;
+  for(const r of state.rockets){if(!r.el.isConnected)continue;const size=parseFloat(r.el.style.fontSize)||rocketFontSize();c.save();const visual=rocketVisualPosition(r,now,w,h);
     // Rocket body and trail share the muzzle origin. Simulation x/y remains untouched.
     c.translate(visual.x,visual.y);c.rotate(visual.angle);
-    const visualSize=size*1.55;const tier=state.upgrades.rocketSize;c.scale(1+tier*.025,1+tier*.035);c.drawImage(artSprite("rocket-"+remaster.skin+"-"+frame),-visualSize*.58,-visualSize*.5,visualSize,visualSize);c.restore()}
+    const visualSize=size*1.55;const tier=rocketAppearanceTier();c.scale(1+tier*.025,1+tier*.035);c.drawImage(artSprite("rocket-upgrade-"+tier),-visualSize*.58,-visualSize*.5,visualSize,visualSize);c.restore()}
   for(const u of state.ufos){if(!u.el.isConnected)continue;c.drawImage(artSprite("ufo"),u.x+7,u.y-8,82,76);if(u.shields>0){c.strokeStyle="#62d9ff";c.globalAlpha=.45;c.lineWidth=2;c.beginPath();c.ellipse(u.x+48,u.y+30,46,32,0,0,Math.PI*2);c.stroke();c.globalAlpha=1}if(now-u.lastTapAt<220){c.strokeStyle="#e5fcff";c.lineWidth=3;c.beginPath();c.ellipse(u.x+48,u.y+30,48,35,0,0,Math.PI*2);c.stroke();if(remaster.approved&&!state.liteMode){c.save();c.globalAlpha=1-(now-u.lastTapAt)/220;c.drawImage(artSprite("shockwave"),u.x-12,u.y-30,120,120);c.restore()}}}
   remaster.blasts=remaster.blasts.filter(b=>now-b.t<b.life);
   for(const b of remaster.blasts){
     const p=Math.max(0,now-b.t)/b.life,frame=Math.min(7,Math.floor(p*8));
     const r=Math.max(1,b.r*(.15+.85*p));
-    c.globalAlpha=1-p;c.strokeStyle=b.colors[0]||"#fff";c.lineWidth=1.5;
+    c.globalAlpha=1-p;c.strokeStyle=state.liteMode?liteExplosionStyle(explosionEffects.find(e=>e.id===b.style)).border:(b.colors[0]||"#fff");c.lineWidth=1.5;
     // The precise radius marker remains visible in both graphics modes.
     c.beginPath();c.arc(b.x,b.y,r,0,Math.PI*2);c.stroke();
-    if(!state.liteMode){
+    if(!state.liteMode&&!b.ring){
       c.globalAlpha=(1-p)*.8;
-      c.drawImage(remasterFxSprite("ring",b.style,frame),b.x-r,b.y-r,r*2,r*2);
+      const rings=b.ring?1:upgradeEffectPlan(b.style,frame).layers;
+      for(let i=0;i<rings;i++){const radius=r*(1-i*.18);c.globalAlpha=(1-p)*(.8-i*.15);c.drawImage(remasterFxSprite("ring",b.style,frame),b.x-radius,b.y-radius,radius*2,radius*2);}
       if(!b.ring){const d=Math.max(12,b.r*(.75+p*1.1));c.globalAlpha=Math.min(1,(1-p)*1.7);c.drawImage(remasterFxSprite("blast",b.style,frame),b.x-d/2,b.y-d/2,d,d);}
     }
   }

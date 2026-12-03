@@ -23,10 +23,17 @@ A modern 2.5D, low-spec-first remaster of [Meat-eor Blaster V1](https://github.c
 - Animated rocket launch code: target aiming, recoil, muzzle flash, three exhaust frames and visual transition from the launcher to the existing V1 rocket trajectory. The exhaust frames use the installed approved atlas. The new independent barrel and base use the optional world atlas.
 - V1 simulation and rocket-only attacks retained. DOM-based lifecycle elements and menus are transitional, not the final architecture; the gameplay pointer path now uses logical coordinate hit detection. The requested final build uses Canvas-rendered gameplay, HUD, menus, Workshop, encyclopedia, results and coordinate hit detection, with native text input where necessary.
 - Graphics menu: default 30 FPS, optional 60 FPS and adaptive effects. Existing Lite Mode remains in the Rocket Workshop.
-- Cosmetic rocket skins, remastered trails and blasts, animated target lock, UFO shield feedback, life-dependent vegetation, local encyclopedia and rotating planet themes.
+- Six rocket appearances tied to Rocket Size, remastered trails and blasts, animated target lock, UFO shield feedback, life-dependent vegetation, local encyclopedia and rotating planet themes.
 - Separate checkpoint and graphics storage namespace.
 - Scoped HTTPS service worker for offline caching of the page, approved artwork and original audio.
 - Canvas renderer fallback to V1 presentation if rendering fails.
+
+## Rocket and explosion upgrade artwork
+
+- Rocket Size 1–6 automatically selects the six rocket designs in `rocket-upgrades.webp` (1254 × 1254, 4 × 4 grid). The free skin selector is removed; existing saves derive appearance from their saved size. Bomb immunity downgrades appearance with size.
+- Purchased explosion effects retain their prices, level/size gates and selection. `explosion-effects.webp` (1448 × 1086, 4 × 3 grid) supplies eight animation stages and four shockwaves. Higher effects peak at larger bursts and gain layered rings. Starter stays a radius ring; Lite Mode keeps simple lines and circles.
+- The rocket sheet also supplies illustrated exhaust and trail frames. All slices are cached, and missing artwork retains the existing fallback. Both new sheets are cached offline.
+- Validation: `node tests/source-checks.mjs` (444 checks) and `node tests/upgrade-checks.mjs` pass. A local Chrome harness passed 161 checks covering all designs, animation cells, purchases, signed-save restoration, bomb downgrades, Lite Mode drawing and missing-atlas fallback; normal start, Continue and Workshop were also checked in the browser. Offline install assets were checked with a mocked worker; physical-device performance and real offline operation remain unverified.
 
 ## High-DPI and world artwork update
 
