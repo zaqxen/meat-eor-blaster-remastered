@@ -1690,6 +1690,9 @@ button,
 #game.remaster-active {background:radial-gradient(ellipse at 75% 85%,var(--planet-haze,#132b26) 0%,transparent 60%),linear-gradient(155deg,#080e20,var(--planet-sky,#0d3240))}
 .remaster-active #starfield::before {content:"";position:absolute;right:-12%;top:14%;width:45%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 26% 24%,var(--planet-rim,#456248),#101a2f 65%,#080c1a 88%);opacity:.55}
 .remaster-active .remaster-plant {color:transparent!important;background-size:contain;background-position:center;background-repeat:no-repeat;min-width:1.15em;min-height:1.15em;filter:none!important}
+#worldCanvas{position:absolute;inset:0;width:360px;height:640px;z-index:3;pointer-events:none;display:none}
+.remaster-world #worldCanvas{display:block}
+.remaster-world #starfield,.remaster-world #ground{opacity:0}
 #remasterCanvas {position:absolute;inset:0;width:100%;height:100%;z-index:11;pointer-events:none}
 .remaster-active .falling:not(.ufo-drop), .remaster-active .rocket {opacity:0!important;animation:none!important;filter:none!important}
 .remaster-active .ufo {color:transparent;filter:none!important;animation:none!important}
@@ -1714,6 +1717,7 @@ html,body{width:100%;height:100%;overflow:hidden}
 <body>
 <div id="game">
   <div id="starfield"></div>
+  <canvas id="worldCanvas" width="360" height="640" aria-hidden="true"></canvas>
   <canvas id="remasterCanvas" aria-hidden="true"></canvas>
 
   <div id="hud">
@@ -2797,6 +2801,7 @@ function updateGroundVisual() {
       : "0 -16px 30px rgba(0,0,0,.52)";
 
   renderGroundPlants(lives);
+  renderRemasterWorld();
 }
 
 function renderGroundPlants(lives) {
@@ -5293,7 +5298,7 @@ function loop(now) {
     updateRockets(dt, true);
   }
 
-  try { renderRemaster(now); } catch(error) { console.warn("Canvas unavailable; restoring original renderer",error);game.classList.remove("remaster-active","approved-art-ready");remaster.ctx=null;remaster.canvas.style.display="none"; }
+  try { renderRemaster(now); } catch(error) { console.warn("Canvas unavailable; restoring original renderer",error);game.classList.remove("remaster-active","approved-art-ready","remaster-world");remaster.ctx=null;remaster.world=null;remaster.canvas.style.display="none"; }
   requestAnimationFrame(loop);
 }
 
@@ -5403,7 +5408,7 @@ window.openShop = openShop;
 
 /* Original procedural 2.5D art and Canvas renderer, no external dependencies.
    V1 simulation and hit nodes remain authoritative. Rendering is independently capped. */
-const remaster = {ctx:null,canvas:null,last:0,frameCost:0,quality:1,trail:[],blasts:[],sprites:new Map(),spriteUrls:new Map(),fx:new Map(),approved:null,launchAt:-Infinity,launchAngle:-Math.PI/2,fps:30,skin:"classic",adaptive:true,discoveries:{},rng:42};
+const remaster = {ctx:null,canvas:null,world:null,worldKey:"",last:0,frameCost:0,quality:1,trail:[],blasts:[],sprites:new Map(),spriteUrls:new Map(),fx:new Map(),approved:null,launchAt:-Infinity,launchAngle:-Math.PI/2,fps:30,skin:"classic",adaptive:true,discoveries:{},rng:42};
 const remasterNames={ufo:"Bonus UFO",steak:"Beef steak",meatball:"Meatball",bacon:"Bacon",ham:"Ham",chicken:"Chicken drumstick",sausage:"Sausage"};
 const skinColors={classic:["#e5edf5","#e74645"],chrome:["#f6faff","#8497b1"],gold:["#ffe9a0","#b66e17"],military:["#a8c994","#456044"],neon:["#c0fcff","#3266d9"],retro:["#ffdfb6","#9f3655"]};
 function remasterHas(object,key){return Object.prototype.hasOwnProperty.call(object,key)}
@@ -5415,7 +5420,7 @@ function initRemaster(){
   const saved=remasterRead("encyclopedia",{}); if(saved&&typeof saved==="object")for(const k of Object.keys(remasterNames))if(Number.isFinite(saved[k]))remaster.discoveries[k]=Math.max(0,Math.floor(saved[k]));
   remaster.canvas=document.getElementById("remasterCanvas");
   try{remaster.ctx=remaster.canvas.getContext("2d",{alpha:true});}catch{}
-  if(remaster.ctx){game.classList.add("remaster-active");loadApprovedSprites();}
+  if(remaster.ctx){game.classList.add("remaster-active");try{remaster.world=document.getElementById("worldCanvas").getContext("2d")}catch{}if(remaster.world)game.classList.add("remaster-world");loadApprovedSprites();}
 }
 function saveRemasterGraphics(){remasterWrite("graphics",{fps:remaster.fps,skin:remaster.skin,adaptive:remaster.adaptive})}
 function remasterSkinOptions(){return Object.keys(skinColors).map(k=>'<option value="'+k+'" '+(k===remaster.skin?'selected':'')+'>'+k[0].toUpperCase()+k.slice(1)+'</option>').join("")}
@@ -5438,6 +5443,39 @@ function chooseMeatVisual(obj){
 function recordRemasterDiscovery(obj){const k=obj.visualType||obj.type;if(!remasterHas(remasterNames,k))return;remaster.discoveries[k]=(remaster.discoveries[k]||0)+1;remasterWrite("encyclopedia",remaster.discoveries)}
 const remasterPlanets=[["Terra","#0d3240","#132b26","#456248"],["Desert","#422538","#442922","#a65e39"],["Frozen","#18395a","#203b56","#739db6"],["Volcanic","#3b1931","#3d1b29","#a33d37"],["Crystal","#241b50","#372a58","#7564a9"],["Lunar","#202d48","#292f3c","#78869c"]];
 function updateRemasterPlanet(){const p=remasterPlanets[(Math.max(1,state.cycle)-1)%remasterPlanets.length];if(game.dataset.planet===p[0])return;game.style.setProperty("--planet-sky",p[1]);game.style.setProperty("--planet-haze",p[2]);game.style.setProperty("--planet-rim",p[3]);game.dataset.planet=p[0];}
+/* Cached Canvas planet layer. Changes only on cycle/life/asset updates. */
+function renderRemasterWorld(){
+  const c=remaster.world;if(!c)return;
+  const index=(Math.max(1,state.cycle)-1)%6,lives=Math.max(0,state.lives||0),key=index+":"+lives+":"+state.hardMode+":"+!!remaster.approved;
+  if(remaster.worldKey===key)return;
+  remaster.worldKey=key;
+  const w=360,h=640,y=h-ground.offsetHeight,p=remasterPlanets[index],ratio=Math.max(0,Math.min(1,(lives-1)/11));
+  const palette=[["#5f8f2f","#2f6d22","#13370f","#9cd65b"],["#c69b64","#87522c","#44312c","#ffca83"],["#98c5dd","#466a95","#273a61","#c7f1ff"],["#b95639","#6c2631","#291524","#ff9b57"],["#a48be0","#5d428c","#2f2054","#c6b5ff"],["#a3acb9","#58647a","#293446","#dae3ee"]][index];
+  const bg=c.createLinearGradient(0,0,0,h);bg.addColorStop(0,state.hardMode?"#250a1c":"#070a1d");bg.addColorStop(.52,p[1]);bg.addColorStop(1,p[2]);c.fillStyle=bg;c.fillRect(0,0,w,h);
+  // Local deterministic decoration; never consumes gameplay randomness.
+  let seed=12345+index*379;const random=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296};
+  for(let i=0;i<100;i++){const x=random()*w,sy=random()*y,d=.5+random()*1.5;c.globalAlpha=.22+random()*.7;c.fillStyle=i%9===0?"#ffdcb4":"#d8eaff";c.fillRect(x,sy,d,d)}
+  c.globalAlpha=1;
+  const glow=c.createRadialGradient(307,155,3,307,155,105);glow.addColorStop(0,p[3]);glow.addColorStop(.65,p[3]+"44");glow.addColorStop(1,p[3]+"00");c.fillStyle=glow;c.fillRect(195,43,165,225);
+  artEllipse(c,315,152,79,79,artGradient(c,315,152,80,p[3],p[1],"#080d21"));
+  c.save();c.beginPath();c.arc(315,152,79,0,Math.PI*2);c.clip();c.globalAlpha=.15;
+  for(let i=0;i<12;i++)artEllipse(c,245+random()*140,80+random()*140,5+random()*22,3+random()*8,i%2?p[3]:"#060b20");
+  c.restore();c.globalAlpha=1;
+  // Distinct silhouette profiles: dunes, ice peaks, lava ridges, crystal fields, lunar craters.
+  for(let layer=0;layer<2;layer++){
+    c.beginPath();c.moveTo(0,y);const base=y-18-layer*21;
+    for(let x=0;x<=w+30;x+=24){const wave=(index===1?Math.sin(x/48):Math.sin(x/21+index))*11;const rise=index===2||index===4?random()*35:random()*14;c.lineTo(x,base-wave-rise)}
+    c.lineTo(w,y);c.closePath();c.fillStyle=layer===0?p[3]+"66":p[2];c.fill();
+  }
+  const surface=c.createLinearGradient(0,y,0,h);surface.addColorStop(0,lerpColor("#5a0c0c",palette[0],ratio));surface.addColorStop(.42,lerpColor("#751313",palette[1],ratio));surface.addColorStop(1,lerpColor("#2a0505",palette[2],ratio));c.fillStyle=surface;c.fillRect(0,y,w,h-y);
+  c.strokeStyle=lerpColor("#ff2d22",palette[3],ratio);c.lineWidth=2;c.beginPath();c.moveTo(0,y+1);c.lineTo(w,y+1);c.stroke();
+  c.globalAlpha=.23;for(let i=0;i<28;i++){const x=random()*w,sy=y+5+random()*(h-y-8);artEllipse(c,x,sy,3+random()*13,1+random()*4,i%2?palette[3]:palette[2])}c.globalAlpha=1;
+  ground.querySelectorAll(".ground-plant").forEach(plant=>{
+    const x=parseFloat(plant.style.left)/100*w,sy=h-parseFloat(plant.style.bottom||"0"),d=parseFloat(plant.style.fontSize||"20")*1.35;
+    c.save();if(index!==0&&"filter" in c)c.filter="hue-rotate("+[0,25,165,325,240,0][index]+"deg)";
+    c.drawImage(artSprite(plant.dataset.artKind||"plant"),x-d/2,sy-d,d,d);c.restore();
+  });
+}
 function resetRemasterEffects(){remaster.launchAt=-Infinity;remaster.trail.length=0;remaster.blasts.length=0;if(remaster.ctx)remaster.ctx.clearRect(0,0,remaster.canvas.width,remaster.canvas.height)}
 function artEllipse(c,x,y,rx,ry,fill,stroke){c.beginPath();c.ellipse(x,y,rx,ry,0,0,Math.PI*2);c.fillStyle=fill;c.fill();if(stroke){c.strokeStyle=stroke;c.lineWidth=2;c.stroke()}}
 function artGradient(c,x,y,r,a,b,d){const g=c.createRadialGradient(x-r*.28,y-r*.36,2,x,y,r);g.addColorStop(0,a);g.addColorStop(.52,b);g.addColorStop(1,d);return g}
@@ -5448,11 +5486,12 @@ function loadApprovedSprites(){
   const image=new Image();
   image.onload=()=>{
     if(image.naturalWidth!==640||image.naturalHeight!==512){console.warn("Approved sprite atlas has unexpected dimensions.");return}
-    remaster.approved=image;remaster.sprites.clear();remaster.spriteUrls.clear();remaster.fx.clear();
+    remaster.approved=image;remaster.sprites.clear();remaster.spriteUrls.clear();remaster.fx.clear();remaster.worldKey="";
     game.classList.add("approved-art-ready");
     ground.querySelectorAll(".remaster-plant").forEach(plant=>{
       if(plant.dataset.artKind==="plant")plant.style.backgroundImage="url("+remasterSpriteUrl("plant")+")";
     });
+    renderRemasterWorld();
   };
   image.onerror=()=>console.warn("Approved artwork not installed; using existing procedural fallback.");
   image.src="./approved-sprites.webp";
