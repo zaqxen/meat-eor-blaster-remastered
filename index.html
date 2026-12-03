@@ -3102,9 +3102,9 @@ window.showHelp = function(source = "title") {
         <div><strong>🔢 Compact Numbers</strong><br>HUD and final result numbers shorten after 1000, for example 1000 becomes 1.0K and 1000000 becomes 1.0M. Open the Shop to see the exact current credit total.</div>
         <div><strong>🔪🔨🔧 UFO Droppings from Level 30</strong><br>Starting at level 30, UFOs can randomly drop knives, hammers, and wrenches while flying. These tool drops cannot be destroyed. If they hit the ground, you lose 1 life.</div>
         <div><strong>🎰 Slot Machine Drop</strong><br>Near the end of a level-30+ UFO visit, a slot machine can drop. If it reaches the ground, it steals a random 100-1000 credits. Finish the level before UFO droppings land to clear them safely.</div>
-        <div><strong>❌ Miss Tap Marker</strong><br>If you tap empty space instead of a meat-eor, meteor, bomb, or UFO, a tiny red crosshair appears exactly where you tapped to show the missed click.</div>
+        <div><strong>❌ Miss Tap Marker</strong><br>If you tap empty space instead of a meat-eor, bomb, or UFO, a tiny red crosshair appears exactly where you tapped to show the missed click.</div>
         <div><strong>💾 Local Save</strong><br>The browser saves your checkpoint locally. Continue starts cleanly without live falling objects. Credits, score, lives, upgrades, missed targets, and missed UFOs already recorded are kept and do not roll back. Edited saves are blocked by an integrity check. The final result also shows how many times a saved run was continued, including danger continues when the last saved falling target was close to the ground.</div>
-        <div><strong>🔊 Sound Effects</strong><br>Place the three MP3 files in the same folder as this HTML. The game uses cached explosion sounds for normal meat-eor/meteor blasts, the UFO reward explosion, and bomb game-over explosions. Normal blasts are throttled so Multi-Missile does not spam audio.</div>
+        <div><strong>🔊 Sound Effects</strong><br>Place the three MP3 files in the same folder as this HTML. The game uses cached explosion sounds for normal meat-eor blasts, the UFO reward explosion, and bomb game-over explosions. Normal blasts are throttled so Multi-Missile does not spam audio.</div>
         <div><strong>Multi-Missile Tap</strong><br>For meat-eors: lets you tap the same locked target multiple times, launching more rockets. For UFOs: each tap removes shields equal to your Multi-Missile level. Mobile multi-touch is allowed, so be careful near bombs.</div>
         <div><strong>Starter Explosion</strong><br>Your starter pack includes a white expanding circle so you can see the current blast radius.</div>
         <div><strong>Rocket Size</strong><br>Increases blast radius and unlocks grander explosion effects.</div>
@@ -5181,7 +5181,7 @@ function refreshViewportLayout() {
   updateViewportSizeVars();
   initStarfield();
   resizeGameOverCanvas();
-  updatePointer(state.pointerX || viewportWidth() / 2, state.pointerY || viewportHeight() / 2);
+  updatePointer(state.pointerX ?? viewportWidth() / 2, state.pointerY ?? viewportHeight() / 2);
   updateUI();
 }
 
@@ -5433,7 +5433,7 @@ function chooseMeatVisual(obj){
   // Independent cosmetic PRNG avoids consuming gameplay random numbers.
   remaster.rng=(Math.imul(remaster.rng,1664525)+1013904223)>>>0;
   const variants=obj.reward===5?["bacon","ham"]:obj.emoji==="🍗"?["chicken"]:obj.emoji==="🍖"?["sausage"]:["steak","meatball"];
-  return variants[remaster.rng%variants.length];
+  return variants[Math.floor((remaster.rng/4294967296)*variants.length)];
 }
 function recordRemasterDiscovery(obj){const k=obj.visualType||obj.type;if(!remasterHas(remasterNames,k))return;remaster.discoveries[k]=(remaster.discoveries[k]||0)+1;remasterWrite("encyclopedia",remaster.discoveries)}
 const remasterPlanets=[["Terra","#0d3240","#132b26","#456248"],["Desert","#422538","#442922","#a65e39"],["Frozen","#18395a","#203b56","#739db6"],["Volcanic","#3b1931","#3d1b29","#a33d37"],["Crystal","#241b50","#372a58","#7564a9"],["Lunar","#202d48","#292f3c","#78869c"]];
@@ -5578,7 +5578,7 @@ function renderApprovedLauncher(c,now,w,h){
   if(!remaster.approved)return;
   const x=w/2,y=h-45,pivotY=h-69;
   const age=now-remaster.launchAt;
-  const aim=age<160?remaster.launchAngle:Math.atan2((state.pointerY||h/2)-(h-74),(state.pointerX||w/2)-x);
+  const aim=age<160?remaster.launchAngle:Math.atan2((state.pointerY??h/2)-(h-74),(state.pointerX??w/2)-x);
   const recoil=age>=0&&age<145?Math.sin(Math.PI*Math.min(1,age/145))*4:0;
   c.save();c.translate(x,pivotY);c.rotate(aim);c.drawImage(fullLauncherBarrel(),-26-recoil,-24,80,48);c.restore();
   c.drawImage(artSprite("launcherbase"),x-40,y-41,80,80);
@@ -5603,7 +5603,7 @@ function renderRemaster(now){
     if(o.frozen){c.strokeStyle="#75f6ff";c.lineWidth=1.8;c.beginPath();c.arc(cx,cy,o.size*.56,now/500,now/500+Math.PI*1.65);c.stroke();c.fillStyle="#fff";c.font="bold 11px sans-serif";c.textAlign="center";c.fillText(String(o.rocketsLaunched),cx,cy-o.size*.63)}
   }
   remaster.trail=remaster.trail.filter(p=>now-p.t<p.life);
-  for(const p of remaster.trail){const age=Math.max(0,now-p.t)/p.life;c.globalAlpha=(1-age)*.8;c.strokeStyle=c.fillStyle=p.color;if(state.liteMode){c.lineWidth=Math.max(2,p.size*.4);c.beginPath();c.moveTo(p.x,p.y);c.lineTo(p.x+p.bx*18,p.y+p.by*18);c.stroke()}else{const frame=(p.seed+Math.floor(age*4))%4,d=p.size*(p.core?4.5:2.7)*(1-age*.35);c.save();c.translate(p.x+p.bx*age*14,p.y+p.by*age*14);c.rotate(Math.atan2(p.by,p.bx));c.drawImage(remasterFxSprite("trail",p.style,frame),-d/2,-d/2,d,d);c.restore()}}
+  for(const p of remaster.trail){const age=Math.max(0,now-p.t)/p.life;c.globalAlpha=(1-age)*.8;c.strokeStyle=c.fillStyle=p.color;if(state.liteMode){c.lineWidth=Math.max(2,p.size*.4);c.beginPath();c.moveTo(p.x,p.y);c.lineTo(p.x+p.bx*18,p.y+p.by*18);c.stroke()}else{const frame=(p.seed+Math.floor(age*4))%4,d=p.size*(p.core?4.5:2.7)*(1-age*.35);c.save();c.translate(p.x+p.bx*age*14,p.y+p.by*age*14);c.rotate(Math.atan2(-p.by,-p.bx));c.drawImage(remasterFxSprite("trail",p.style,frame),-d/2,-d/2,d,d);c.restore()}}
   c.globalAlpha=1;
   for(const r of state.rockets){if(!r.el.isConnected)continue;const size=parseFloat(r.el.style.fontSize)||rocketFontSize();c.save();const angle=Math.atan2(r.ty-r.y,r.tx-r.x),age=Math.max(0,now-(r.launchedAt||now)),frame=Math.floor(age/75)%3;
     // Only presentation eases from the muzzle; physics still uses V1 x/y.
