@@ -13,20 +13,28 @@ A modern 2.5D, low-spec-first remaster of [Meat-eor Blaster V1](https://github.c
 - Fixed logical 360 × 640 portrait playfield with uniform scaling and coordinate-based hit detection.
 - Six approved meat-eor variants only. The V1 68% three-credit / 32% five-credit target split is preserved; bacon and ham are premium targets. The legacy meteor save counter records the premium category.
 - Canvas background, terrain, life-dependent vegetation and HUD. The original DOM lifecycle and menu/Workshop/result templates remain transitional.
-- Full launcher housing assembled from approved barrel art and a cached shaded rear section, animated recoil and exhaust; Rocket Size also scales visual dimensions.
+- Complete launcher rendering: a new original, illustrated base and full independent barrel use a shared pivot and muzzle, with a complete shaded fallback until the new world atlas is installed. Rocket Size also scales visual dimensions.
 - Trail and explosion sprite frames are cached from approved art and rendered by style. Trail Length retains its original lifetime/length behavior and maximum of 7. Planet changes every 12 levels.
 - Source checks: run `node tests/source-checks.mjs` from the repository root. The checks exercise inline script parsing, coordinate mapping, target priority, variant reachability, reward mapping and source invariants. Browser/device regression testing is still required.
 
 
 - Single-page HTML, CSS and vanilla JavaScript; no runtime framework dependencies.
 - Transitional Canvas 2D gameplay renderer with support for the approved illustrated sprite atlas (`approved-sprites.webp`, 640 × 512 pixels, 5 columns × 4 rows of 128-pixel tiles). The approved atlas is installed at the repository root; procedural sprites remain available only as a fallback if loading fails.
-- Animated rocket launch code: target aiming, recoil, muzzle flash, three exhaust frames and visual transition from the launcher to the existing V1 rocket trajectory. The illustrated launcher and exhaust frames use the installed approved atlas.
+- Animated rocket launch code: target aiming, recoil, muzzle flash, three exhaust frames and visual transition from the launcher to the existing V1 rocket trajectory. The exhaust frames use the installed approved atlas. The new independent barrel and base use the optional world atlas.
 - V1 simulation and rocket-only attacks retained. DOM-based lifecycle elements and menus are transitional, not the final architecture; the gameplay pointer path now uses logical coordinate hit detection. The requested final build uses Canvas-rendered gameplay, HUD, menus, Workshop, encyclopedia, results and coordinate hit detection, with native text input where necessary.
 - Graphics menu: default 30 FPS, optional 60 FPS and adaptive effects. Existing Lite Mode remains in the Rocket Workshop.
 - Cosmetic rocket skins, remastered trails and blasts, animated target lock, UFO shield feedback, life-dependent vegetation, local encyclopedia and rotating planet themes.
 - Separate checkpoint and graphics storage namespace.
 - Scoped HTTPS service worker for offline caching of the page, approved artwork and original audio.
 - Canvas renderer fallback to V1 presentation if rendering fails.
+
+## High-DPI and world artwork update
+
+- Logical playfield remains 360 × 640; backing-store resolution now follows display scale × device pixel ratio, capped at 3×. Lite Mode renders at 1×, and adaptive quality reduces resolution under sustained rendering load.
+- Cached planet scenery includes detailed rocky terrain, side nebula lighting, stars, planet depth and life-based ground tinting. The collision line and reward mechanics are unchanged.
+- Install the new original `world-launcher.webp` at the repository root: 1024 × 1024 transparent WebP, 2 columns × 4 rows (512 × 256 cells). Cells 0–5 are Terra, Desert, Frozen, Volcanic, Crystal and Lunar terrain; cells 6–7 are the complete launcher base and right-facing barrel. The game automatically loads and caches it when available.
+- The full illustrated atlas is not yet installed. A complete shaded barrel and detailed terrain fallback avoid using the broken partial barrel.
+- Source checks include backing resolution, launcher pivot, muzzle alignment and visual rocket trajectory. Browser tests remain pending.
 
 ## Validation status
 
