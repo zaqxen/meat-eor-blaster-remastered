@@ -4,7 +4,8 @@ import assert from 'node:assert/strict';
 const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');
 const source=html.slice(html.indexOf('function rocketAppearanceTier('),html.indexOf('function loadUpgradeArt('));
 const effects=html.slice(html.indexOf('const explosionEffects ='),html.indexOf('const rocketTrails ='));
-const api=new Function('state',`const MAX_ROCKET_SIZE=6;${effects}${source};return {rocketAppearanceTier,upgradeEffectPlan}`)({upgrades:{rocketSize:4}});
+const trails=html.slice(html.indexOf('const rocketTrails ='),html.indexOf('const upgradeItems ='));
+const api=new Function('state',`const MAX_ROCKET_SIZE=6;${effects}${trails}${source};return {rocketAppearanceTier,upgradeEffectPlan,explosionVisualPlan,trailVisualPlan,trailLifetime,rocketTrails}`)({upgrades:{rocketSize:4}});
 assert.equal(api.rocketAppearanceTier(),4);
 for(const value of [-1,0,null,NaN])assert.equal(api.rocketAppearanceTier(value),1);
 assert.equal(api.rocketAppearanceTier(9),6);
@@ -24,4 +25,17 @@ for(const file of ['rocket-upgrades.webp','explosion-effects.webp']){
  assert.equal(data.toString('ascii',0,4),'RIFF');assert.equal(data.toString('ascii',8,12),'WEBP');
 }
 assert(!html.includes('setRemasterSkin'));
-console.log('PASS: upgrade tier bounds, six effect progressions, all animation cells, WebP signatures and offline install');
+let frames=0,sparks=-1,life=0;
+for(const id of ['starter',...styles]){
+ const plan=api.explosionVisualPlan(id);
+ assert(plan.frames>frames&&plan.sparks>sparks&&plan.life>life,'Each effect adds detail, frames and duration');
+ frames=plan.frames;sparks=plan.sparks;life=plan.life;
+}
+assert.deepEqual(styles.map(id=>api.explosionVisualPlan(id).kind),['spark','burst','collision','spiral','implosion','nuclear']);
+assert(api.explosionVisualPlan('ultimate').life>=3000);
+let strands=0;
+for(const trail of api.rocketTrails){
+ const plan=api.trailVisualPlan(trail.id);assert(plan.strands>strands);strands=plan.strands;
+ for(const lite of [false,true])for(let length=1;length<7;length++)assert(api.trailLifetime(trail,length+1,lite)>api.trailLifetime(trail,length,lite));
+}
+console.log('PASS: distinct motion plans, increasing sprite detail and duration, trail fade progression, grid bounds, signatures and offline install');

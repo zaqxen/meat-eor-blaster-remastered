@@ -1716,8 +1716,14 @@ html,body{width:100%;height:100%;overflow:hidden}
 #game #hud{top:5px}
 #game .card{max-width:340px}
 #game.remaster-active .falling:not(.ufo-drop),#game.remaster-active .ufo{pointer-events:none}
-.atlas-burst { width:96px; height:96px; background-size:768px 96px; animation:atlas-burst-frames 1s steps(8) infinite; }
-@keyframes atlas-burst-frames { from {background-position:0 0} to {background-position:-768px 0} }
+.preview:has(.sprite-preview) { min-height:132px; }
+.sprite-preview { flex-shrink:0; animation:sprite-preview-frames 1s steps(var(--frames)) infinite; }
+@keyframes sprite-preview-frames { from {background-position:0 0} to {background-position:var(--end) 0} }
+.rocket-progression { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; margin:12px 0; }
+.rocket-progression figure { margin:0; padding:6px 2px; border:1px solid #53617b; border-radius:12px; text-align:center; background:#172039; }
+.rocket-progression figure[aria-current] { border:2px solid #ffd66b; background:#39321c; box-shadow:0 0 12px #ffd66b33; }
+.rocket-progression img { max-width:100%; object-fit:contain; }
+.rocket-progression small { display:block; font-size:11px; min-height:28px; }
 </style>
 </head>
 
@@ -1799,39 +1805,39 @@ const MAX_ROCKET_SIZE = 6;
 
 const explosionEffects = [
   {
-    id: "starter", name: "Starter Radius Ring", cost: 0, unlockLevel: 1, minRocketSize: 1,
-    colors: ["#ffffff"], particles: 0, distanceBonus: 0, life: 520, radiusOnly: true,
-    description: "Starter pack: an expanding white circle that shows your current blast radius."
+    id: "starter", name: "Starter Pop", cost: 0, unlockLevel: 1, minRocketSize: 1,
+    colors: ["#ffffff"], particles: 1, distanceBonus: 0, life: 260,
+    description: "A tiny, brief pop. Upgrade for real fireballs and richer effects."
   },
   {
     id: "classic", name: "Spark Pop", cost: 20, unlockLevel: 1, minRocketSize: 1,
-    colors: ["#ffffff"], particles: 12, distanceBonus: 0, life: 430,
-    description: "A small golden flash and brief puff of smoke."
+    colors: ["#ffffff"], particles: 12, distanceBonus: 0, life: 400,
+    description: "A bright spark-only pop with a few tiny sparks."
   },
   {
     id: "ember", name: "Ember Grill Burst", cost: 60, unlockLevel: 3, minRocketSize: 2,
-    colors: ["#ff5438", "#ff8a30", "#fff06a"], particles: 24, distanceBonus: 18, life: 620,
-    description: "Two-layer hot grill explosion."
+    colors: ["#ff5438", "#ff8a30", "#fff06a"], particles: 24, distanceBonus: 18, life: 650,
+    description: "A simple fireball explosion and one shockwave."
   },
   {
     id: "comet", name: "Comet Crackle", cost: 110, unlockLevel: 5, minRocketSize: 3,
-    colors: ["#35d4ff", "#ffffff", "#84ff8c", "#fff06a"], particles: 34, distanceBonus: 28, life: 760,
-    description: "A fuller fireball with a bright expanding shockwave."
+    colors: ["#35d4ff", "#ffffff", "#84ff8c", "#fff06a"], particles: 34, distanceBonus: 28, life: 900,
+    description: "Two colliding fireballs throw sparks and rocky debris outward."
   },
   {
     id: "spiral", name: "Spiral Feast Nova", cost: 180, unlockLevel: 8, minRocketSize: 4,
-    colors: ["#35d4ff", "#84ff8c", "#fff06a", "#ff8a30", "#ffffff", "#ff5438"], particles: 46, distanceBonus: 40, life: 920,
-    description: "A larger fiery nova with two layered shockwaves."
+    colors: ["#35d4ff", "#84ff8c", "#fff06a", "#ff8a30", "#ffffff", "#ff5438"], particles: 46, distanceBonus: 40, life: 1250,
+    description: "Four fiery arms twist in a spiral around an exploding core."
   },
   {
     id: "solar", name: "Solar Butcher Bloom", cost: 280, unlockLevel: 11, minRocketSize: 5,
-    colors: ["#ffffff", "#fff06a", "#ffb23a", "#ff5438", "#35d4ff", "#84ff8c"], particles: 58, distanceBonus: 54, life: 1120,
-    description: "A heavy debris-filled bloom with three layered shockwaves."
+    colors: ["#ffffff", "#fff06a", "#ffb23a", "#ff5438", "#35d4ff", "#84ff8c"], particles: 58, distanceBonus: 54, life: 1900,
+    description: "A heavy kaboom expands, then implodes into a final flash."
   },
   {
     id: "ultimate", name: "Ultimate Meat-eor Apocalypse", cost: 520, unlockLevel: 12, minRocketSize: 6, requiresMaxRocket: true,
-    colors: ["#ffffff", "#fff06a", "#ffb23a", "#ff5438", "#35d4ff", "#84ff8c", "#2cffc7"], particles: 86, distanceBonus: 92, life: 1700,
-    description: "Grand lingering finale. Requires max Rocket Size."
+    colors: ["#ffffff", "#fff06a", "#ffb23a", "#ff5438", "#35d4ff", "#84ff8c", "#2cffc7"], particles: 86, distanceBonus: 92, life: 3400,
+    description: "A grand nuclear-style mushroom cloud, four shockwaves and long-lived fallout. Requires max Rocket Size."
   }
 ];
 
@@ -1839,22 +1845,22 @@ const rocketTrails = [
   {
     id: "tiny", name: "Plain White Thread", cost: 0, unlockLevel: 1, minTrailLength: 1,
     colors: ["#ffffff"], particleSize: 2.5, density: 1, spread: 1.5, lifeBonus: -35, streaks: 0,
-    description: "A simple thin white particle trail."
+    description: "A short, thin white sprite thread. Upgrade Trail Length to keep it visible longer."
   },
   {
     id: "blue", name: "Ion Spark Booster", cost: 35, unlockLevel: 2, minTrailLength: 2,
     colors: ["#9ef2ff", "#35d4ff", "#ffffff"], particleSize: 5, density: 4, spread: 7, lifeBonus: 90, streaks: 1,
-    description: "Blue ion dots with a light booster streak."
+    description: "Layered blue ion ribbons with sprite sparks and a brighter booster."
   },
   {
     id: "green", name: "Comet Crumb Stream", cost: 75, unlockLevel: 5, minTrailLength: 3,
     colors: ["#d2ff72", "#54ff86", "#ffffff", "#2cffc7"], particleSize: 6, density: 5, spread: 10, lifeBonus: 150, streaks: 2,
-    description: "A thicker comet-like particle stream."
+    description: "Layered green comet ribbons with glowing fragments and more sprite sparks."
   },
   {
     id: "inferno", name: "Inferno Ash Booster", cost: 130, unlockLevel: 9, minTrailLength: 5,
     colors: ["#fff36a", "#ffb23a", "#ff5438", "#ffffff"], particleSize: 7, density: 7, spread: 14, lifeBonus: 240, streaks: 3,
-    description: "A wide burning trail with sparks and booster streaks."
+    description: "Seven fiery ribbons with dense glowing embers and grand booster sprites."
   }
 ];
 
@@ -4409,66 +4415,15 @@ function canBuyAnything() {
 }
 
 function explosionPreviewHtml(effect) {
-  if (state.liteMode) {
-    const lite = liteExplosionStyle(effect);
-    return `
-      <div class="preview">
-        <div class="lite-preview-blast"
-          style="
-            --lite-ring:${Math.max(74, blastRadius() * 1.35)}px;
-            --lite-dur:${((effect.life + lite.lifeBonus) / 1000).toFixed(2)}s;
-            --lite-border:${lite.border};
-            --lite-shadow:${lite.shadow};
-          ">
-        </div>
-      </div>
-    `;
-  }
-
-  if (effect.radiusOnly) {
-    return `
-      <div class="preview">
-        <div class="preview-explosion" style="--ring:${70 + state.upgrades.rocketSize * 12}px; --dur:${(effect.life / 1000).toFixed(2)}s;">
-        </div>
-      </div>
-    `;
-  }
-
-  if(remaster.explosionArt){
-    return `<div class="preview"><div role="img" aria-label="${effect.name} animation" class="atlas-burst" style="background-image:url('${remasterEffectPreviewUrl(effect.id)}');animation-duration:${effect.life}ms"></div></div>`;
-  }
-
-  const simulatedParticles = Math.floor(effect.particles + state.upgrades.rocketSize * 4);
-  const count = Math.min(simulatedParticles, effect.id === "ultimate" ? 64 : 44);
-  const dur = (effect.life / 1000).toFixed(2) + "s";
-  const actualDistance = 32 + effect.distanceBonus + state.upgrades.rocketSize * 8;
-  const spans = [];
-
-  for (let i = 0; i < count; i++) {
-    spans.push(`
-      <span style="
-        --c:${effect.colors[i % effect.colors.length]};
-        --angle:${(360 / count) * i}deg;
-        --distance:${actualDistance * .55 + (i % 7) * 3}px;
-        --s:${4 + (i % 6)}px;
-        --delay:${(i % 9) * .035}s;
-        --dur:${dur};
-        --twist:${effect.id === "spiral" || effect.id === "ultimate" ? 160 : 0}deg;
-      "></span>
-    `);
-  }
-
-  return `
-    <div class="preview">
-      <div class="preview-explosion" style="--ring:${blastRadius() * 1.35}px; --dur:${dur};">
-        ${spans.join("")}
-      </div>
-    </div>
-  `;
+  if(!state.liteMode&&remaster.ctx)return effectPreviewHtml(effect);
+  const lite=liteExplosionStyle(effect);
+  return `<div class="preview"><div class="lite-preview-blast" style="--lite-ring:80px;--lite-dur:${effect.life/1000}s;--lite-border:${lite.border};--lite-shadow:${lite.shadow}"></div></div>`;
 }
-
 function trailPreviewHtml(trail) {
-  if (state.liteMode) {
+  if(!state.liteMode&&remaster.ctx){
+    return `<div class="preview"><div role="img" aria-label="${trail.name} sprite trail animation" class="sprite-preview" style="width:160px;height:80px;background-size:2560px 80px;background-image:url('${remasterTrailPreviewUrl(trail)}');--frames:16;--end:-2560px;animation-duration:1.4s"></div></div><small>Fade time at Trail Length ${state.upgrades.trailLength}: ${(trailLifetime(trail,state.upgrades.trailLength)/1000).toFixed(2)}s. Upgrade Trail Length for slower fading and a longer path.</small>`;
+  }
+  if (state.liteMode || !remaster.ctx) {
     const lite = liteTrailStyle(trail);
     return `
       <div class="preview">
@@ -4487,53 +4442,7 @@ function trailPreviewHtml(trail) {
     `;
   }
 
-  const pieces = [];
-  const isBasic = trail.id === "tiny";
-  const count = isBasic ? 10 : 12 + trail.density * 4;
-  const fadeScale = Math.max(1, Math.min(state.upgrades.trailLength, trail.minTrailLength || 1));
-  const baseBehind = isBasic ? 18 : 30;
-
-  for (let i = 0; i < count; i++) {
-    const behind = baseBehind + i * (isBasic ? 4.5 : 5.5 + trail.streaks) * (0.72 + fadeScale * 0.13);
-    pieces.push(`
-      <span class="preview-dot ${!isBasic && i % 5 === 0 ? "big" : ""}" style="
-        --c:${trail.colors[i % trail.colors.length]};
-        --delay:${(i % 10) * .045}s;
-        --dot:${Math.max(2.4, trail.particleSize + (!isBasic && i % 5 === 0 ? 2 : 0))}px;
-        --behind:${behind}px;
-        --top:${44 + Math.sin(i * 1.65) * trail.spread * .35}px;
-        --maxOpacity:${isBasic ? .72 : .95};
-      "></span>
-    `);
-  }
-
-  if (!isBasic) {
-    for (let i = 0; i < trail.streaks; i++) {
-      pieces.push(`
-        <span class="preview-streak" style="
-          --c:${trail.colors[(i + 1) % trail.colors.length]};
-          --delay:${(i * .09).toFixed(2)}s;
-          --behind:${54 + i * 28}px;
-          --top:${42 + i * 5}px;
-          --w:${30 + i * 13}px;
-          --h:${3 + i}px;
-          --maxOpacity:.85;
-        "></span>
-      `);
-    }
-  }
-
-  return `
-    <div class="preview">
-      <div class="preview-trail">
-        ${pieces.join("")}
-        <div class="preview-rocket"><span>🚀</span></div>
-      </div>
-    </div>
-  `;
 }
-
-
 
 function currentShopScroll() {
   const card = overlay.querySelector(".shop-card");
@@ -4644,18 +4553,21 @@ function openShop(fromLevelEnd = false, scrollTop = 0) {
         <button onclick="toggleLiteModeFromShop(${fromLevelEnd ? "true" : "false"})">${state.liteMode ? "Turn Off" : "Turn On"}</button>
       </div>
 
-      <h2>Rocket Appearance · ${rocketAppearanceTier()}/${MAX_ROCKET_SIZE}</h2>
-      <p>Upgrade Rocket Size to evolve your rocket. Appearance follows your current size, including after bomb immunity reduces it.</p>
-      <img alt="Current rocket appearance" width="96" height="96" src="${remasterSpriteUrl('rocket-upgrade-'+rocketAppearanceTier())}">
+      <h2>Rocket Size · Current ${rocketAppearanceTier()}/${MAX_ROCKET_SIZE}</h2>
+      <p>See all six sizes below. Buying Rocket Size evolves your rocket; bomb immunity can reduce it. These previews do not equip a separate skin.</p>
+      <div class="rocket-progression" aria-label="Rocket Size progression">${Array.from({length:6},(_,i)=>{
+        const tier=i+1,current=tier===rocketAppearanceTier();
+        return `<figure ${current?'aria-current="true"':''}><img alt="Rocket Size ${tier}" width="88" height="88" src="${remasterSpriteUrl('rocket-upgrade-'+tier)}"><figcaption><strong>Size ${tier}</strong><small>${current?'Current':tier<rocketAppearanceTier()?'Earlier size':'Upgrade to reach'}</small></figcaption></figure>`;
+      }).join('')}</div>
       <h2>Upgrades</h2>
       <div class="shop-grid">${upgradeHtml}</div>
 
       <h2>Explosion Effects</h2>
-      <p>Start with a radius ring. Purchased effects progress from a small pop to a grand multi-ring finale; each has a Rocket Size requirement.</p>
+      <p>Start with a tiny pop. Each purchased effect adds its own motion, more sprite detail and a longer finale. Higher effects require higher Rocket Size.</p>
       <div class="shop-grid">${effectsHtml}</div>
 
       <h2>Rocket Trails</h2>
-      <p>Trail previews fly from right to left. Particles come from the rear booster. Advanced trails require higher Trail Length.</p>
+      <p>Sprite trails progress from a thin white thread to layered ion, comet and inferno ribbons. Trail Length makes the sprites fade slower, leaving a longer trail behind your rocket. Advanced styles also require higher Trail Length.</p>
       <div class="shop-grid">${trailsHtml}</div>
 
     </div>
@@ -5596,6 +5508,136 @@ function upgradeEffectPlan(style,frame){
   return {blast:f<5?Math.min(peak,Math.round(f*peak/4)):f===5?peak:f,
     ring:8+Math.min(3,Math.floor(tier*3/5)),layers:1+Math.floor(tier/2)};
 }
+/* Composited animation frames are cached. More detailed tiers cost one draw per
+   live blast, rather than adding hundreds of live particle objects. */
+const EXPLOSION_VISUALS={
+  starter:{frames:4,life:260,sparks:0,rings:0,kind:"pop"},
+  classic:{frames:6,life:400,sparks:3,rings:0,kind:"spark"},
+  ember:{frames:8,life:650,sparks:5,rings:1,kind:"burst"},
+  comet:{frames:12,life:900,sparks:8,rings:1,kind:"collision"},
+  spiral:{frames:16,life:1250,sparks:12,rings:2,kind:"spiral"},
+  solar:{frames:20,life:1900,sparks:20,rings:3,kind:"implosion"},
+  ultimate:{frames:28,life:3400,sparks:32,rings:4,kind:"nuclear"}
+};
+function explosionVisualPlan(style){return EXPLOSION_VISUALS[style]||EXPLOSION_VISUALS.starter}
+function trailVisualPlan(style){
+  const tier=Math.max(0,rocketTrails.findIndex(t=>t.id===style));
+  return {tier,frames:4+tier*4,strands:1+tier*2,sparks:tier*2,tile:[10,8,9,12][tier]};
+}
+function trailLifetime(trail,length,lite=false){
+  const level=Math.max(1,Math.min(7,Number(length)||1));
+  return lite?90+level*32:170+level*95+trail.lifeBonus;
+}
+function drawTrailFrame(c,style,frame){
+  const plan=trailVisualPlan(style),trail=rocketTrails.find(t=>t.id===style)||rocketTrails[0];
+  const art=upgradeTile("trail",plan.tile),spark=upgradeTile("trail",15);
+  if(!art)return false;
+  const phase=frame/plan.frames*Math.PI*2;
+  for(let i=0;i<plan.strands;i++){
+    const spread=plan.tier*2.4,y=48+Math.sin(phase+i*2.1)*spread;
+    const width=plan.tier===0?46+Math.sin(phase)*3:62+plan.tier*7;
+    const height=plan.tier===0?7:13+plan.tier*5;
+    c.save();c.globalAlpha=i===0?1:.55;
+    c.drawImage(art,48-width/2-i*2,y-height/2,width,height);c.restore();
+  }
+  if(style!=="inferno"){
+    c.globalCompositeOperation="source-atop";c.globalAlpha=style==="tiny"?1:.68;
+    c.fillStyle=trail.colors[frame%trail.colors.length];c.fillRect(0,0,96,96);
+    c.globalAlpha=1;c.globalCompositeOperation="source-over";
+  }
+  if(spark)for(let i=0;i<plan.sparks;i++){
+    const x=12+((i*17+frame*5)%70),y=48+Math.sin(i*2+phase)*(7+plan.tier*3),d=5+plan.tier*2;
+    c.globalAlpha=.45+.35*Math.sin(phase+i)**2;c.drawImage(spark,x-d/2,y-d/2,d,d);
+  }
+  c.globalAlpha=1;return true;
+}
+function explosionSprite(style,frame){
+  const plan=explosionVisualPlan(style),f=Math.max(0,Math.min(plan.frames-1,frame));
+  const key="animation:"+style+":"+f;
+  if(remaster.fx.has(key))return remaster.fx.get(key);
+  const a=document.createElement("canvas");a.width=a.height=256;const c=a.getContext("2d");
+  paintExplosionFrame(c,style,f/(plan.frames-1));
+  remaster.fx.set(key,a);return a;
+}
+function paintExplosionFrame(c,style,p){
+  const plan=explosionVisualPlan(style),tau=Math.PI*2;
+  const sprite=(art,x,y,w,h=w,angle=0,alpha=1)=>{
+    c.save();c.globalAlpha=Math.max(0,Math.min(1,alpha));c.translate(128+x,128+y);c.rotate(angle);
+    c.drawImage(art,-w/2,-h/2,w,h);c.restore();
+  };
+  const tile=n=>upgradeTile("effect",n)||remasterFxSprite(n>=8?"ring":"blast",style,Math.min(7,n));
+  const spark=upgradeTile("trail",15)||tile(0),fade=Math.min(1,(1-p)*3);
+  const drawSpark=(x,y,d,angle=0,alpha=fade)=>sprite(spark,x,y,d,d,angle,alpha);
+  if(plan.kind==="pop"||plan.kind==="spark"){
+    sprite(tile(0),0,0,(plan.kind==="pop"?25:43)*(1+p*.6),undefined,0,(1-p)**1.5);
+    for(let i=0;i<plan.sparks;i++){
+      const angle=tau*i/plan.sparks,r=12+p*40;drawSpark(Math.cos(angle)*r,Math.sin(angle)*r,10,angle);
+    }
+    return;
+  }
+  const phase=p>.72?6+Math.min(1,Math.floor((p-.72)/.14)):Math.min(5,1+Math.floor(p*6));
+  const collapse=plan.kind==="implosion"&&p>.6;
+  const expansion=collapse?Math.max(.06,(1-p)/.4):Math.min(1,p/.52);
+  for(let i=0;i<plan.rings;i++){
+    const radius=(20+expansion*(78-i*13))*(plan.kind==="nuclear"?1.08:1);
+    sprite(tile(8+Math.min(3,i)),0,plan.kind==="nuclear"?30:0,radius*2,radius*(plan.kind==="nuclear"?.7:2),p*(i%2?1:-1),fade*(.6-i*.07));
+  }
+  if(plan.kind==="nuclear"){
+    // A rising stem, expanding mushroom cap, rolling base and lingering fallout.
+    const rise=Math.min(1,p/.42),cloudFade=Math.min(1,(1-p)*2.5);
+    for(let i=0;i<5;i++)sprite(tile(p>.8?6:3),0,35-i*13*rise,39-i*3,43,0,cloudFade);
+    for(let i=0;i<9;i++){
+      const angle=Math.PI+i*Math.PI/8,x=Math.cos(angle)*72*rise,y=-18+Math.sin(angle)*40*rise;
+      sprite(tile(p>.8?6:5),x,y,50+15*rise,48,Math.sin(i)*.2,cloudFade);
+    }
+    for(let i=0;i<5;i++)sprite(tile(p>.75?7:4),(i-2)*26,38,44,30,0,cloudFade*.8);
+    if(p<.22)sprite(tile(0),0,0,80*(1-p/.22),undefined,0,1-p/.22);
+  }else if(plan.kind==="spiral"){
+    for(let arm=0;arm<4;arm++)for(let i=0;i<3;i++){
+      const angle=arm*tau/4+p*tau*1.6-i*.45,r=(12+i*15)*Math.sin(p*Math.PI*.9);
+      sprite(tile(i===0?3:2),Math.cos(angle)*r,Math.sin(angle)*r,37-i*5,undefined,angle,fade*(1-i*.15));
+    }
+    sprite(tile(phase),0,0,55+expansion*35,undefined,p*tau*1.6,fade);
+  }else if(plan.kind==="collision"){
+    for(const side of [-1,1])sprite(tile(phase),side*expansion*24,-expansion*9,57+expansion*30,undefined,side*.6,fade);
+    sprite(tile(0),0,0,45*(1-p),undefined,0,fade);
+  }else{
+    const d=(plan.kind==="burst"?65:100)*(.35+.65*expansion);
+    sprite(tile(plan.kind==="burst"?Math.min(phase,2+(p>.72?5:0)):phase),0,0,d,undefined,p*.2,fade);
+    if(plan.kind==="implosion")for(let i=0;i<6;i++){
+      const angle=i*tau/6,r=expansion*55;
+      sprite(tile(collapse?0:4),Math.cos(angle)*r,Math.sin(angle)*r,30*expansion+8,undefined,angle,fade);
+    }
+    if(collapse)sprite(tile(0),0,0,18+(1-expansion)*35,undefined,0,Math.sin((p-.6)/.4*Math.PI));
+  }
+  for(let i=0;i<plan.sparks;i++){
+    const angle=i*2.39996,r=(20+((i*19)%70))*expansion,x=Math.cos(angle)*r,y=Math.sin(angle)*r;
+    const debris=plan.kind==="collision"&&i%2===0;
+    if(debris)sprite(tile(7),x,y,19,undefined,angle+p,fade);
+    else drawSpark(x,y,5+(i%3)*3,angle+p*2,fade*(.4+.5*Math.sin(i+p*8)**2));
+  }
+}
+function effectPreviewHtml(effect){
+  const plan=explosionVisualPlan(effect.id);
+  return `<div class="preview"><div role="img" aria-label="${effect.name} animation" class="sprite-preview" style="width:128px;height:128px;background-size:${plan.frames*128}px 128px;background-image:url('${remasterEffectPreviewUrl(effect.id)}');--frames:${plan.frames};--end:${-plan.frames*128}px;animation-duration:${plan.life}ms"></div></div>`;
+}
+function remasterTrailPreviewUrl(trail){
+  const length=state.upgrades.trailLength,tier=rocketAppearanceTier(),key="trail-preview:"+trail.id+":"+length+":"+tier;
+  if(remaster.spriteUrls.has(key))return remaster.spriteUrls.get(key);
+  const a=document.createElement("canvas");a.width=16*160;a.height=80;const c=a.getContext("2d"),plan=trailVisualPlan(trail.id);
+  const span=Math.min(135,trailLifetime(trail,length)*.15),count=8+plan.tier*5;
+  for(let f=0;f<16;f++){
+    c.save();c.beginPath();c.rect(f*160,0,160,80);c.clip();c.translate(f*160,0);
+    const head=145-f*11;
+    for(let i=count-1;i>=0;i--){const age=i/count,d=18+plan.tier*9;c.save();c.globalAlpha=(1-age)**1.2;c.translate(head+15+age*span,40);c.rotate(Math.PI);c.drawImage(remasterFxSprite("trail",trail.id,f%plan.frames),-d,-d/2,d*2,d);c.restore();}
+    c.translate(head,40);c.rotate(Math.PI);c.drawImage(artSprite("rocket-upgrade-"+tier),-25,-25,50,50);c.restore();
+  }
+  const url=a.toDataURL("image/png");
+  // Retain just the current settings' preview per trail; upgrades cannot grow this indefinitely.
+  for(const old of remaster.spriteUrls.keys())if(old.startsWith("trail-preview:"+trail.id+":"))remaster.spriteUrls.delete(old);
+  remaster.spriteUrls.set(key,url);return url;
+}
+
 function loadUpgradeArt(){
   for(const [key,url,w,h] of [["rocketArt","rocket-upgrades.webp",1254,1254],["explosionArt","explosion-effects.webp",1448,1086]]){
     const image=new Image();
@@ -5693,8 +5735,8 @@ function remasterSpriteUrl(kind){if(!remaster.spriteUrls.has(kind))remaster.spri
 function remasterEffectPreviewUrl(style){
   const key="effect-preview:"+style;
   if(!remaster.spriteUrls.has(key)){
-    const a=document.createElement("canvas");a.width=768;a.height=96;const c=a.getContext("2d");
-    for(let frame=0;frame<8;frame++)c.drawImage(remasterFxSprite("blast",style,frame),frame*96,0);
+    const plan=explosionVisualPlan(style),a=document.createElement("canvas");a.width=plan.frames*128;a.height=128;const c=a.getContext("2d");
+    for(let frame=0;frame<plan.frames;frame++)c.drawImage(explosionSprite(style,frame),frame*128,0,128,128);
     remaster.spriteUrls.set(key,a.toDataURL("image/png"));
   }
   return remaster.spriteUrls.get(key);
@@ -5705,6 +5747,7 @@ function remasterFxSprite(family,style,frame,tier=rocketAppearanceTier()){
   const key=family+":"+style+":"+frame+":"+(family==="trail"?tier:0);
   if(remaster.fx.has(key))return remaster.fx.get(key);
   const a=document.createElement("canvas");a.width=a.height=96;const c=a.getContext("2d");
+  if(family==="trail"&&drawTrailFrame(c,style,frame)){remaster.fx.set(key,a);return a;}
   const plan=upgradeEffectPlan(style,frame);
   const tile=family==="trail"?(tier>=4?12:8)+Math.min(2,frame%3):family==="ring"?plan.ring:plan.blast;
   const illustrated=upgradeTile(family==="trail"?"trail":"effect",tile);
@@ -5787,15 +5830,17 @@ function fullLauncherBarrel(){
   remaster.fx.set(key,a);return a;
 }
 function emitRemasterTrail(x,y,bx,by,core){
-  if(state.liteMode&&!core)return;
+  // A cached frame already contains the full ribbon and its sparks. Emit one per sample.
+  if(!core)return;
   const cap=state.liteMode?60:Math.round(300*remaster.quality);
   if(remaster.trail.length>=cap){if(!core)return;remaster.trail.shift();}
   const t=currentTrail(),i=remaster.trail.length;
-  remaster.trail.push({x,y,bx,by,core,style:t.id,seed:i%4,tier:rocketAppearanceTier(),t:performance.now(),life:state.liteMode?90+state.upgrades.trailLength*32:170+state.upgrades.trailLength*95+t.lifeBonus,color:t.colors[i%t.colors.length],size:Math.max(2,t.particleSize+(core?3:0))*(1+state.upgrades.rocketSize*.07)});
+  remaster.trail.push({x,y,bx,by,core,style:t.id,seed:i%trailVisualPlan(t.id).frames,tier:rocketAppearanceTier(),t:performance.now(),life:trailLifetime(t,state.upgrades.trailLength,state.liteMode),color:t.colors[i%t.colors.length],size:Math.max(2,t.particleSize+(core?3:0))*(1+state.upgrades.rocketSize*.07)});
 }
 function emitRemasterExplosion(x,y,scale,effect){
-  if(remaster.blasts.length>=40)remaster.blasts.shift();
-  remaster.blasts.push({x,y,r:blastRadius()*scale,t:performance.now(),life:Math.max(100,effect.life*scale),colors:effect.colors,style:effect.id,ring:effect.radiusOnly||state.liteMode,count:Math.min(40,Math.floor(effect.particles*scale*remaster.quality)),twist:effect.id==="spiral"||effect.id==="ultimate"});
+  const cap=Math.max(8,Math.round(24*remaster.quality));
+  if(remaster.blasts.length>=cap)remaster.blasts.shift();
+  remaster.blasts.push({x,y,r:blastRadius()*scale,t:performance.now(),life:Math.max(100,explosionVisualPlan(effect.id).life*scale),colors:effect.colors,style:effect.id});
 }
 function launcherGeometry(w,h){
   // Base socket and barrel pivot use a shared logical origin.
@@ -5839,7 +5884,7 @@ function renderRemaster(now){
     if(o.frozen){c.strokeStyle="#75f6ff";c.lineWidth=1.8;c.beginPath();c.arc(cx,cy,o.size*.56,now/500,now/500+Math.PI*1.65);c.stroke();c.fillStyle="#fff";c.font="bold 11px sans-serif";c.textAlign="center";c.fillText(String(o.rocketsLaunched),cx,cy-o.size*.63)}
   }
   remaster.trail=remaster.trail.filter(p=>now-p.t<p.life);
-  for(const p of remaster.trail){const age=Math.max(0,now-p.t)/p.life;c.globalAlpha=(1-age)*.8;c.strokeStyle=c.fillStyle=p.color;if(state.liteMode){c.lineWidth=Math.max(2,p.size*.4);c.beginPath();c.moveTo(p.x,p.y);c.lineTo(p.x+p.bx*18,p.y+p.by*18);c.stroke()}else{const frame=(p.seed+Math.floor(age*4))%4,d=p.size*(p.core?4.5:2.7)*(1-age*.35);c.save();c.translate(p.x+p.bx*age*14,p.y+p.by*age*14);c.rotate(Math.atan2(-p.by,-p.bx));c.drawImage(remasterFxSprite("trail",p.style,frame,p.tier),-d/2,-d/2,d,d);c.restore()}}
+  for(const p of remaster.trail){const age=Math.max(0,now-p.t)/p.life;c.globalAlpha=(1-age)*.8;c.strokeStyle=c.fillStyle=p.color;if(state.liteMode){c.lineWidth=Math.max(2,p.size*.4);c.beginPath();c.moveTo(p.x,p.y);c.lineTo(p.x+p.bx*18,p.y+p.by*18);c.stroke()}else{const frames=trailVisualPlan(p.style).frames,frame=(p.seed+Math.floor(age*frames))%frames,d=p.size*(p.core?4.5:2.7)*(1-age*.35);c.save();c.translate(p.x+p.bx*age*14,p.y+p.by*age*14);c.rotate(Math.atan2(-p.by,-p.bx));c.drawImage(remasterFxSprite("trail",p.style,frame,p.tier),-d/2,-d/2,d,d);c.restore()}}
   c.globalAlpha=1;
   for(const r of state.rockets){if(!r.el.isConnected)continue;const size=parseFloat(r.el.style.fontSize)||rocketFontSize();c.save();const visual=rocketVisualPosition(r,now,w,h);
     // Rocket body and trail share the muzzle origin. Simulation x/y remains untouched.
@@ -5848,16 +5893,15 @@ function renderRemaster(now){
   for(const u of state.ufos){if(!u.el.isConnected)continue;c.drawImage(artSprite("ufo"),u.x+7,u.y-8,82,76);if(u.shields>0){c.strokeStyle="#62d9ff";c.globalAlpha=.45;c.lineWidth=2;c.beginPath();c.ellipse(u.x+48,u.y+30,46,32,0,0,Math.PI*2);c.stroke();c.globalAlpha=1}if(now-u.lastTapAt<220){c.strokeStyle="#e5fcff";c.lineWidth=3;c.beginPath();c.ellipse(u.x+48,u.y+30,48,35,0,0,Math.PI*2);c.stroke();if(remaster.approved&&!state.liteMode){c.save();c.globalAlpha=1-(now-u.lastTapAt)/220;c.drawImage(artSprite("shockwave"),u.x-12,u.y-30,120,120);c.restore()}}}
   remaster.blasts=remaster.blasts.filter(b=>now-b.t<b.life);
   for(const b of remaster.blasts){
-    const p=Math.max(0,now-b.t)/b.life,frame=Math.min(7,Math.floor(p*8));
-    const r=Math.max(1,b.r*(.15+.85*p));
-    c.globalAlpha=1-p;c.strokeStyle=state.liteMode?liteExplosionStyle(explosionEffects.find(e=>e.id===b.style)).border:(b.colors[0]||"#fff");c.lineWidth=1.5;
-    // The precise radius marker remains visible in both graphics modes.
-    c.beginPath();c.arc(b.x,b.y,r,0,Math.PI*2);c.stroke();
-    if(!state.liteMode&&!b.ring){
-      c.globalAlpha=(1-p)*.8;
-      const rings=b.ring?1:upgradeEffectPlan(b.style,frame).layers;
-      for(let i=0;i<rings;i++){const radius=r*(1-i*.18);c.globalAlpha=(1-p)*(.8-i*.15);c.drawImage(remasterFxSprite("ring",b.style,frame),b.x-radius,b.y-radius,radius*2,radius*2);}
-      if(!b.ring){const d=Math.max(12,b.r*(.75+p*1.1));c.globalAlpha=Math.min(1,(1-p)*1.7);c.drawImage(remasterFxSprite("blast",b.style,frame),b.x-d/2,b.y-d/2,d,d);}
+    const p=Math.max(0,now-b.t)/b.life;
+    if(state.liteMode){
+      const r=Math.max(1,b.r*(.15+.85*p));
+      c.globalAlpha=1-p;c.strokeStyle=liteExplosionStyle(explosionEffects.find(e=>e.id===b.style)).border;c.lineWidth=1.5;
+      c.beginPath();c.arc(b.x,b.y,r,0,Math.PI*2);c.stroke();
+    }else{
+      const plan=explosionVisualPlan(b.style),frame=Math.min(plan.frames-1,Math.floor(p*plan.frames));
+      const d=Math.max(22,b.r*2.15);c.globalAlpha=1;
+      c.drawImage(explosionSprite(b.style,frame),b.x-d/2,b.y-d/2,d,d);
     }
   }
   c.globalAlpha=1;

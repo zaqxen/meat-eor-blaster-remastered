@@ -28,12 +28,14 @@ A modern 2.5D, low-spec-first remaster of [Meat-eor Blaster V1](https://github.c
 - Scoped HTTPS service worker for offline caching of the page, approved artwork and original audio.
 - Canvas renderer fallback to V1 presentation if rendering fails.
 
-## Rocket and explosion upgrade artwork
+## Rocket, trail and explosion progression
 
-- Rocket Size 1–6 automatically selects the six rocket designs in `rocket-upgrades.webp` (1254 × 1254, 4 × 4 grid). The free skin selector is removed; existing saves derive appearance from their saved size. Bomb immunity downgrades appearance with size.
-- Purchased explosion effects retain their prices, level/size gates and selection. `explosion-effects.webp` (1448 × 1086, 4 × 3 grid) supplies eight animation stages and four shockwaves. Higher effects peak at larger bursts and gain layered rings. Starter stays a radius ring; Lite Mode keeps simple lines and circles.
-- The rocket sheet also supplies illustrated exhaust and trail frames. All slices are cached, and missing artwork retains the existing fallback. Both new sheets are cached offline.
-- Validation: `node tests/source-checks.mjs` (444 checks) and `node tests/upgrade-checks.mjs` pass. A local Chrome harness passed 161 checks covering all designs, animation cells, purchases, signed-save restoration, bomb downgrades, Lite Mode drawing and missing-atlas fallback; normal start, Continue and Workshop were also checked in the browser. Offline install assets were checked with a mocked worker; physical-device performance and real offline operation remain unverified.
+- The Workshop shows all six Rocket Size designs, with exactly one marked Current. Size purchases, saved sizes and bomb immunity downgrades determine the current appearance; there is no separate skin selector.
+- Existing transparent sheets retain their original grids: `rocket-upgrades.webp` is 1254 × 1254 (4 × 4); `explosion-effects.webp` is 1448 × 1086 (4 × 3). Cached composites animate their tiles without modifying the source assets.
+- Starter Pop is a tiny 260ms pop. Spark Pop adds sparks (400ms); Ember is a simple fireball (650ms); Comet has colliding fireballs and debris (900ms); Spiral has rotating fire arms (1250ms); Solar expands then implodes (1900ms); Ultimate has a rising mushroom cloud, four shockwaves and lingering fallout (3400ms). Animation counts increase from 4 to 28 frames, with more layered sprite details at every tier. Prices and unlock requirements remain unchanged.
+- All four trail styles use animated sprites: a thin white thread, layered blue ion ribbons, green comet ribbons and a seven-ribbon inferno with embers. Trail Length 1–7 increases the actual persistence of the emitted sprites; the Workshop previews use the same artwork and show current fade time. Cached composite trail frames emit once per sample to avoid duplicate overdraw shortening the retained path.
+- Each live explosion uses one cached composite draw, with a bounded active count. Lite Mode retains simple circles and lines; unavailable artwork retains fallback rendering. The service worker cache version is refreshed.
+- Validation: 444 source checks and `node tests/upgrade-checks.mjs` pass. 238 local Chrome progression checks verify actual rendered frame changes, increasing sprite detail, all six current-size markers, signed-save size restoration, purchases, bomb downgrade, per-style trail fading, actual rocket flight/impact, Lite Mode and missing-art fallback. Physical-device performance and real offline operation remain unverified.
 
 ## High-DPI and world artwork update
 
