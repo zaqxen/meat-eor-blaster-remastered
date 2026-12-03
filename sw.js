@@ -1,9 +1,9 @@
 /* Offline cache scoped to this GitHub Pages project. */
 const PREFIX = "meat-eor-remastered-";
-const CACHE = PREFIX + "portrait-canvas-20261203-4";
+const CACHE = PREFIX + "highdpi-world-20261203-5";
 const FILES = ["./index.html", "./approved-sprites.webp", "./BOMB_dragon-studio-cinematic-boom-405463.mp3", "./EXPLODE_freesound_community-explosion-sfx-43814.mp3", "./UFO_universfield-cinematic-impact-boom-03-294435.mp3"];
 self.addEventListener("install", event => {
-  event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(FILES)).then(() => self.skipWaiting()));
+  event.waitUntil(caches.open(CACHE).then(async cache => { await cache.addAll(FILES); try { await cache.add("./world-launcher.webp"); } catch { /* Optional until the new atlas is installed. */ } }).then(() => self.skipWaiting()));
 });
 self.addEventListener("activate", event => {
   event.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(key => key.startsWith(PREFIX) && key !== CACHE).map(key => caches.delete(key)))).then(() => self.clients.claim()));
@@ -33,7 +33,7 @@ self.addEventListener("fetch", event => {
     event.respondWith((async()=>{try{const response=await fetch(request);if(response.ok){const cache=await caches.open(CACHE);await cache.put("./index.html",response.clone());}return response;}catch{const cache=await caches.open(CACHE);return (await cache.match("./index.html"))||Response.error();}})());
     return;
   }
-  if (url.href === new URL("./approved-sprites.webp",scope).href) {
+  if (["./approved-sprites.webp","./world-launcher.webp"].some(file=>url.href===new URL(file,scope).href)) {
     event.respondWith((async()=>{const cache=await caches.open(CACHE);try{const response=await fetch(request);if(response.ok){await cache.put(request,response.clone());return response;}return (await cache.match(request))||response;}catch{return (await cache.match(request))||Response.error();}})());return;
   }
   if (!FILES.some(file => new URL(file, scope).href === url.href)) return;
