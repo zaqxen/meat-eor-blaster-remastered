@@ -1690,6 +1690,11 @@ button,
 #game.remaster-active {background:radial-gradient(ellipse at 75% 85%,var(--planet-haze,#132b26) 0%,transparent 60%),linear-gradient(155deg,#080e20,var(--planet-sky,#0d3240))}
 .remaster-active #starfield::before {content:"";position:absolute;right:-12%;top:14%;width:45%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 26% 24%,var(--planet-rim,#456248),#101a2f 65%,#080c1a 88%);opacity:.55}
 .remaster-active .remaster-plant {color:transparent!important;background-size:contain;background-position:center;background-repeat:no-repeat;min-width:1.15em;min-height:1.15em;filter:none!important}
+#hudCanvas{position:absolute;left:0;top:0;width:360px;height:54px;z-index:30;pointer-events:none;display:none}
+.remaster-hud #hudCanvas{display:block}
+.remaster-hud #hud{opacity:0;pointer-events:none}
+.remaster-hud #hud button{pointer-events:none}
+.remaster-hud #hud:focus-within{opacity:1}
 #worldCanvas{position:absolute;inset:0;width:360px;height:640px;z-index:3;pointer-events:none;display:none}
 .remaster-world #worldCanvas{display:block}
 .remaster-world #starfield,.remaster-world #ground{opacity:0}
@@ -1719,6 +1724,7 @@ html,body{width:100%;height:100%;overflow:hidden}
   <div id="starfield"></div>
   <canvas id="worldCanvas" width="360" height="640" aria-hidden="true"></canvas>
   <canvas id="remasterCanvas" aria-hidden="true"></canvas>
+  <canvas id="hudCanvas" width="360" height="54" aria-hidden="true"></canvas>
 
   <div id="hud">
     <div class="stat-row hud-combo-row">
@@ -2763,6 +2769,7 @@ function updateUI() {
   ui.cleared.textContent = formatCompactNumber(state.cleared);
   ui.total.textContent = formatCompactNumber(state.total);
   updateGroundVisual();
+  renderRemasterHud();
   autoSaveCheckpoint("ui");
 }
 
@@ -5298,7 +5305,7 @@ function loop(now) {
     updateRockets(dt, true);
   }
 
-  try { renderRemaster(now); } catch(error) { console.warn("Canvas unavailable; restoring original renderer",error);game.classList.remove("remaster-active","approved-art-ready","remaster-world");remaster.ctx=null;remaster.world=null;remaster.canvas.style.display="none"; }
+  try { renderRemaster(now); } catch(error) { console.warn("Canvas unavailable; restoring original renderer",error);game.classList.remove("remaster-active","approved-art-ready","remaster-world","remaster-hud");remaster.ctx=null;remaster.world=null;remaster.hud=null;remaster.canvas.style.display="none"; }
   requestAnimationFrame(loop);
 }
 
@@ -5311,8 +5318,10 @@ function targetAtPoint(x,y){
   return null;
 }
 function handleGameTap(clientX,clientY){
-  if(overlay.style.display!=="none"||!state.running||state.paused)return;
+  if(overlay.style.display!=="none")return;
   const p=aimFromClient(clientX,clientY);
+  if(remaster.hud&&handleRemasterHudTap(p.x,p.y))return;
+  if(!state.running||state.paused)return;
   if(p.x<0||p.x>360||p.y<0||p.y>640)return;
   const hit=targetAtPoint(p.x,p.y);
   if(!hit)createMissCrosshair(p.x,p.y);
@@ -5408,7 +5417,7 @@ window.openShop = openShop;
 
 /* Original procedural 2.5D art and Canvas renderer, no external dependencies.
    V1 simulation and hit nodes remain authoritative. Rendering is independently capped. */
-const remaster = {ctx:null,canvas:null,world:null,worldKey:"",last:0,frameCost:0,quality:1,trail:[],blasts:[],sprites:new Map(),spriteUrls:new Map(),fx:new Map(),approved:null,launchAt:-Infinity,launchAngle:-Math.PI/2,fps:30,skin:"classic",adaptive:true,discoveries:{},rng:42};
+const remaster = {ctx:null,canvas:null,world:null,worldKey:"",hud:null,last:0,frameCost:0,quality:1,trail:[],blasts:[],sprites:new Map(),spriteUrls:new Map(),fx:new Map(),approved:null,launchAt:-Infinity,launchAngle:-Math.PI/2,fps:30,skin:"classic",adaptive:true,discoveries:{},rng:42};
 const remasterNames={ufo:"Bonus UFO",steak:"Beef steak",meatball:"Meatball",bacon:"Bacon",ham:"Ham",chicken:"Chicken drumstick",sausage:"Sausage"};
 const skinColors={classic:["#e5edf5","#e74645"],chrome:["#f6faff","#8497b1"],gold:["#ffe9a0","#b66e17"],military:["#a8c994","#456044"],neon:["#c0fcff","#3266d9"],retro:["#ffdfb6","#9f3655"]};
 function remasterHas(object,key){return Object.prototype.hasOwnProperty.call(object,key)}
@@ -5420,7 +5429,7 @@ function initRemaster(){
   const saved=remasterRead("encyclopedia",{}); if(saved&&typeof saved==="object")for(const k of Object.keys(remasterNames))if(Number.isFinite(saved[k]))remaster.discoveries[k]=Math.max(0,Math.floor(saved[k]));
   remaster.canvas=document.getElementById("remasterCanvas");
   try{remaster.ctx=remaster.canvas.getContext("2d",{alpha:true});}catch{}
-  if(remaster.ctx){game.classList.add("remaster-active");try{remaster.world=document.getElementById("worldCanvas").getContext("2d")}catch{}if(remaster.world)game.classList.add("remaster-world");loadApprovedSprites();}
+  if(remaster.ctx){game.classList.add("remaster-active");try{remaster.world=document.getElementById("worldCanvas").getContext("2d")}catch{}if(remaster.world)game.classList.add("remaster-world");try{remaster.hud=document.getElementById("hudCanvas").getContext("2d")}catch{}if(remaster.hud)game.classList.add("remaster-hud");loadApprovedSprites();}
 }
 function saveRemasterGraphics(){remasterWrite("graphics",{fps:remaster.fps,skin:remaster.skin,adaptive:remaster.adaptive})}
 function remasterSkinOptions(){return Object.keys(skinColors).map(k=>'<option value="'+k+'" '+(k===remaster.skin?'selected':'')+'>'+k[0].toUpperCase()+k.slice(1)+'</option>').join("")}
@@ -5444,6 +5453,24 @@ function recordRemasterDiscovery(obj){const k=obj.visualType||obj.type;if(!remas
 const remasterPlanets=[["Terra","#0d3240","#132b26","#456248"],["Desert","#422538","#442922","#a65e39"],["Frozen","#18395a","#203b56","#739db6"],["Volcanic","#3b1931","#3d1b29","#a33d37"],["Crystal","#241b50","#372a58","#7564a9"],["Lunar","#202d48","#292f3c","#78869c"]];
 function updateRemasterPlanet(){const p=remasterPlanets[(Math.max(1,state.cycle)-1)%remasterPlanets.length];if(game.dataset.planet===p[0])return;game.style.setProperty("--planet-sky",p[1]);game.style.setProperty("--planet-haze",p[2]);game.style.setProperty("--planet-rim",p[3]);game.dataset.planet=p[0];}
 /* Cached Canvas planet layer. Changes only on cycle/life/asset updates. */
+function renderRemasterHud(){
+  const c=remaster.hud;if(!c)return;
+  c.clearRect(0,0,360,54);
+  artCapsule(c,4,4,352,45,"rgba(7,14,31,.93)","#68749b");
+  c.font="bold 10px system-ui,sans-serif";c.textAlign="center";c.textBaseline="middle";
+  const stats=[["LV",state.level],["RUN",state.cycle],["LIFE",state.lives],["CR",state.coins],["TARGET",formatCompactPair(state.cleared,state.total)]];
+  const widths=[43,43,44,66,58];let left=8;
+  for(let i=0;i<stats.length;i++){const x=left+widths[i]/2;c.fillStyle="#9ab6d9";c.fillText(stats[i][0],x,13);c.fillStyle=i===2?"#ff9989":i===3?"#ffe08c":"#f7f5ff";c.font="bold 12px system-ui,sans-serif";c.fillText(i===4?String(stats[i][1]):formatCompactNumber(stats[i][1]),x,28,widths[i]-3);c.font="bold 10px system-ui,sans-serif";left+=widths[i]}
+  for(const [label,x,width] of [["?",264,24],["Shop",289,32],["II",322,30]]){artCapsule(c,x,10,width,32,"#243552","#637aa5");c.fillStyle="#fff";c.font="bold 11px system-ui,sans-serif";c.fillText(label,x+width/2,26)}
+  c.textBaseline="alphabetic";
+}
+function handleRemasterHudTap(x,y){
+  if(y<4||y>49)return false;
+  if(x>=264&&x<289){ui.devInfoBtn.click();return true}
+  if(x>=289&&x<322){ui.shopBtn.click();return true}
+  if(x>=322&&x<=356){ui.pauseBtn.click();return true}
+  return x>=4&&x<264;
+}
 function renderRemasterWorld(){
   const c=remaster.world;if(!c)return;
   const index=(Math.max(1,state.cycle)-1)%6,lives=Math.max(0,state.lives||0),key=index+":"+lives+":"+state.hardMode+":"+!!remaster.approved;
