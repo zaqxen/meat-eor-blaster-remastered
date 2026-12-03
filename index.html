@@ -1687,6 +1687,9 @@ button,
 }
 
 /* Remastered gameplay canvas; transparent V1 hit targets remain interactive. */
+#game.remaster-active {background:radial-gradient(ellipse at 75% 85%,var(--planet-haze,#132b26) 0%,transparent 60%),linear-gradient(155deg,#080e20,var(--planet-sky,#0d3240))}
+.remaster-active #starfield::before {content:"";position:absolute;right:-12%;top:14%;width:45%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 26% 24%,var(--planet-rim,#456248),#101a2f 65%,#080c1a 88%);opacity:.55}
+.remaster-active .remaster-plant {color:transparent!important;background-size:contain;background-position:center;background-repeat:no-repeat;min-width:1.15em;min-height:1.15em;filter:none!important}
 #remasterCanvas {position:absolute;inset:0;width:100%;height:100%;z-index:11;pointer-events:none}
 .remaster-active .falling:not(.ufo-drop), .remaster-active .rocket {opacity:0!important;animation:none!important;filter:none!important}
 .remaster-active .ufo {color:transparent;filter:none!important;animation:none!important}
@@ -2765,6 +2768,7 @@ function lerpColor(a, b, t) {
 
 function updateGroundVisual() {
   if (!ground) return;
+  updateRemasterPlanet();
 
   const lives = Math.max(0, state.lives || 0);
   const ratio = Math.max(0, Math.min(1, (lives - 1) / 11));
@@ -2815,6 +2819,7 @@ function renderGroundPlants(lives) {
     plant.style.fontSize = (useTree ? 24 + Math.random() * 18 : 15 + Math.random() * 13).toFixed(1) + "px";
     plant.style.animationDelay = (Math.random() * 220).toFixed(0) + "ms";
     ground.appendChild(plant);
+    if(remaster.ctx){const kind=useTree?"tree":"plant";plant.style.backgroundImage="url("+artSprite(kind).toDataURL("image/png")+")";plant.classList.add("remaster-plant");}
   }
 }
 
@@ -4080,6 +4085,7 @@ function specialUfoExplosion(x, y, ufo) {
   addCredits(reward);
   state.score += reward * 12 + state.level * 20;
   state.ufoCaught++;
+  recordRemasterDiscovery({type:"ufo"});
   state.ufoLivesGained += extraLives;
   state.lives += extraLives;
   updateUI();
@@ -4806,6 +4812,7 @@ function scoreRank(score, hardMode) {
 }
 
 function gameOver() {
+  resetRemasterEffects();
   accumulateActiveTime(performance.now());
   if (!state.running && state.gameOverShown) return;
   state.gameOverShown = true;
@@ -4942,7 +4949,7 @@ function stopGameOverFireworks() {
 function resizeGameOverCanvas() {
   const canvas = document.getElementById("gameOverCanvas");
   if (!canvas) return;
-  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const dpr = 1;
   canvas.width = Math.floor(viewportWidth() * dpr);
   canvas.height = Math.floor(viewportHeight() * dpr);
   canvas.style.width = viewportWidth() + "px";
@@ -4955,6 +4962,7 @@ function randomFireworkColor() {
 }
 
 function launchGameOverFirework(instant = false) {
+  if(!gameOverFireworks.running || gameOverFireworks.fireworks.length>=12)return;
   const w = viewportWidth(), h = viewportHeight();
   const targetX = 60 + Math.random() * Math.max(100, w - 120);
   const targetY = 60 + Math.random() * Math.max(120, h * 0.48);
@@ -4964,10 +4972,10 @@ function launchGameOverFirework(instant = false) {
 }
 
 function burstGameOverFirework(x, y, color, type) {
-  const count = [70, 95, 120, 150, 190][type] || 100;
+  const count = Math.min(state.liteMode?24:70, [70, 95, 120, 150, 190][type] || 100);
   const rings = type >= 3 ? 2 : 1;
   for (let ring = 0; ring < rings; ring++) {
-    for (let i = 0; i < count; i++) {
+    for (let i = 0; i < count && gameOverFireworks.particles.length < 420; i++) {
       const angle = Math.PI * 2 * i / count + ring * .08;
       const speed = (type === 4 ? 90 : 55) + Math.random() * (type === 4 ? 230 : 150) + ring * 45;
       const chosen = type === 0 ? "#ffffff" : i % 4 === 0 ? randomFireworkColor() : color;
@@ -4991,7 +4999,8 @@ function gameOverFireworksLoop(now) {
   if (!gameOverFireworks.running) return;
   const fw = gameOverFireworks;
   const ctx = fw.ctx;
-  const dt = Math.min((now - fw.last) / 1000, .033);
+  if (document.hidden || now-fw.last < 1000/remaster.fps-1) { if(document.hidden)fw.last=now;fw.raf=requestAnimationFrame(gameOverFireworksLoop);return; }
+  const dt = Math.min((now - fw.last) / 1000, .067);
   fw.last = now;
 
   ctx.globalCompositeOperation = "source-over";
@@ -5276,7 +5285,7 @@ function loop(now) {
     updateRockets(dt, true);
   }
 
-  renderRemaster(now);
+  try { renderRemaster(now); } catch(error) { console.warn("Canvas unavailable; restoring original renderer",error);game.classList.remove("remaster-active");remaster.ctx=null;remaster.canvas.style.display="none"; }
   requestAnimationFrame(loop);
 }
 
@@ -5394,13 +5403,14 @@ window.openShop = openShop;
 /* Original procedural 2.5D art and Canvas renderer, no external dependencies.
    V1 simulation and hit nodes remain authoritative. Rendering is independently capped. */
 const remaster = {ctx:null,canvas:null,last:0,frameCost:0,quality:1,trail:[],blasts:[],sprites:new Map(),fps:30,skin:"classic",adaptive:true,discoveries:{},rng:42};
-const remasterNames={steak:"Beef steak",meatball:"Meatball",bacon:"Bacon",ham:"Ham",chicken:"Chicken drumstick",sausage:"Sausage",ribs:"Ribs",meteor:"Meteor"};
+const remasterNames={ufo:"Bonus UFO",steak:"Beef steak",meatball:"Meatball",bacon:"Bacon",ham:"Ham",chicken:"Chicken drumstick",sausage:"Sausage",ribs:"Ribs",meteor:"Meteor"};
 const skinColors={classic:["#e5edf5","#e74645"],chrome:["#f6faff","#8497b1"],gold:["#ffe9a0","#b66e17"],military:["#a8c994","#456044"],neon:["#c0fcff","#3266d9"],retro:["#ffdfb6","#9f3655"]};
+function remasterHas(object,key){return Object.prototype.hasOwnProperty.call(object,key)}
 function remasterRead(key,fallback){try{return JSON.parse(localStorage.getItem("meatEorBlasterRemastered."+key))??fallback}catch{return fallback}}
 function remasterWrite(key,value){try{localStorage.setItem("meatEorBlasterRemastered."+key,JSON.stringify(value))}catch{}}
 function initRemaster(){
-  const opts=remasterRead("graphics",{});
-  remaster.fps=opts.fps===60?60:30; remaster.skin=Object.hasOwn(skinColors,opts.skin)?opts.skin:"classic"; remaster.adaptive=opts.adaptive!==false;
+  const opts=remasterRead("graphics",{})||{};
+  remaster.fps=opts.fps===60?60:30; remaster.skin=remasterHas(skinColors,opts.skin)?opts.skin:"classic"; remaster.adaptive=opts.adaptive!==false;
   const saved=remasterRead("encyclopedia",{}); if(saved&&typeof saved==="object")for(const k of Object.keys(remasterNames))if(Number.isFinite(saved[k]))remaster.discoveries[k]=Math.max(0,Math.floor(saved[k]));
   remaster.canvas=document.getElementById("remasterCanvas");
   try{remaster.ctx=remaster.canvas.getContext("2d",{alpha:true});}catch{}
@@ -5408,7 +5418,7 @@ function initRemaster(){
 }
 function saveRemasterGraphics(){remasterWrite("graphics",{fps:remaster.fps,skin:remaster.skin,adaptive:remaster.adaptive})}
 function remasterSkinOptions(){return Object.keys(skinColors).map(k=>'<option value="'+k+'" '+(k===remaster.skin?'selected':'')+'>'+k[0].toUpperCase()+k.slice(1)+'</option>').join("")}
-window.setRemasterSkin=function(k){if(Object.hasOwn(skinColors,k)){remaster.skin=k;saveRemasterGraphics()}};
+window.setRemasterSkin=function(k){if(remasterHas(skinColors,k)){remaster.skin=k;saveRemasterGraphics()}};
 window.setRemasterFPS=function(v){remaster.fps=Number(v)===60?60:30;saveRemasterGraphics()};
 window.setRemasterAdaptive=function(v){remaster.adaptive=!!v;remaster.quality=1;saveRemasterGraphics()};
 window.showRemasterSettings=function(paused){
@@ -5424,12 +5434,14 @@ function chooseMeatVisual(obj){
   const variants=obj.emoji==="🍗"?["chicken"]:obj.emoji==="🍖"?["ribs","ham","sausage"]:["steak","meatball","bacon"];
   return variants[remaster.rng%variants.length];
 }
-function recordRemasterDiscovery(obj){const k=obj.visualType||obj.type;if(!Object.hasOwn(remasterNames,k))return;remaster.discoveries[k]=(remaster.discoveries[k]||0)+1;remasterWrite("encyclopedia",remaster.discoveries)}
+function recordRemasterDiscovery(obj){const k=obj.visualType||obj.type;if(!remasterHas(remasterNames,k))return;remaster.discoveries[k]=(remaster.discoveries[k]||0)+1;remasterWrite("encyclopedia",remaster.discoveries)}
+const remasterPlanets=[["Terra","#0d3240","#132b26","#456248"],["Desert","#422538","#442922","#a65e39"],["Frozen","#18395a","#203b56","#739db6"],["Volcanic","#3b1931","#3d1b29","#a33d37"],["Crystal","#241b50","#372a58","#7564a9"],["Lunar","#202d48","#292f3c","#78869c"]];
+function updateRemasterPlanet(){const p=remasterPlanets[(Math.max(1,state.cycle)-1)%remasterPlanets.length];game.style.setProperty("--planet-sky",p[1]);game.style.setProperty("--planet-haze",p[2]);game.style.setProperty("--planet-rim",p[3]);game.dataset.planet=p[0];}
 function resetRemasterEffects(){remaster.trail.length=0;remaster.blasts.length=0;if(remaster.ctx)remaster.ctx.clearRect(0,0,remaster.canvas.width,remaster.canvas.height)}
 function artEllipse(c,x,y,rx,ry,fill,stroke){c.beginPath();c.ellipse(x,y,rx,ry,0,0,Math.PI*2);c.fillStyle=fill;c.fill();if(stroke){c.strokeStyle=stroke;c.lineWidth=2;c.stroke()}}
 function artGradient(c,x,y,r,a,b,d){const g=c.createRadialGradient(x-r*.28,y-r*.36,2,x,y,r);g.addColorStop(0,a);g.addColorStop(.52,b);g.addColorStop(1,d);return g}
 function artPath(c,points,fill,stroke){c.beginPath();c.moveTo(points[0][0],points[0][1]);for(const p of points.slice(1))c.lineTo(p[0],p[1]);c.closePath();c.fillStyle=fill;c.fill();if(stroke){c.strokeStyle=stroke;c.lineWidth=2;c.stroke()}}
-function artCapsule(c,x,y,w,h,fill,stroke){c.beginPath();c.roundRect(x,y,w,h,Math.min(w,h)/2);c.fillStyle=fill;c.fill();if(stroke){c.strokeStyle=stroke;c.lineWidth=2;c.stroke()}}
+function artCapsule(c,x,y,w,h,fill,stroke){c.beginPath();const r=Math.min(w,h)/2;c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath();c.fillStyle=fill;c.fill();if(stroke){c.strokeStyle=stroke;c.lineWidth=2;c.stroke()}}
 function artSprite(kind){
   if(remaster.sprites.has(kind))return remaster.sprites.get(kind);
   const a=document.createElement("canvas");a.width=a.height=96;const c=a.getContext("2d");
@@ -5442,6 +5454,10 @@ function artSprite(kind){
     artPath(c,[[18,42],[8,23],[36,35],[64,35],[87,48],[64,61],[36,61],[8,73],[18,54]],artGradient(c,48,48,46,colors[0],colors[1],"#271d35"),"#28324b");
     artCapsule(c,20,34,49,28,artGradient(c,42,42,40,"#fff",colors[0],"#58657e"),"#29394a");
     artPath(c,[[65,34],[89,48],[65,62]],colors[1],"#482f39");artEllipse(c,54,48,7,7,"#58bde9","#daeaff");artCapsule(c,10,39,14,18,metal);
+  }else if(kind==="plant"||kind==="tree"){
+    artEllipse(c,48,82,37,8,"rgba(0,0,0,.25)");
+    if(kind==="tree"){artCapsule(c,42,41,12,43,artGradient(c,48,55,30,"#d9b07a","#825437","#49372f"));for(const p of [[31,38,22],[58,36,25],[48,20,22]])artEllipse(c,p[0],p[1],p[2],p[2]*.9,artGradient(c,p[0],p[1],p[2],"#b5f180","#408d4c","#19573b"))}
+    else{artCapsule(c,45,33,6,50,"#4d9a4f");c.save();c.translate(38,59);c.rotate(-.7);artEllipse(c,0,0,17,8,artGradient(c,0,0,19,"#bcf282","#4baf4c","#2d7146"));c.restore();c.save();c.translate(60,48);c.rotate(.7);artEllipse(c,0,0,17,8,artGradient(c,0,0,19,"#c5ef80","#6cbe52","#2d7146"));c.restore();for(let i=0;i<5;i++){const t=i*Math.PI*2/5;artEllipse(c,48+Math.cos(t)*12,27+Math.sin(t)*12,10,10,artGradient(c,48,27,25,"#ffe4bd","#e9838d","#a84a78"))}artEllipse(c,48,27,8,8,"#ffda79")}
   }else if(kind==="ufo"){
     artEllipse(c,48,58,43,24,metal,"#344264");artEllipse(c,48,49,42,19,artGradient(c,48,48,43,"#f2f9ff","#8095ae","#33455f"));artEllipse(c,48,34,24,23,artGradient(c,48,34,25,"#d8fbff","#2caac8","#154e74"),"#aae8ff");artEllipse(c,48,36,12,10,"#a4df79");artEllipse(c,44,35,3,4,"#14372b");artEllipse(c,52,35,3,4,"#14372b");for(let i=0;i<5;i++)artEllipse(c,18+i*15,62+Math.sin(i*Math.PI/4)*6,4,3,"#ffe287");
   }else if(kind==="bomb"){
@@ -5467,7 +5483,7 @@ function artSprite(kind){
 }
 function emitRemasterTrail(x,y,bx,by,core){
   if(state.liteMode&&!core)return;
-  const cap=state.liteMode?60:Math.round(240*remaster.quality);
+  const cap=state.liteMode?60:Math.round(180*remaster.quality);
   if(remaster.trail.length>=cap)return;
   const t=currentTrail(),i=remaster.trail.length;
   remaster.trail.push({x,y,bx,by,core,t:performance.now(),life:state.liteMode?90+state.upgrades.trailLength*32:170+state.upgrades.trailLength*95+t.lifeBonus,color:t.colors[i%t.colors.length],size:Math.max(2,t.particleSize+(core?3:0))});
