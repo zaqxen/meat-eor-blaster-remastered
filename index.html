@@ -1686,12 +1686,23 @@ button,
   }
 }
 
+/* Remastered gameplay canvas; transparent V1 hit targets remain interactive. */
+#remasterCanvas {position:absolute;inset:0;width:100%;height:100%;z-index:11;pointer-events:none}
+.remaster-active .falling:not(.ufo-drop), .remaster-active .rocket {opacity:0!important;animation:none!important;filter:none!important}
+.remaster-active .ufo {color:transparent;filter:none!important;animation:none!important}
+.remaster-active .ufo::before {content:none}
+.remaster-active .ufo .speech {color:white}
+.remaster-active .crosshair {opacity:0;animation:none!important}
+.remaster-active .star {animation:none;box-shadow:none}
+.remaster-controls {display:grid;gap:8px;text-align:left;margin:12px 0}
+.remaster-controls select {font:inherit;color:#fff;background:#20283b;border:1px solid #7586aa;border-radius:8px;padding:8px}
 </style>
 </head>
 
 <body>
 <div id="game">
   <div id="starfield"></div>
+  <canvas id="remasterCanvas" aria-hidden="true"></canvas>
 
   <div id="hud">
     <div class="stat-row hud-combo-row">
@@ -2618,6 +2629,8 @@ function titleScreenHtml() {
         <button onclick="startGame(false)">Normal Mode</button>
         <button onclick="startGame(true)">Hard Mode</button>
         <button onclick="showHelp()">Help & Instructions</button>
+        <button onclick="showRemasterSettings(false)">Graphics</button>
+        <button onclick="showEncyclopedia()">Encyclopedia</button>
       </div>
     </div>
   `;
@@ -2983,6 +2996,7 @@ function initStarfield() {
 }
 
 function clearField() {
+  resetRemasterEffects();
   document.querySelectorAll(".falling,.rocket,.explosion,.crosshair,.miss-crosshair,.ufo,.trail-particle,.screen-boom").forEach(el => el.remove());
   if (Array.isArray(ufoDrops)) ufoDrops = [];
 }
@@ -3275,6 +3289,7 @@ function spawnObject() {
   });
 
   game.appendChild(el);
+  obj.visualType = chooseMeatVisual(obj);
   state.objects.push(obj);
   state.spawned++;
   if (isBomb) state.bombsSpawned++;
@@ -3350,6 +3365,7 @@ function launchRocket(target, tx, ty, isSpecialUfo = false) {
 }
 
 function createRocketTrailParticle(x, y, backX = 0, backY = 1, core = false) {
+  if (remaster.ctx) { emitRemasterTrail(x,y,backX,backY,core); return; }
   /*
     Lite Mode intentionally has no particles.
     It draws one simple fading line behind the rocket instead.
@@ -3497,6 +3513,7 @@ function destroyObject(obj, reward) {
   state.objects = state.objects.filter(o => o !== obj);
 
   if (reward) {
+    recordRemasterDiscovery(obj);
     addCredits(obj.reward);
     state.score += obj.reward * 10 + state.level * 2 + state.cycle * 5;
 
@@ -3536,6 +3553,7 @@ function createExplosion(x, y, scale = 1, playSound = true) {
   const effect = currentEffect();
   if (!effect) return;
   if (playSound) playGameSfx("explosion", { x, y, scale });
+  if (remaster.ctx) { emitRemasterExplosion(x,y,scale,effect); return; }
 
   const wrap = document.createElement("div");
   wrap.className = "explosion";
@@ -4587,6 +4605,8 @@ function openShop(fromLevelEnd = false, scrollTop = 0) {
         <button onclick="toggleLiteModeFromShop(${fromLevelEnd ? "true" : "false"})">${state.liteMode ? "Turn Off" : "Turn On"}</button>
       </div>
 
+      <h2>Rocket Skins</h2>
+      <div class="remaster-controls"><label>Appearance (cosmetic only) <select onchange="setRemasterSkin(this.value)">${remasterSkinOptions()}</select></label></div>
       <h2>Upgrades</h2>
       <div class="shop-grid">${upgradeHtml}</div>
 
@@ -5049,6 +5069,7 @@ function showPauseLegend() {
       <div class="button-row">
         <button onclick="resumeFromPauseLegend()">Continue</button>
         <button onclick="openShop(false)">Shop</button>
+        <button onclick="showRemasterSettings(true)">Graphics</button>
         <button class="small-help-btn" title="Help & Instructions" onclick="showHelp('pause')">?</button>
       </div>
     </div>
@@ -5255,6 +5276,7 @@ function loop(now) {
     updateRockets(dt, true);
   }
 
+  renderRemaster(now);
   requestAnimationFrame(loop);
 }
 
@@ -5368,6 +5390,117 @@ window.addEventListener("beforeunload", () => {
 window.startGame = startGame;
 window.openShop = openShop;
 
+
+/* Original procedural 2.5D art and Canvas renderer, no external dependencies.
+   V1 simulation and hit nodes remain authoritative. Rendering is independently capped. */
+const remaster = {ctx:null,canvas:null,last:0,frameCost:0,quality:1,trail:[],blasts:[],sprites:new Map(),fps:30,skin:"classic",adaptive:true,discoveries:{},rng:42};
+const remasterNames={steak:"Beef steak",meatball:"Meatball",bacon:"Bacon",ham:"Ham",chicken:"Chicken drumstick",sausage:"Sausage",ribs:"Ribs",meteor:"Meteor"};
+const skinColors={classic:["#e5edf5","#e74645"],chrome:["#f6faff","#8497b1"],gold:["#ffe9a0","#b66e17"],military:["#a8c994","#456044"],neon:["#c0fcff","#3266d9"],retro:["#ffdfb6","#9f3655"]};
+function remasterRead(key,fallback){try{return JSON.parse(localStorage.getItem("meatEorBlasterRemastered."+key))??fallback}catch{return fallback}}
+function remasterWrite(key,value){try{localStorage.setItem("meatEorBlasterRemastered."+key,JSON.stringify(value))}catch{}}
+function initRemaster(){
+  const opts=remasterRead("graphics",{});
+  remaster.fps=opts.fps===60?60:30; remaster.skin=Object.hasOwn(skinColors,opts.skin)?opts.skin:"classic"; remaster.adaptive=opts.adaptive!==false;
+  const saved=remasterRead("encyclopedia",{}); if(saved&&typeof saved==="object")for(const k of Object.keys(remasterNames))if(Number.isFinite(saved[k]))remaster.discoveries[k]=Math.max(0,Math.floor(saved[k]));
+  remaster.canvas=document.getElementById("remasterCanvas");
+  try{remaster.ctx=remaster.canvas.getContext("2d",{alpha:true});}catch{}
+  if(remaster.ctx)game.classList.add("remaster-active");
+}
+function saveRemasterGraphics(){remasterWrite("graphics",{fps:remaster.fps,skin:remaster.skin,adaptive:remaster.adaptive})}
+function remasterSkinOptions(){return Object.keys(skinColors).map(k=>'<option value="'+k+'" '+(k===remaster.skin?'selected':'')+'>'+k[0].toUpperCase()+k.slice(1)+'</option>').join("")}
+window.setRemasterSkin=function(k){if(Object.hasOwn(skinColors,k)){remaster.skin=k;saveRemasterGraphics()}};
+window.setRemasterFPS=function(v){remaster.fps=Number(v)===60?60:30;saveRemasterGraphics()};
+window.setRemasterAdaptive=function(v){remaster.adaptive=!!v;remaster.quality=1;saveRemasterGraphics()};
+window.showRemasterSettings=function(paused){
+  overlay.style.display="grid";overlay.innerHTML='<div class="card"><h1>Graphics & Performance</h1><div class="remaster-controls"><label>Frame rate <select onchange="setRemasterFPS(this.value)"><option value="30" '+(remaster.fps===30?'selected':'')+'>30 FPS — Classic</option><option value="60" '+(remaster.fps===60?'selected':'')+'>60 FPS — Smooth</option></select></label><label><input type="checkbox" onchange="setRemasterAdaptive(this.checked)" '+(remaster.adaptive?'checked':'')+'> Adaptive effects</label><p>Lite Mode is available in the Rocket Workshop. Settings do not change gameplay speed.</p></div><button onclick="'+(paused?'showPauseLegend()':'renderTitleScreen()')+'">Back</button></div>';
+};
+window.showEncyclopedia=function(){
+  overlay.style.display="grid";overlay.innerHTML='<div class="card"><h1>Meat-eor Encyclopedia</h1><p>Lifetime discoveries on this browser.</p><div class="shop-grid">'+Object.entries(remasterNames).map(([k,v])=>'<div class="shop-item"><strong>'+((remaster.discoveries[k]||0)>0?v:"Undiscovered")+'</strong><small>'+((remaster.discoveries[k]||0)>0?remaster.discoveries[k]+' destroyed':'?')+'</small></div>').join("")+'</div><button onclick="renderTitleScreen()">Back</button></div>';
+};
+function chooseMeatVisual(obj){
+  if(obj.type!=="meat")return obj.type;
+  // Independent cosmetic PRNG avoids consuming gameplay random numbers.
+  remaster.rng=(Math.imul(remaster.rng,1664525)+1013904223)>>>0;
+  const variants=obj.emoji==="🍗"?["chicken"]:obj.emoji==="🍖"?["ribs","ham","sausage"]:["steak","meatball","bacon"];
+  return variants[remaster.rng%variants.length];
+}
+function recordRemasterDiscovery(obj){const k=obj.visualType||obj.type;if(!Object.hasOwn(remasterNames,k))return;remaster.discoveries[k]=(remaster.discoveries[k]||0)+1;remasterWrite("encyclopedia",remaster.discoveries)}
+function resetRemasterEffects(){remaster.trail.length=0;remaster.blasts.length=0;if(remaster.ctx)remaster.ctx.clearRect(0,0,remaster.canvas.width,remaster.canvas.height)}
+function artEllipse(c,x,y,rx,ry,fill,stroke){c.beginPath();c.ellipse(x,y,rx,ry,0,0,Math.PI*2);c.fillStyle=fill;c.fill();if(stroke){c.strokeStyle=stroke;c.lineWidth=2;c.stroke()}}
+function artGradient(c,x,y,r,a,b,d){const g=c.createRadialGradient(x-r*.28,y-r*.36,2,x,y,r);g.addColorStop(0,a);g.addColorStop(.52,b);g.addColorStop(1,d);return g}
+function artPath(c,points,fill,stroke){c.beginPath();c.moveTo(points[0][0],points[0][1]);for(const p of points.slice(1))c.lineTo(p[0],p[1]);c.closePath();c.fillStyle=fill;c.fill();if(stroke){c.strokeStyle=stroke;c.lineWidth=2;c.stroke()}}
+function artCapsule(c,x,y,w,h,fill,stroke){c.beginPath();c.roundRect(x,y,w,h,Math.min(w,h)/2);c.fillStyle=fill;c.fill();if(stroke){c.strokeStyle=stroke;c.lineWidth=2;c.stroke()}}
+function artSprite(kind){
+  if(remaster.sprites.has(kind))return remaster.sprites.get(kind);
+  const a=document.createElement("canvas");a.width=a.height=96;const c=a.getContext("2d");
+  if(!c)return a;
+  const meat=artGradient(c,48,45,42,"#ffd0b2","#c94337","#601923");
+  const roast=artGradient(c,48,45,42,"#ffe1a1","#bb612c","#542416");
+  const metal=artGradient(c,48,45,45,"#ffffff","#8fa5b8","#26334c");
+  if(kind.startsWith("rocket-")){
+    const colors=skinColors[kind.slice(7)]||skinColors.classic;
+    artPath(c,[[18,42],[8,23],[36,35],[64,35],[87,48],[64,61],[36,61],[8,73],[18,54]],artGradient(c,48,48,46,colors[0],colors[1],"#271d35"),"#28324b");
+    artCapsule(c,20,34,49,28,artGradient(c,42,42,40,"#fff",colors[0],"#58657e"),"#29394a");
+    artPath(c,[[65,34],[89,48],[65,62]],colors[1],"#482f39");artEllipse(c,54,48,7,7,"#58bde9","#daeaff");artCapsule(c,10,39,14,18,metal);
+  }else if(kind==="ufo"){
+    artEllipse(c,48,58,43,24,metal,"#344264");artEllipse(c,48,49,42,19,artGradient(c,48,48,43,"#f2f9ff","#8095ae","#33455f"));artEllipse(c,48,34,24,23,artGradient(c,48,34,25,"#d8fbff","#2caac8","#154e74"),"#aae8ff");artEllipse(c,48,36,12,10,"#a4df79");artEllipse(c,44,35,3,4,"#14372b");artEllipse(c,52,35,3,4,"#14372b");for(let i=0;i<5;i++)artEllipse(c,18+i*15,62+Math.sin(i*Math.PI/4)*6,4,3,"#ffe287");
+  }else if(kind==="bomb"){
+    artEllipse(c,48,53,32,32,artGradient(c,48,52,36,"#8192a6","#263141","#090d17"),"#d25b50");artCapsule(c,42,15,15,14,"#9c6c43");c.strokeStyle="#ffc16a";c.lineWidth=4;c.beginPath();c.moveTo(48,19);c.quadraticCurveTo(56,3,67,12);c.stroke();artEllipse(c,70,10,5,5,"#fff19b");c.fillStyle="#ffc0a3";c.font="bold 22px sans-serif";c.textAlign="center";c.fillText("!",48,62);
+  }else if(kind==="meteor"){
+    artPath(c,[[14,32],[28,10],[57,8],[78,23],[88,49],[76,78],[47,88],[17,72],[7,49]],artGradient(c,48,45,48,"#d4a085","#745444","#2b2025"),"#f49352");for(const p of [[31,33,9],[63,26,8],[57,62,12],[25,68,6]])artEllipse(c,p[0],p[1],p[2],p[2]*.72,"#50383a","#aa795f");
+  }else if(kind==="chicken"){
+    c.save();c.translate(48,48);c.rotate(-.58);artCapsule(c,-6,-8,43,16,"#f8dfbb","#ad8b65");artEllipse(c,34,-7,9,8,"#fff0d0");artEllipse(c,34,7,9,8,"#fff0d0");artEllipse(c,-16,0,29,32,roast,"#793d21");for(let i=0;i<8;i++)artEllipse(c,-30+(i%3)*12,-17+Math.floor(i/3)*15,2,2,"#e49b5b");c.restore();
+  }else if(kind==="sausage"||kind==="bacon"||kind==="ribs"){
+    c.save();c.translate(48,48);c.rotate(-.55);
+    if(kind==="sausage"){artCapsule(c,-36,-17,72,34,meat,"#7c2530");artEllipse(c,30,0,12,17,"#c97265","#f4baa0");for(let i=0;i<7;i++)artEllipse(c,24+(i%3)*5,-11+Math.floor(i/3)*9,2,2,"#ffe3c8")}
+    else if(kind==="bacon"){for(let i=0;i<2;i++){c.beginPath();c.moveTo(-38,-21+i*23);c.bezierCurveTo(-13,-40+i*23,12,1+i*23,37,-20+i*23);c.lineWidth=21;c.strokeStyle="#76252b";c.stroke();c.lineWidth=16;c.strokeStyle="#c8523d";c.stroke();c.lineWidth=5;c.strokeStyle="#ffd5b0";c.stroke()}}
+    else{artCapsule(c,-36,-22,64,45,roast,"#54201f");for(let i=0;i<4;i++)artCapsule(c,-28+i*16,-11,8,42,"#f5dbb3","#ad825e");artCapsule(c,-36,-24,64,30,roast)}
+    c.restore();
+  }else if(kind==="meatball"){
+    artEllipse(c,48,48,37,37,roast,"#69351d");for(let i=0;i<24;i++){const t=i*2.4,r=9+(i%5)*5;artEllipse(c,48+Math.cos(t)*r,48+Math.sin(t)*r,2+(i%3),2,"#8d4d29")}artEllipse(c,35,29,12,5,"#eda962");
+  }else if(kind==="ham"){
+    artEllipse(c,45,47,36,36,roast,"#753a23");artEllipse(c,57,55,27,24,artGradient(c,57,55,30,"#ffd1b1","#e78482","#9a3b42"),"#f0bc92");artEllipse(c,60,55,7,7,"#f8e4c5","#b88a70");c.strokeStyle="#f1bb79";c.lineWidth=2;for(let i=0;i<3;i++){c.beginPath();c.moveTo(19+i*10,20);c.lineTo(35+i*10,39);c.stroke()}
+  }else{
+    artPath(c,[[14,37],[25,15],[47,10],[76,20],[86,42],[74,67],[52,85],[24,77],[10,60]],"#edb79d","#763c37");artPath(c,[[18,36],[30,21],[48,16],[71,25],[79,43],[66,64],[49,77],[28,69],[17,56]],meat);c.strokeStyle="#ffd8ba";c.lineWidth=3;c.lineCap="round";for(let i=0;i<4;i++){c.beginPath();c.moveTo(26+i*10,25);c.bezierCurveTo(52+i*4,36,24+i*5,48,45+i*5,68);c.stroke()}
+  }
+  remaster.sprites.set(kind,a);return a;
+}
+function emitRemasterTrail(x,y,bx,by,core){
+  if(state.liteMode&&!core)return;
+  const cap=state.liteMode?60:Math.round(240*remaster.quality);
+  if(remaster.trail.length>=cap)return;
+  const t=currentTrail(),i=remaster.trail.length;
+  remaster.trail.push({x,y,bx,by,core,t:performance.now(),life:state.liteMode?90+state.upgrades.trailLength*32:170+state.upgrades.trailLength*95+t.lifeBonus,color:t.colors[i%t.colors.length],size:Math.max(2,t.particleSize+(core?3:0))});
+}
+function emitRemasterExplosion(x,y,scale,effect){
+  if(remaster.blasts.length>=40)remaster.blasts.shift();
+  remaster.blasts.push({x,y,r:blastRadius()*scale,t:performance.now(),life:Math.max(100,effect.life*scale),colors:effect.colors,ring:effect.radiusOnly||state.liteMode,count:Math.min(40,Math.floor(effect.particles*scale*remaster.quality)),twist:effect.id==="spiral"||effect.id==="ultimate"});
+}
+function renderRemaster(now){
+  const c=remaster.ctx;if(!c||document.hidden)return;
+  const interval=1000/remaster.fps;
+  if(now-remaster.last<interval-1)return;
+  remaster.last=now-((now-remaster.last)%interval);
+  const start=performance.now(),w=viewportWidth(),h=viewportHeight(),a=remaster.canvas;
+  if(a.width!==Math.round(w)||a.height!==Math.round(h)){a.width=Math.round(w);a.height=Math.round(h)}
+  c.clearRect(0,0,a.width,a.height);
+  // Match V1 logical positions. Canvas does not intercept touches.
+  for(const o of state.objects){if(o.counted||!o.el.isConnected)continue;const cx=o.x+o.size/2,cy=o.y+o.size/2;c.save();c.translate(cx,cy);if(!o.frozen)c.rotate(Math.sin(Math.floor(now/83)*.35+o.x)*.09);c.drawImage(artSprite(o.visualType||o.type),-o.size/2,-o.size/2,o.size,o.size);c.restore();
+    if(o.frozen){c.strokeStyle="#75f6ff";c.lineWidth=1.8;c.beginPath();c.arc(cx,cy,o.size*.56,now/500,now/500+Math.PI*1.65);c.stroke();c.fillStyle="#fff";c.font="bold 11px sans-serif";c.textAlign="center";c.fillText(String(o.rocketsLaunched),cx,cy-o.size*.63)}
+  }
+  remaster.trail=remaster.trail.filter(p=>now-p.t<p.life);
+  for(const p of remaster.trail){const age=Math.max(0,now-p.t)/p.life;c.globalAlpha=(1-age)*.8;c.strokeStyle=c.fillStyle=p.color;if(state.liteMode){c.lineWidth=Math.max(2,p.size*.4);c.beginPath();c.moveTo(p.x,p.y);c.lineTo(p.x+p.bx*18,p.y+p.by*18);c.stroke()}else{artEllipse(c,p.x+p.bx*age*22,p.y+p.by*age*22,p.size*(1-age*.6),p.size*(1-age*.6),p.color)}}
+  c.globalAlpha=1;
+  for(const r of state.rockets){if(!r.el.isConnected)continue;const size=parseFloat(r.el.style.fontSize)||rocketFontSize();c.save();c.translate(r.x+size/2,r.y+size/2);c.rotate(Math.atan2(r.ty-r.y,r.tx-r.x));c.drawImage(artSprite("rocket-"+remaster.skin),-size*.65,-size*.65,size*1.3,size*1.3);c.restore()}
+  for(const u of state.ufos){if(!u.el.isConnected)continue;c.drawImage(artSprite("ufo"),u.x+7,u.y-8,82,76);if(u.shields>0){c.strokeStyle="#62d9ff";c.globalAlpha=.45;c.lineWidth=2;c.beginPath();c.ellipse(u.x+48,u.y+30,46,32,0,0,Math.PI*2);c.stroke();c.globalAlpha=1}if(now-u.lastTapAt<220){c.strokeStyle="#e5fcff";c.lineWidth=3;c.beginPath();c.ellipse(u.x+48,u.y+30,48,35,0,0,Math.PI*2);c.stroke()}}
+  remaster.blasts=remaster.blasts.filter(b=>now-b.t<b.life);
+  for(const b of remaster.blasts){const p=Math.max(0,now-b.t)/b.life;c.globalAlpha=1-p;c.strokeStyle=b.colors[0]||"#fff";c.lineWidth=2.5;c.beginPath();c.arc(b.x,b.y,Math.max(1,b.r*(.15+.85*p)),0,Math.PI*2);c.stroke();if(!b.ring&&!state.liteMode){for(let i=0;i<b.count;i++){const t=i*2.399+(b.twist?p*2:0),r=b.r*p*(.55+(i%5)*.12);artEllipse(c,b.x+Math.cos(t)*r,b.y+Math.sin(t)*r,Math.max(1,5*(1-p)),Math.max(1,5*(1-p)),b.colors[i%b.colors.length]||"#fff")}}}
+  c.globalAlpha=1;
+  const cost=performance.now()-start;remaster.frameCost=remaster.frameCost*.9+cost*.1;
+  if(remaster.adaptive)remaster.quality=Math.max(.3,Math.min(1,remaster.quality+(remaster.frameCost>interval*.55?-.03:.005)));
+}
+
+initRemaster();
 updateViewportSizeVars();
 initStarfield();
 resizeGameOverCanvas();
