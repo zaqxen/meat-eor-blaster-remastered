@@ -8,10 +8,20 @@ A modern 2.5D, low-spec-first remaster of [Meat-eor Blaster V1](https://github.c
 
 ## Remastered implementation
 
+### M1–M5 milestone status
+
+- Fixed logical 360 × 640 portrait playfield with uniform scaling and coordinate-based hit detection.
+- Six approved meat-eor variants only. The V1 68% three-credit / 32% five-credit target split is preserved; bacon and ham are premium targets. The legacy meteor save counter records the premium category.
+- Canvas background, terrain, life-dependent vegetation and HUD. The original DOM lifecycle and menu/Workshop/result templates remain transitional.
+- Full launcher housing assembled from approved barrel art and a cached shaded rear section, animated recoil and exhaust; Rocket Size also scales visual dimensions.
+- Trail and explosion sprite frames are cached from approved art and rendered by style. Trail Length retains its original lifetime/length behavior and maximum of 7. Planet changes every 12 levels.
+- Source checks: run `node tests/source-checks.mjs` from the repository root. The checks exercise inline script parsing, coordinate mapping, target priority, variant reachability, reward mapping and source invariants. Browser/device regression testing is still required.
+
+
 - Single-page HTML, CSS and vanilla JavaScript; no runtime framework dependencies.
 - Transitional Canvas 2D gameplay renderer with support for the approved illustrated sprite atlas (`approved-sprites.webp`, 640 × 512 pixels, 5 columns × 4 rows of 128-pixel tiles). The approved atlas is installed at the repository root; procedural sprites remain available only as a fallback if loading fails.
 - Animated rocket launch code: target aiming, recoil, muzzle flash, three exhaust frames and visual transition from the launcher to the existing V1 rocket trajectory. The illustrated launcher and exhaust frames use the installed approved atlas.
-- V1 simulation and rocket-only attacks retained. DOM-based input hit targets and menus are transitional, not the final architecture. The requested final build uses Canvas-rendered gameplay, HUD, menus, Workshop, encyclopedia, results and coordinate hit detection, with native text input where necessary.
+- V1 simulation and rocket-only attacks retained. DOM-based lifecycle elements and menus are transitional, not the final architecture; the gameplay pointer path now uses logical coordinate hit detection. The requested final build uses Canvas-rendered gameplay, HUD, menus, Workshop, encyclopedia, results and coordinate hit detection, with native text input where necessary.
 - Graphics menu: default 30 FPS, optional 60 FPS and adaptive effects. Existing Lite Mode remains in the Rocket Workshop.
 - Cosmetic rocket skins, remastered trails and blasts, animated target lock, UFO shield feedback, life-dependent vegetation, local encyclopedia and rotating planet themes.
 - Separate checkpoint and graphics storage namespace.
