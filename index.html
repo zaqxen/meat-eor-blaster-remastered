@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<title>Meat-eor Blaster</title>
+<title>Meat-eor Blaster Remastered</title>
 <style>
 :root {
   --panel: rgba(5,17,22,.95);
@@ -1722,7 +1722,7 @@ button,
 
   <div id="overlay">
     <div class="card">
-      <h1>🥩 Meat-eor Blaster</h1>
+      <h1>🥩 Meat-eor Blaster Remastered</h1>
       <p>
         Tap meat-eors and meteors before they land. Choose Normal or Hard Mode at the start.
         Bonus UFOs appear after half of some levels. The UFO is piloted by <strong>Zaqxen Rei</strong>,
@@ -2215,8 +2215,8 @@ function playGameSfx(kind, options = {}) {
 
 
 const SAVE_VERSION = 2;
-const SAVE_KEY = "meatEorBlaster.checkpoint.v2";
-const SAVE_MIRROR_KEY = "meatEorBlaster.checkpoint.mirror.v2";
+const SAVE_KEY = "meatEorBlasterRemastered.checkpoint.v2";
+const SAVE_MIRROR_KEY = "meatEorBlasterRemastered.checkpoint.mirror.v2";
 const SAVE_SALT = ["Meat", "eor", "Zaqxen", "Rei", "Mark", "Morgan", "local", "checkpoint"].join("|");
 let lastPeriodicSaveAt = 0;
 let lastSaveProblem = "";
@@ -2607,7 +2607,7 @@ function titleScreenHtml() {
 
   return `
     <div class="card">
-      <h1>🥩 Meat-eor Blaster</h1>
+      <h1>🥩 Meat-eor Blaster Remastered</h1>
       <p>
         Tap meat-eors and meteors before they land. Choose Normal or Hard Mode at the start.
         Bonus UFOs appear after half of some levels. The UFO is piloted by <strong>Zaqxen Rei</strong>,
@@ -4803,7 +4803,7 @@ function askPlayerNameForFinalResult() {
   overlay.style.background = "rgba(0, 0, 0, .18)";
   overlay.innerHTML = `
     <div class="card final-score-card share-card">
-      <h1 class="share-title">🥩 Meat-eor Blaster</h1>
+      <h1 class="share-title">🥩 Meat-eor Blaster Remastered</h1>
       <div class="share-subtitle">Final Result</div>
       <p style="font-size:12px;margin:8px 0;color:var(--muted);">
         Enter your name for the share card.
@@ -4846,7 +4846,7 @@ function renderFinalResult() {
   overlay.style.background = "rgba(0, 0, 0, .18)";
   overlay.innerHTML = `
     <div class="card final-score-card share-card">
-      <h1 class="share-title result-pop" ${delay(0)}>🥩 Meat-eor Blaster</h1>
+      <h1 class="share-title result-pop" ${delay(0)}>🥩 Meat-eor Blaster Remastered</h1>
       <div class="share-subtitle result-pop" ${delay(1)}>Final Result · ${state.hardMode ? "🔥 Hard Mode" : "Normal Mode"}</div>
 
       <div class="share-name result-pop" ${delay(2)}>
@@ -5071,7 +5071,7 @@ function showDeveloperInfo() {
   overlay.style.display = "grid";
   overlay.innerHTML = `
     <div class="card">
-      <h1>About Meat-eor Blaster</h1>
+      <h1>About Meat-eor Blaster Remastered</h1>
       <p>
         Built and developed by <strong>Mark Morgan</strong> using AI-assisted implementation.
       </p>
@@ -5373,6 +5373,11 @@ initStarfield();
 resizeGameOverCanvas();
 updateUI();
 renderTitleScreen();
+if ("serviceWorker" in navigator && location.protocol === "https:") {
+  navigator.serviceWorker.register("./sw.js", { scope: "./" }).catch(error => {
+    console.warn("Offline cache unavailable:", error);
+  });
+}
 </script>
 </body>
 </html>
