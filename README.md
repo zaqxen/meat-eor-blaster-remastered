@@ -1,12 +1,37 @@
-# Meat-eor Blaster
+# Meat-eor Blaster Remastered
+
+**Development build — not yet a verified production release.**
+
+A modern 2.5D, low-spec-first remaster of [Meat-eor Blaster V1](https://github.com/zaqxen/meat-eor-blaster). The original repository and deployment remain independent.
+
+[Open Remastered](https://zaqxen.github.io/meat-eor-blaster-remastered/)
+
+## Remastered implementation
+
+- Single-page HTML, CSS and vanilla JavaScript; no runtime framework dependencies.
+- Canvas 2D gameplay presentation with cached, original procedural 2.5D sprites. The original illustrated concept sheet remains the target for the final artwork.
+- V1 simulation, rocket-only attacks and DOM-based input hit targets retained.
+- Graphics menu: default 30 FPS, optional 60 FPS and adaptive effects. Existing Lite Mode remains in the Rocket Workshop.
+- Cosmetic rocket skins, remastered trails and blasts, animated target lock, UFO shield feedback, life-dependent vegetation, local encyclopedia and rotating planet themes.
+- Separate checkpoint and graphics storage namespace.
+- Scoped HTTPS service worker for offline caching of the page and original audio.
+- Canvas renderer fallback to V1 presentation if rendering fails.
+
+## Validation status
+
+The source and original asset hashes have been checked, and the first implementation is committed. Browser regression testing, offline testing, live deployment verification, final illustrated asset production and device performance measurement remain outstanding. The original game rules below document the baseline, not a verified parity result.
+
+---
+
+## Original V1 gameplay reference
 
 **Meat-eor Blaster** is a single-file HTML arcade game where you defend the planet from falling meat-eors and meteors using rocket lock-on attacks, upgradeable trails, blast-radius explosions, special UFO bonus events, bomb hazards, and share-ready final results.
 
-![Meat-eor Blaster screenshot](screenshot.png)
+![Original V1 screenshot](screenshot.png)
 
 ## Play Online
 
-[Play Meat-eor Blaster](https://zaqxen.github.io/meat-eor-blaster/)
+[Play original V1](https://zaqxen.github.io/meat-eor-blaster/)
 
 ## How to Play
 
