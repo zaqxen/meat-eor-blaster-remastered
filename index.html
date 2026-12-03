@@ -15,8 +15,8 @@
   --green: #84ff8c;
   --red: #ff5438;
   --ground: 70px;
-  --app-height: 100dvh;
-  --app-width: 100vw;
+  --app-height: 640px;
+  --app-width: 360px;
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-right: env(safe-area-inset-right, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
@@ -31,7 +31,7 @@
 html,
 body {
   width: 100%;
-  height: var(--app-height, 100dvh);
+  height: var(--app-height, 640px);
   min-height: 0;
   margin: 0;
   overflow: hidden;
@@ -46,10 +46,10 @@ body {
 
 #game {
   position: relative;
-  width: var(--app-width, 100vw);
-  height: var(--app-height, 100dvh);
+  width: var(--app-width, 360px);
+  height: var(--app-height, 640px);
   min-height: 0;
-  max-height: var(--app-height, 100dvh);
+  max-height: var(--app-height, 640px);
   overflow: hidden;
   touch-action: none;
 }
@@ -86,8 +86,8 @@ body {
 }
 
 @keyframes starDrift {
-  from { transform: translate3d(0,-14vh,0); }
-  to { transform: translate3d(var(--dx),116vh,0); }
+  from { transform: translate3d(0,-89.60000000000001px,0); }
+  to { transform: translate3d(var(--dx),742.4000000000001px,0); }
 }
 
 @keyframes starTwinkle {
@@ -153,7 +153,7 @@ button:disabled {
 .shop-credit { color: var(--gold); font-weight: 900; }
 .shop-bar .button-row { margin-top: 0; }
 .bomb-warning { border-color: rgba(255,84,56,.8); box-shadow: 0 0 35px rgba(255,84,56,.24); }
-@media (max-width: 430px) {
+@media all {
   #hud { gap: 4px; left: 5px; right: 5px; align-items: flex-start; }
   .stat-row { gap: 3px; }
   .pill.hud-stat { padding: 5px 6px; font-size: 11px; }
@@ -180,7 +180,7 @@ button:disabled {
   transition: opacity .2s;
   font-weight: 900;
   text-align: center;
-  max-width: 92vw;
+  max-width: 331.2px;
   pointer-events: none;
 }
 
@@ -221,12 +221,12 @@ button:disabled {
 
 .falling {
   position: absolute;
-  width: clamp(42px, 11vw, 54px);
-  height: clamp(42px, 11vw, 54px);
+  width: clamp(42px, 39.6px, 54px);
+  height: clamp(42px, 39.6px, 54px);
   display: grid;
   place-items: center;
   border-radius: 50%;
-  font-size: clamp(29px, 8vw, 38px);
+  font-size: clamp(29px, 28.8px, 38px);
   z-index: 12;
   touch-action: none;
   filter: drop-shadow(0 9px 8px rgba(0,0,0,.45));
@@ -547,8 +547,8 @@ button:disabled {
 }
 
 .card {
-  width: min(calc(var(--app-width, 100vw) - 20px), 700px);
-  max-height: calc(var(--app-height, 100dvh) - 34px - var(--safe-top) - var(--safe-bottom));
+  width: min(calc(var(--app-width, 360px) - 20px), 700px);
+  max-height: calc(var(--app-height, 640px) - 34px - var(--safe-top) - var(--safe-bottom));
   overflow-y: auto;
   overscroll-behavior: contain;
   background: var(--panel);
@@ -798,10 +798,10 @@ button:disabled {
   padding: 9px;
 }
 
-@media (max-width: 390px), (max-height: 700px) {
+@media all {
   .final-score-card {
-    width: min(96vw, 420px);
-    max-height: calc(var(--app-height, 100dvh) - 34px - var(--safe-top) - var(--safe-bottom));
+    width: min(345.6px, 420px);
+    max-height: calc(var(--app-height, 640px) - 34px - var(--safe-top) - var(--safe-bottom));
     padding: 12px;
   }
 
@@ -853,15 +853,15 @@ button:disabled {
   }
 }
 
-@media (orientation: landscape) and (max-height: 520px) {
+@media not all {
   :root { --ground: 50px; }
   #hud { font-size: 12px; }
   .pill, button { padding: 5px 8px; font-size: 12px; }
   #launcher { bottom: 25px; }
-  .card { max-height: calc(var(--app-height, 100dvh) - 34px - var(--safe-top) - var(--safe-bottom)); }
+  .card { max-height: calc(var(--app-height, 640px) - 34px - var(--safe-top) - var(--safe-bottom)); }
 }
 
-@media (max-width: 390px) {
+@media all {
   :root { --ground: 62px; }
   #hud { font-size: 12px; }
   .pill, button { padding: 6px 8px; font-size: 12px; }
@@ -907,7 +907,7 @@ button:disabled {
   font-size: 20px;
 }
 
-@media (max-width: 430px) {
+@media all {
   #hud .stat-row:first-child {
     flex: 1 1 auto;
     overflow: hidden;
@@ -953,7 +953,7 @@ button:disabled {
   display: inline-block;
 }
 
-@media (max-width: 430px) {
+@media all {
   .hud-combo {
     gap: 3px;
     padding: 5px 6px;
@@ -1037,7 +1037,7 @@ body.hard-mode button {
 
 
 .name-input {
-  width: min(88vw, 320px);
+  width: min(316.8px, 320px);
   padding: 11px 14px;
   border-radius: 999px;
   border: 1px solid rgba(255,178,58,.55);
@@ -1055,8 +1055,8 @@ body.hard-mode button {
 }
 
 .final-score-card.share-card {
-  width: min(96vw, 390px);
-  max-height: min(calc(var(--app-height, 100dvh) - 28px - var(--safe-top) - var(--safe-bottom)), 620px);
+  width: min(345.6px, 390px);
+  max-height: min(calc(var(--app-height, 640px) - 28px - var(--safe-top) - var(--safe-bottom)), 620px);
   overflow: hidden;
   padding: 10px;
   border-radius: 18px;
@@ -1172,10 +1172,10 @@ body.hard-mode button {
   font-size: 12px;
 }
 
-@media (max-width: 390px), (max-height: 700px) {
+@media all {
   .final-score-card.share-card {
-    width: 96vw;
-    max-height: calc(var(--app-height, 100dvh) - 34px - var(--safe-top) - var(--safe-bottom));
+    width: 345.6px;
+    max-height: calc(var(--app-height, 640px) - 34px - var(--safe-top) - var(--safe-bottom));
     padding: 8px;
     border-radius: 16px;
   }
@@ -1414,7 +1414,7 @@ button,
 
 
 .ufo {
-  font-size: clamp(50px, 10vw, 74px);
+  font-size: clamp(50px, 36px, 74px);
 }
 .ufo::after {
   content: none !important;
@@ -1538,7 +1538,7 @@ button,
 /* UFO is intentionally clean while flying: no orbiting meat decorations.
    Bigger visual and larger invisible hit box compensate for removing meat around it. */
 .ufo {
-  font-size: clamp(68px, 14vw, 104px) !important;
+  font-size: clamp(68px, 50.4px, 104px) !important;
   width: 1px;
   height: 1px;
   overflow: visible;
@@ -1550,8 +1550,8 @@ button,
   position: absolute;
   left: 50%;
   top: 50%;
-  width: clamp(96px, 18vw, 138px);
-  height: clamp(96px, 18vw, 138px);
+  width: clamp(96px, 64.8px, 138px);
+  height: clamp(96px, 64.8px, 138px);
   transform: translate(-50%, -50%);
   border-radius: 50%;
   pointer-events: auto;
@@ -1568,7 +1568,7 @@ button,
 /* Clean flying UFO: no meat bundle while flying.
    Bigger UFO and bigger invisible hit box compensate for removed bundle. */
 .ufo {
-  font-size: clamp(82px, 17vw, 124px) !important;
+  font-size: clamp(82px, 61.2px, 124px) !important;
   width: 1px !important;
   height: 1px !important;
   line-height: 1 !important;
@@ -1582,8 +1582,8 @@ button,
   position: absolute;
   left: 50%;
   top: 50%;
-  width: clamp(120px, 22vw, 164px);
-  height: clamp(120px, 22vw, 164px);
+  width: clamp(120px, 79.2px, 164px);
+  height: clamp(120px, 79.2px, 164px);
   transform: translate(-50%, -50%);
   border-radius: 50%;
   background: transparent;
@@ -1627,7 +1627,7 @@ button,
   line-height: 1.05;
 }
 
-@media (max-width: 430px) {
+@media all {
   #hud {
     top: max(5px, env(safe-area-inset-top));
     left: 4px;
@@ -1664,7 +1664,7 @@ button,
   }
 }
 
-@media (max-width: 340px) {
+@media not all {
   #hud .hud-combo {
     font-size: 9px;
     padding-left: 3px;
@@ -1700,6 +1700,14 @@ button,
 .approved-art-ready #launcher {opacity:0}
 .remaster-controls {display:grid;gap:8px;text-align:left;margin:12px 0}
 .remaster-controls select {font:inherit;color:#fff;background:#20283b;border:1px solid #7586aa;border-radius:8px;padding:8px}
+
+/* Fixed logical portrait playfield: CSS scales the whole game, not its simulation. */
+html,body{width:100%;height:100%;overflow:hidden}
+#game{position:absolute;left:50%;top:50%;width:360px;height:640px;max-height:none;transform-origin:center center;transform:translate(-50%,-50%) scale(var(--play-scale,1));--ground:62px;--safe-top:0px;--safe-bottom:0px;--safe-left:0px;--safe-right:0px}
+#game .falling:not(.ufo-drop){width:42px;height:42px}
+#game #hud{top:5px}
+#game .card{max-width:340px}
+#game.remaster-active .falling:not(.ufo-drop),#game.remaster-active .ufo{pointer-events:none}
 </style>
 </head>
 
@@ -1739,7 +1747,7 @@ button,
     <div class="card">
       <h1>🥩 Meat-eor Blaster Remastered</h1>
       <p>
-        Tap meat-eors and meteors before they land. Choose Normal or Hard Mode at the start.
+        Tap falling meat-eors before they land. Choose Normal or Hard Mode at the start.
         Bonus UFOs appear after half of some levels. The UFO is piloted by <strong>Zaqxen Rei</strong>,
         so it flies awkwardly, unstable, and random.
       </p>
@@ -2624,7 +2632,7 @@ function titleScreenHtml() {
     <div class="card">
       <h1>🥩 Meat-eor Blaster Remastered</h1>
       <p>
-        Tap meat-eors and meteors before they land. Choose Normal or Hard Mode at the start.
+        Tap falling meat-eors before they land. Choose Normal or Hard Mode at the start.
         Bonus UFOs appear after half of some levels. The UFO is piloted by <strong>Zaqxen Rei</strong>,
         so it flies awkwardly, unstable, and random.
       </p>
@@ -2987,8 +2995,8 @@ function initStarfield() {
     const size = 0.8 + Math.random() * (Math.random() < 0.12 ? 3.3 : 1.4);
     const speed = 10 + Math.random() * 52;
 
-    star.style.setProperty("--x", x.toFixed(2) + "vw");
-    star.style.setProperty("--y", y.toFixed(2) + "vh");
+    star.style.setProperty("--x", (x*3.6).toFixed(2) + "px");
+    star.style.setProperty("--y", (y*6.4).toFixed(2) + "px");
     star.style.setProperty("--s", size.toFixed(2) + "px");
     star.style.setProperty("--o", (0.18 + Math.random() * 0.82).toFixed(2));
     star.style.setProperty("--glow", (size * (2 + Math.random() * 6)).toFixed(2) + "px");
@@ -3085,7 +3093,7 @@ window.showHelp = function(source = "title") {
         <div><strong>🥩 Steak Meat-eor</strong><br>Destroy for 3 credits. Counts toward your final meat collection.</div>
         <div><strong>🍗 Chicken Meat-eor</strong><br>Destroy for 3 credits. Counts toward your final chicken collection.</div>
         <div><strong>🍖 Rib Meat-eor</strong><br>Destroy for 3 credits. Counts toward your final rib collection.</div>
-        <div><strong>☄️ Meteor</strong><br>Destroy for 5 credits. Meteors are worth more than meat-eors.</div>
+        <div><strong>Premium meat-eors (bacon and ham)</strong><br>Destroy for 5 credits. Other meat-eors award 3 credits.</div>
         <div><strong>💣 Bomb</strong><br>Normal Mode: appears after level 12 difficulty reset. Hard Mode: appears from level 1. Bombs are extra hazards and do not count as targets.</div>
         <div><strong>🛡️ Bomb Immunity</strong><br>Every 1000 current available credits gives 1 bomb immunity. If you spend credits, available immunity can go down. If you tap a bomb by accident, immunity saves you, but costs 1000 credits and lowers Rocket Size and Multi-Missile by 1.</div>
         <div><strong>🔥 Hard Mode</strong><br>Selectable only at the beginning. Red theme, faster falling objects, more targets, and more bombs from level 1.</div>
@@ -3096,7 +3104,7 @@ window.showHelp = function(source = "title") {
         <div><strong>❌ Miss Tap Marker</strong><br>If you tap empty space instead of a meat-eor, meteor, bomb, or UFO, a tiny red crosshair appears exactly where you tapped to show the missed click.</div>
         <div><strong>💾 Local Save</strong><br>The browser saves your checkpoint locally. Continue starts cleanly without live falling objects. Credits, score, lives, upgrades, missed targets, and missed UFOs already recorded are kept and do not roll back. Edited saves are blocked by an integrity check. The final result also shows how many times a saved run was continued, including danger continues when the last saved falling target was close to the ground.</div>
         <div><strong>🔊 Sound Effects</strong><br>Place the three MP3 files in the same folder as this HTML. The game uses cached explosion sounds for normal meat-eor/meteor blasts, the UFO reward explosion, and bomb game-over explosions. Normal blasts are throttled so Multi-Missile does not spam audio.</div>
-        <div><strong>Multi-Missile Tap</strong><br>For meteors: lets you tap the same locked target multiple times, launching more rockets. For UFOs: each tap removes shields equal to your Multi-Missile level. Mobile multi-touch is allowed, so be careful near bombs.</div>
+        <div><strong>Multi-Missile Tap</strong><br>For meat-eors: lets you tap the same locked target multiple times, launching more rockets. For UFOs: each tap removes shields equal to your Multi-Missile level. Mobile multi-touch is allowed, so be careful near bombs.</div>
         <div><strong>Starter Explosion</strong><br>Your starter pack includes a white expanding circle so you can see the current blast radius.</div>
         <div><strong>Rocket Size</strong><br>Increases blast radius and unlocks grander explosion effects.</div>
         <div><strong>Trail Length</strong><br>Makes rocket trail particles fade slower, creating longer visible trails and unlocking stronger trail styles.</div>
@@ -3256,11 +3264,11 @@ function spawnObject() {
   const mustSpawnBomb = nonBombClearedOrSpawned >= state.total && state.bombsSpawned < state.bombQuota;
   const canSpawnNonBomb = nonBombClearedOrSpawned < state.total;
   const isBomb = mustSpawnBomb || (!canSpawnNonBomb ? true : shouldSpawnBomb());
-  const isMeat = !isBomb && Math.random() < 0.68;
+  const standardReward = !isBomb && Math.random() < 0.68;
 
   const el = document.createElement("div");
-  el.className = "falling " + (isBomb ? "bomb" : isMeat ? "meat" : "meteor");
-  const emoji = isBomb ? "💣" : isMeat ? meats[Math.floor(Math.random() * meats.length)] : "☄️";
+  el.className = "falling " + (isBomb ? "bomb" : "meat");
+  const emoji = isBomb ? "💣" : standardReward ? meats[Math.floor(Math.random() * meats.length)] : "🥓";
   el.textContent = emoji;
 
   const size = Math.min(Math.max(viewportWidth() * 0.11, 42), 54);
@@ -3276,9 +3284,9 @@ function spawnObject() {
     y,
     size,
     speed: levelSpeed() * (0.92 + Math.random() * 0.18),
-    reward: isBomb ? 0 : isMeat ? 3 : 5,
+    reward: isBomb ? 0 : standardReward ? 3 : 5,
     emoji,
-    type: isBomb ? "bomb" : isMeat ? "meat" : "meteor",
+    type: isBomb ? "bomb" : "meat",
     counted: false,
     frozen: false,
     lockedX: null,
@@ -3289,7 +3297,7 @@ function spawnObject() {
 
   el.addEventListener("pointerdown", e => {
     e.stopPropagation();
-    updatePointer(e.clientX, e.clientY);
+    aimFromClient(e.clientX, e.clientY);
     if (obj.type === "bomb") triggerBombGameOver();
     else lockTarget(obj);
   });
@@ -3527,8 +3535,8 @@ function destroyObject(obj, reward) {
     addCredits(obj.reward);
     state.score += obj.reward * 10 + state.level * 2 + state.cycle * 5;
 
-    if (obj.type === "meteor") {
-      state.stats.meteor++;
+    if (obj.reward === 5) {
+      state.stats.meteor++; // Legacy save/rank counter now tracks premium meat-eors.
     } else if (obj.emoji === "🥩") {
       state.stats.steak++;
     } else if (obj.emoji === "🍗") {
@@ -3901,7 +3909,7 @@ function spawnUfo() {
 
   el.addEventListener("pointerdown", e => {
     e.stopPropagation();
-    updatePointer(e.clientX, e.clientY);
+    aimFromClient(e.clientX, e.clientY);
     tapUfo(ufo);
   });
 
@@ -4906,7 +4914,7 @@ function renderFinalResult() {
         <div class="result-pop" ${delay(13)}><span>🥩</span>${c(state.stats?.steak || 0)}</div>
         <div class="result-pop" ${delay(14)}><span>🍗</span>${c(state.stats?.chicken || 0)}</div>
         <div class="result-pop" ${delay(15)}><span>🍖</span>${c(state.stats?.rib || 0)}</div>
-        <div class="result-pop" ${delay(16)}><span>☄️</span>${c(state.stats?.meteor || 0)}</div>
+        <div class="result-pop" ${delay(16)}><span>🥓</span>${c(state.stats?.meteor || 0)}</div>
         <div class="result-pop" ${delay(17)}><span>🛸</span>${c(state.ufoCaught || 0)}</div>
       </div>
 
@@ -5133,27 +5141,21 @@ window.closeDeveloperInfo = function(wasPaused) {
 };
 
 
-function viewportWidth() {
-  const vv = window.visualViewport;
-  return Math.max(240, Math.round((vv && vv.width) || document.documentElement.clientWidth || globalThis.innerWidth || 360));
+function viewportWidth(){return 360;}
+function viewportHeight(){return 640;}
+function updateViewportSizeVars(){
+  const vv=window.visualViewport;
+  const width=(vv&&vv.width)||document.documentElement.clientWidth||360;
+  const height=(vv&&vv.height)||document.documentElement.clientHeight||640;
+  document.documentElement.style.setProperty("--app-width","360px");
+  document.documentElement.style.setProperty("--app-height","640px");
+  game.style.setProperty("--play-scale",String(Math.max(.01,Math.min(width/360,height/640))));
 }
-
-function viewportHeight() {
-  const vv = window.visualViewport;
-  return Math.max(320, Math.round((vv && vv.height) || document.documentElement.clientHeight || globalThis.innerHeight || 640));
+function logicalPointer(clientX,clientY){
+  const rect=game.getBoundingClientRect();
+  return {x:(clientX-rect.left)*360/Math.max(1,rect.width),y:(clientY-rect.top)*640/Math.max(1,rect.height)};
 }
-
-function updateViewportSizeVars() {
-  const height = viewportHeight();
-  const width = viewportWidth();
-  document.documentElement.style.setProperty("--app-height", height + "px");
-  document.documentElement.style.setProperty("--app-width", width + "px");
-  if (game) {
-    game.style.width = width + "px";
-    game.style.height = height + "px";
-    game.style.maxHeight = height + "px";
-  }
-}
+function aimFromClient(clientX,clientY){const p=logicalPointer(clientX,clientY);updatePointer(p.x,p.y);return p;}
 
 function overlayIsVisible() {
   return !!(overlay && overlay.style.display && overlay.style.display !== "none");
@@ -5295,46 +5297,39 @@ function loop(now) {
 }
 
 
-function handleTouchMultiTap(e) {
-  if (overlay.style.display && overlay.style.display !== "none") return;
-  if (!state.running || state.paused) return;
-  for (const touch of e.changedTouches) {
-    const el = document.elementFromPoint(touch.clientX, touch.clientY);
-    if (!el) continue;
-
-    const falling = el.closest(".falling");
-    const ufoEl = el.closest(".ufo");
-
-    updatePointer(touch.clientX, touch.clientY);
-
-    if (falling) {
-      const obj = state.objects.find(o => o.el === falling);
-      if (obj) {
-        if (obj.type === "bomb") triggerBombGameOver();
-        else lockTarget(obj);
-      }
-    } else if (ufoEl) {
-      const ufo = state.ufos.find(u => u.el === ufoEl);
-      if (ufo) tapUfo(ufo);
-    } else if (!window.PointerEvent) {
-      createMissCrosshair(touch.clientX, touch.clientY);
-    }
+function targetAtPoint(x,y){
+  const inside=(o,w,h)=>x>=o.x&&x<=o.x+w&&y>=o.y&&y<=o.y+h;
+  for(let i=state.objects.length-1;i>=0;i--){const o=state.objects[i];if(!o.counted&&o.type==="bomb"&&inside(o,o.size,o.size))return {kind:"bomb",obj:o};}
+  for(let i=state.ufos.length-1;i>=0;i--){const u=state.ufos[i];if(!u.destroyed&&inside(u,96,60))return {kind:"ufo",obj:u};}
+  for(let i=state.objects.length-1;i>=0;i--){const o=state.objects[i];if(!o.counted&&o.type!=="bomb"&&inside(o,o.size,o.size))return {kind:"meat",obj:o};}
+  return null;
+}
+function handleGameTap(clientX,clientY){
+  if(overlay.style.display!=="none"||!state.running||state.paused)return;
+  const p=aimFromClient(clientX,clientY);
+  if(p.x<0||p.x>360||p.y<0||p.y>640)return;
+  const hit=targetAtPoint(p.x,p.y);
+  if(!hit)createMissCrosshair(p.x,p.y);
+  else if(hit.kind==="bomb")triggerBombGameOver();
+  else if(hit.kind==="ufo")tapUfo(hit.obj);
+  else lockTarget(hit.obj);
+}
+function handleTouchMultiTap(e){
+  if(window.PointerEvent)return; // One input route: no duplicate missile for the same touch.
+  for(const t of e.changedTouches){
+    const el=document.elementFromPoint(t.clientX,t.clientY);
+    if(el&&el.closest("#hud,#overlay,button,input"))continue;
+    handleGameTap(t.clientX,t.clientY);
   }
 }
-
-
 window.addEventListener("pointerdown", unlockSfx, { capture: true, passive: true });
 window.addEventListener("touchstart", unlockSfx, { capture: true, passive: true });
 window.addEventListener("keydown", unlockSfx, { capture: true });
 
-game.addEventListener("pointermove", e => updatePointer(e.clientX, e.clientY));
-game.addEventListener("pointerdown", e => {
-  if (overlay.style.display !== "none") return;
-  updatePointer(e.clientX, e.clientY);
-
-  if (!state.running || state.paused) return;
-  if (e.target.closest("#hud, button, input, .ufo, .falling:not(.ufo-drop)")) return;
-  createMissCrosshair(e.clientX, e.clientY);
+game.addEventListener("pointermove", e => aimFromClient(e.clientX, e.clientY));
+game.addEventListener("pointerdown", e=>{
+  if(e.target.closest("#hud,#overlay,button,input"))return;
+  handleGameTap(e.clientX,e.clientY);
 });
 game.addEventListener("touchstart", handleTouchMultiTap, { passive: true });
 
@@ -5408,7 +5403,7 @@ window.openShop = openShop;
 /* Original procedural 2.5D art and Canvas renderer, no external dependencies.
    V1 simulation and hit nodes remain authoritative. Rendering is independently capped. */
 const remaster = {ctx:null,canvas:null,last:0,frameCost:0,quality:1,trail:[],blasts:[],sprites:new Map(),spriteUrls:new Map(),approved:null,launchAt:-Infinity,launchAngle:-Math.PI/2,fps:30,skin:"classic",adaptive:true,discoveries:{},rng:42};
-const remasterNames={ufo:"Bonus UFO",steak:"Beef steak",meatball:"Meatball",bacon:"Bacon",ham:"Ham",chicken:"Chicken drumstick",sausage:"Sausage",ribs:"Ribs",meteor:"Meteor"};
+const remasterNames={ufo:"Bonus UFO",steak:"Beef steak",meatball:"Meatball",bacon:"Bacon",ham:"Ham",chicken:"Chicken drumstick",sausage:"Sausage"};
 const skinColors={classic:["#e5edf5","#e74645"],chrome:["#f6faff","#8497b1"],gold:["#ffe9a0","#b66e17"],military:["#a8c994","#456044"],neon:["#c0fcff","#3266d9"],retro:["#ffdfb6","#9f3655"]};
 function remasterHas(object,key){return Object.prototype.hasOwnProperty.call(object,key)}
 function remasterRead(key,fallback){try{return JSON.parse(localStorage.getItem("meatEorBlasterRemastered."+key))??fallback}catch{return fallback}}
@@ -5436,7 +5431,7 @@ function chooseMeatVisual(obj){
   if(obj.type!=="meat")return obj.type;
   // Independent cosmetic PRNG avoids consuming gameplay random numbers.
   remaster.rng=(Math.imul(remaster.rng,1664525)+1013904223)>>>0;
-  const variants=obj.emoji==="🍗"?["chicken"]:obj.emoji==="🍖"?["ribs","ham","sausage"]:["steak","meatball","bacon"];
+  const variants=obj.reward===5?["bacon","ham"]:obj.emoji==="🍗"?["chicken"]:obj.emoji==="🍖"?["sausage"]:["steak","meatball"];
   return variants[remaster.rng%variants.length];
 }
 function recordRemasterDiscovery(obj){const k=obj.visualType||obj.type;if(!remasterHas(remasterNames,k))return;remaster.discoveries[k]=(remaster.discoveries[k]||0)+1;remasterWrite("encyclopedia",remaster.discoveries)}
