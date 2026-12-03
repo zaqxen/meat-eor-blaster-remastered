@@ -3523,8 +3523,9 @@ function updateRockets(dt, onlySpecial = false) {
     if (r.trailTimer >= particleDelay) {
       r.trailTimer = 0;
       const rocketBackOffset = (isFinite(parseFloat(r.el.style.fontSize)) ? parseFloat(r.el.style.fontSize) : rocketFontSize()) * 0.42;
-      const trailX = r.x + backX * rocketBackOffset;
-      const trailY = r.y + backY * rocketBackOffset;
+      const visual=remaster.ctx?rocketVisualPosition(r,performance.now(),viewportWidth(),viewportHeight()):r;
+      const trailX = visual.x + backX * rocketBackOffset;
+      const trailY = visual.y + backY * rocketBackOffset;
       createRocketTrailParticle(trailX, trailY, backX, backY, true);
       const emitCount = state.liteMode ? 1 : trail.density;
       for (let i = 0; i < emitCount; i++) createRocketTrailParticle(trailX, trailY, backX, backY, false);
@@ -5451,7 +5452,7 @@ function chooseMeatVisual(obj){
   return variants[Math.floor((remaster.rng/4294967296)*variants.length)];
 }
 function recordRemasterDiscovery(obj){const k=obj.visualType||obj.type;if(!remasterHas(remasterNames,k))return;remaster.discoveries[k]=(remaster.discoveries[k]||0)+1;remasterWrite("encyclopedia",remaster.discoveries)}
-const remasterPlanets=[["Terra","#0d3240","#132b26","#456248"],["Desert","#422538","#442922","#a65e39"],["Frozen","#18395a","#203b56","#739db6"],["Volcanic","#3b1931","#3d1b29","#a33d37"],["Crystal","#241b50","#372a58","#7564a9"],["Lunar","#202d48","#292f3c","#78869c"]];
+const remasterPlanets=[["Terra","#21143e","#28183e","#9469ed"],["Desert","#422538","#442922","#a65e39"],["Frozen","#18395a","#203b56","#739db6"],["Volcanic","#3b1931","#3d1b29","#a33d37"],["Crystal","#241b50","#372a58","#7564a9"],["Lunar","#202d48","#292f3c","#78869c"]];
 function updateRemasterPlanet(){const p=remasterPlanets[(Math.max(1,state.cycle)-1)%remasterPlanets.length];if(game.dataset.planet===p[0])return;game.style.setProperty("--planet-sky",p[1]);game.style.setProperty("--planet-haze",p[2]);game.style.setProperty("--planet-rim",p[3]);game.dataset.planet=p[0];}
 /* Cached Canvas planet layer. Changes only on cycle/life/asset updates. */
 /* Physical backing-store resolution is independent of the 360 x 640 game space.
@@ -5512,15 +5513,28 @@ function renderRemasterWorld(){
   remaster.worldKey=key;
   const w=360,h=640,y=h-ground.offsetHeight,p=remasterPlanets[index],ratio=Math.max(0,Math.min(1,(lives-1)/11));
   const palette=[["#5f8f2f","#2f6d22","#13370f","#9cd65b"],["#c69b64","#87522c","#44312c","#ffca83"],["#98c5dd","#466a95","#273a61","#c7f1ff"],["#b95639","#6c2631","#291524","#ff9b57"],["#a48be0","#5d428c","#2f2054","#c6b5ff"],["#a3acb9","#58647a","#293446","#dae3ee"]][index];
-  const bg=c.createLinearGradient(0,0,0,h);bg.addColorStop(0,state.hardMode?"#250a1c":"#070a1d");bg.addColorStop(.52,p[1]);bg.addColorStop(1,p[2]);c.fillStyle=bg;c.fillRect(0,0,w,h);
+  const bg=c.createLinearGradient(0,0,0,h);bg.addColorStop(0,state.hardMode?"#260c24":"#080b24");bg.addColorStop(.52,p[1]);bg.addColorStop(1,p[2]);c.fillStyle=bg;c.fillRect(0,0,w,h);
   // Local deterministic decoration; never consumes gameplay randomness.
   let seed=12345+index*379;const random=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296};
-  for(let i=0;i<100;i++){const x=random()*w,sy=random()*y,d=.5+random()*1.5;c.globalAlpha=.22+random()*.7;c.fillStyle=i%9===0?"#ffdcb4":"#d8eaff";c.fillRect(x,sy,d,d)}
+  // Cached soft nebulae and star glints, kept at the sides for clear target silhouettes.
+  const nebulaColors=["#9c50ef","#d16855","#4a9df5","#d15369","#c04df1","#6878cb"];
+  for(let i=0;i<24;i++){const side=i%2,x=side?w+10-random()*65:-10+random()*65,sy=30+random()*(y-40),radius=25+random()*65;
+    const haze=c.createRadialGradient(x,sy,0,x,sy,radius);haze.addColorStop(0,nebulaColors[index]+"36");haze.addColorStop(.43,nebulaColors[index]+"15");haze.addColorStop(1,nebulaColors[index]+"00");c.fillStyle=haze;c.fillRect(x-radius,sy-radius,radius*2,radius*2);
+  }
+  for(let i=0;i<115;i++){const x=random()*w,sy=random()*y,d=.45+random()*1.2;c.globalAlpha=.24+random()*.7;c.fillStyle=i%9===0?"#ffdcb4":"#d8eaff";c.fillRect(x,sy,d,d);
+    if(i%17===0){const halo=c.createRadialGradient(x,sy,0,x,sy,6);halo.addColorStop(0,"#edf5ff");halo.addColorStop(.18,"#9faeff88");halo.addColorStop(1,"#758aff00");c.fillStyle=halo;c.fillRect(x-6,sy-6,12,12);c.fillStyle="#e8e9ff";c.fillRect(x-.4,sy-2.6,.8,5.2);c.fillRect(x-2.6,sy-.4,5.2,.8);}
+  }
   c.globalAlpha=1;
   const glow=c.createRadialGradient(307,155,3,307,155,105);glow.addColorStop(0,p[3]);glow.addColorStop(.65,p[3]+"44");glow.addColorStop(1,p[3]+"00");c.fillStyle=glow;c.fillRect(195,43,165,225);
   artEllipse(c,315,152,79,79,artGradient(c,315,152,80,p[3],p[1],"#080d21"));
   c.save();c.beginPath();c.arc(315,152,79,0,Math.PI*2);c.clip();c.globalAlpha=.15;
   for(let i=0;i<12;i++)artEllipse(c,245+random()*140,80+random()*140,5+random()*22,3+random()*8,i%2?p[3]:"#060b20");
+  c.restore();c.globalAlpha=1;
+  // Secondary planet close to the terrain horizon, inspired by the reference composition.
+  const moonX=-15,moonY=y-46,moonR=64;
+  artEllipse(c,moonX,moonY,moonR,moonR,artGradient(c,moonX,moonY,moonR,p[3],p[1],"#0b0e28"));
+  c.save();c.beginPath();c.arc(moonX,moonY,moonR,0,Math.PI*2);c.clip();c.globalAlpha=.18;
+  for(let i=0;i<11;i++){const cx=moonX-20+random()*78,cy=moonY-55+random()*110;artEllipse(c,cx,cy,3+random()*12,2+random()*6,i%2?"#08091c":p[3]);}
   c.restore();c.globalAlpha=1;
   // Distinct silhouette profiles: dunes, ice peaks, lava ridges, crystal fields, lunar craters.
   for(let layer=0;layer<2;layer++){
@@ -5726,6 +5740,12 @@ function launcherGeometry(w,h){
   // Base socket and barrel pivot use a shared logical origin.
   return {x:w/2,y:h-68,baseX:w/2-47,baseY:h-77,baseW:94,baseH:48,barrelW:67,barrelH:28,muzzle:51};
 }
+function rocketVisualPosition(r,now,w,h){
+  const angle=Math.atan2(r.ty-r.y,r.tx-r.x),age=Math.max(0,now-(r.launchedAt||now));
+  const blend=(remaster.approved||remaster.worldArt)?Math.min(1,age/90):1;
+  const g=launcherGeometry(w,h),muzzleX=g.x+Math.cos(angle)*g.muzzle,muzzleY=g.y+Math.sin(angle)*g.muzzle;
+  return {x:muzzleX*(1-blend)+r.x*blend,y:muzzleY*(1-blend)+r.y*blend,angle,age};
+}
 function renderApprovedLauncher(c,now,w,h){
   if(!remaster.approved&&!remaster.worldArt)return;
   const g=launcherGeometry(w,h),age=now-remaster.launchAt;
@@ -5759,11 +5779,9 @@ function renderRemaster(now){
   remaster.trail=remaster.trail.filter(p=>now-p.t<p.life);
   for(const p of remaster.trail){const age=Math.max(0,now-p.t)/p.life;c.globalAlpha=(1-age)*.8;c.strokeStyle=c.fillStyle=p.color;if(state.liteMode){c.lineWidth=Math.max(2,p.size*.4);c.beginPath();c.moveTo(p.x,p.y);c.lineTo(p.x+p.bx*18,p.y+p.by*18);c.stroke()}else{const frame=(p.seed+Math.floor(age*4))%4,d=p.size*(p.core?4.5:2.7)*(1-age*.35);c.save();c.translate(p.x+p.bx*age*14,p.y+p.by*age*14);c.rotate(Math.atan2(-p.by,-p.bx));c.drawImage(remasterFxSprite("trail",p.style,frame),-d/2,-d/2,d,d);c.restore()}}
   c.globalAlpha=1;
-  for(const r of state.rockets){if(!r.el.isConnected)continue;const size=parseFloat(r.el.style.fontSize)||rocketFontSize();c.save();const angle=Math.atan2(r.ty-r.y,r.tx-r.x),age=Math.max(0,now-(r.launchedAt||now)),frame=Math.floor(age/75)%3;
-    // Only presentation eases from the muzzle; physics still uses V1 x/y.
-    const blend=(remaster.approved||remaster.worldArt)?Math.min(1,age/90):1;
-    const g=launcherGeometry(w,h),muzzleX=g.x+Math.cos(angle)*g.muzzle,muzzleY=g.y+Math.sin(angle)*g.muzzle;
-    c.translate(muzzleX*(1-blend)+r.x*blend,muzzleY*(1-blend)+r.y*blend);c.rotate(angle);
+  for(const r of state.rockets){if(!r.el.isConnected)continue;const size=parseFloat(r.el.style.fontSize)||rocketFontSize();c.save();const visual=rocketVisualPosition(r,now,w,h),frame=Math.floor(visual.age/75)%3;
+    // Rocket body and trail share the muzzle origin. Simulation x/y remains untouched.
+    c.translate(visual.x,visual.y);c.rotate(visual.angle);
     const visualSize=size*1.55;const tier=state.upgrades.rocketSize;c.scale(1+tier*.025,1+tier*.035);c.drawImage(artSprite("rocket-"+remaster.skin+"-"+frame),-visualSize*.58,-visualSize*.5,visualSize,visualSize);c.restore()}
   for(const u of state.ufos){if(!u.el.isConnected)continue;c.drawImage(artSprite("ufo"),u.x+7,u.y-8,82,76);if(u.shields>0){c.strokeStyle="#62d9ff";c.globalAlpha=.45;c.lineWidth=2;c.beginPath();c.ellipse(u.x+48,u.y+30,46,32,0,0,Math.PI*2);c.stroke();c.globalAlpha=1}if(now-u.lastTapAt<220){c.strokeStyle="#e5fcff";c.lineWidth=3;c.beginPath();c.ellipse(u.x+48,u.y+30,48,35,0,0,Math.PI*2);c.stroke();if(remaster.approved&&!state.liteMode){c.save();c.globalAlpha=1-(now-u.lastTapAt)/220;c.drawImage(artSprite("shockwave"),u.x-12,u.y-30,120,120);c.restore()}}}
   remaster.blasts=remaster.blasts.filter(b=>now-b.t<b.life);
