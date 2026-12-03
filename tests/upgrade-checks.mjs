@@ -5,7 +5,7 @@ const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');
 const source=html.slice(html.indexOf('function rocketAppearanceTier('),html.indexOf('function loadUpgradeArt('));
 const effects=html.slice(html.indexOf('const explosionEffects ='),html.indexOf('const rocketTrails ='));
 const trails=html.slice(html.indexOf('const rocketTrails ='),html.indexOf('const upgradeItems ='));
-const api=new Function('state',`const MAX_ROCKET_SIZE=6;${effects}${trails}${source};return {rocketAppearanceTier,upgradeEffectPlan,explosionVisualPlan,trailVisualPlan,trailLifetime,rocketTrails}`)({upgrades:{rocketSize:4}});
+const api=new Function('state',`const MAX_ROCKET_SIZE=6;${effects}${trails}${source};return {rocketAppearanceTier,upgradeEffectPlan,explosionVisualPlan,trailVisualPlan,trailLifetime,rocketTrails,crosshairTier,crosshairFrame}`)({upgrades:{rocketSize:4}});
 assert.equal(api.rocketAppearanceTier(),4);
 for(const value of [-1,0,null,NaN])assert.equal(api.rocketAppearanceTier(value),1);
 assert.equal(api.rocketAppearanceTier(9),6);
@@ -31,8 +31,17 @@ for(const id of ['starter',...styles]){
  assert(plan.frames>frames&&plan.sparks>sparks&&plan.life>life,'Each effect adds detail, frames and duration');
  frames=plan.frames;sparks=plan.sparks;life=plan.life;
 }
-assert.deepEqual(styles.map(id=>api.explosionVisualPlan(id).kind),['spark','burst','collision','spiral','implosion','nuclear']);
+assert.deepEqual(styles.map(id=>api.explosionVisualPlan(id).kind),['spark','burst','collision','spiral','implosion','nova']);
 assert(api.explosionVisualPlan('ultimate').life>=3000);
+assert.equal(api.explosionVisualPlan('starter').kind,'smoke');
+assert.equal(api.crosshairTier(),1,'Missing upgrade defaults to first crosshair');
+assert.equal(api.crosshairTier(99),6);
+for(let tier=1;tier<=4;tier++)assert.equal(api.crosshairFrame(tier,1200),0);
+for(const tier of [5,6]){
+ assert.notEqual(api.crosshairFrame(tier,220),api.crosshairFrame(tier,440));
+ assert.equal(api.crosshairFrame(tier,220,true),0);
+ assert.equal(api.crosshairFrame(tier,220,false,true),0);
+}
 let strands=0;
 for(const trail of api.rocketTrails){
  const plan=api.trailVisualPlan(trail.id);assert(plan.strands>strands);strands=plan.strands;

@@ -1724,6 +1724,12 @@ html,body{width:100%;height:100%;overflow:hidden}
 .rocket-progression figure[aria-current] { border:2px solid #ffd66b; background:#39321c; box-shadow:0 0 12px #ffd66b33; }
 .rocket-progression img { max-width:100%; object-fit:contain; }
 .rocket-progression small { display:block; font-size:11px; min-height:28px; }
+.crosshair-tier-1,.crosshair-tier-2,.crosshair-tier-3,.crosshair-tier-4 { animation:none; }
+.crosshair-tier-1 { border:none; box-shadow:none; }
+.crosshair-tier-3 { border-style:dashed; }
+.crosshair-tier-4 { border-color:#ffd16c; border-radius:20%; }
+.crosshair-tier-5 { animation:lockPulse .8s ease-in-out infinite alternate; }
+.crosshair-tier-6 { border-color:#ffd16c; animation:lockPulse .45s ease-in-out infinite alternate; }
 </style>
 </head>
 
@@ -1805,39 +1811,39 @@ const MAX_ROCKET_SIZE = 6;
 
 const explosionEffects = [
   {
-    id: "starter", name: "Starter Pop", cost: 0, unlockLevel: 1, minRocketSize: 1,
-    colors: ["#ffffff"], particles: 1, distanceBonus: 0, life: 260,
-    description: "A tiny, brief pop. Upgrade for real fireballs and richer effects."
+    id: "starter", name: "White Smoke Pop", cost: 0, unlockLevel: 1, minRocketSize: 1,
+    colors: ["#ffffff"], particles: 1, distanceBonus: 0, life: 280,
+    description: "A quick circular puff of white smoke with a soft radius outline. Bigger Rocket Size makes it wider."
   },
   {
     id: "classic", name: "Spark Pop", cost: 20, unlockLevel: 1, minRocketSize: 1,
     colors: ["#ffffff"], particles: 12, distanceBonus: 0, life: 400,
-    description: "A bright spark-only pop with a few tiny sparks."
+    description: "A bright central spark and a circular spray of tiny sparks inside your blast radius."
   },
   {
     id: "ember", name: "Ember Grill Burst", cost: 60, unlockLevel: 3, minRocketSize: 2,
     colors: ["#ff5438", "#ff8a30", "#fff06a"], particles: 24, distanceBonus: 18, life: 650,
-    description: "A simple fireball explosion and one shockwave."
+    description: "A round fireball with a single circular shockwave. Its outer outline shows the blast radius."
   },
   {
     id: "comet", name: "Comet Crackle", cost: 110, unlockLevel: 5, minRocketSize: 3,
     colors: ["#35d4ff", "#ffffff", "#84ff8c", "#fff06a"], particles: 34, distanceBonus: 28, life: 900,
-    description: "Two colliding fireballs throw sparks and rocky debris outward."
+    description: "A circular collision burst with an impact core, expanding fire and outward sparks."
   },
   {
     id: "spiral", name: "Spiral Feast Nova", cost: 180, unlockLevel: 8, minRocketSize: 4,
     colors: ["#35d4ff", "#84ff8c", "#fff06a", "#ff8a30", "#ffffff", "#ff5438"], particles: 46, distanceBonus: 40, life: 1250,
-    description: "Four fiery arms twist in a spiral around an exploding core."
+    description: "Four rotating fire spirals bloom inside a circular shockwave and blast-radius outline."
   },
   {
     id: "solar", name: "Solar Butcher Bloom", cost: 280, unlockLevel: 11, minRocketSize: 5,
     colors: ["#ffffff", "#fff06a", "#ffb23a", "#ff5438", "#35d4ff", "#84ff8c"], particles: 58, distanceBonus: 54, life: 1900,
-    description: "A heavy kaboom expands, then implodes into a final flash."
+    description: "A circular solar blast expands into three waves, then pulls inward to a final implosion flash."
   },
   {
     id: "ultimate", name: "Ultimate Meat-eor Apocalypse", cost: 520, unlockLevel: 12, minRocketSize: 6, requiresMaxRocket: true,
-    colors: ["#ffffff", "#fff06a", "#ffb23a", "#ff5438", "#35d4ff", "#84ff8c", "#2cffc7"], particles: 86, distanceBonus: 92, life: 3400,
-    description: "A grand nuclear-style mushroom cloud, four shockwaves and long-lived fallout. Requires max Rocket Size."
+    colors: ["#ffffff", "#fff06a", "#ffb23a", "#ff5438", "#35d4ff", "#84ff8c", "#2cffc7"], particles: 86, distanceBonus: 92, life: 3600,
+    description: "A grand circular nova with a white-hot core, four shockwaves, a plasma corona and lingering embers. Lasts 3.6 seconds; its edge matches your blast radius. Requires max Rocket Size."
   }
 ];
 
@@ -1879,6 +1885,11 @@ const upgradeItems = [
     key: "trailLength", name: "Trail Length",
     desc: "Particles fade out slower, making the visible trail path longer.",
     base: 45, max: 7, unlockLevel: 1
+  },
+  {
+    key: "crosshair", name: "Target Crosshair",
+    desc: "Six target-lock designs. Tiers 1–4 are static; Orbit Scanner and Nova Lock animate. Visual only.",
+    base: 55, max: 6, unlockLevel: 1
   }
 ];
 
@@ -1930,7 +1941,7 @@ const state = {
   stats: { steak: 0, chicken: 0, rib: 0, meteor: 0 },
   missedTargets: 0,
   missedUfos: 0,
-  upgrades: { rocketSize: 1, missiles: 1, trailLength: 1 },
+  upgrades: { rocketSize: 1, missiles: 1, trailLength: 1, crosshair: 1 },
   ownedEffects: ["starter"],
   selectedEffect: "starter",
   ownedTrails: ["tiny"],
@@ -2430,7 +2441,9 @@ function normalizeSavePayload(raw) {
     upgrades: {
       rocketSize: clampInt(upgrades.rocketSize, 1, MAX_ROCKET_SIZE, 1),
       missiles: clampInt(upgrades.missiles, 1, 4, 1),
-      trailLength: clampInt(upgrades.trailLength, 1, 7, 1)
+      trailLength: clampInt(upgrades.trailLength, 1, 7, 1),
+      // Keep absent fields absent until an old checkpoint's signature is verified.
+      ...(Object.prototype.hasOwnProperty.call(upgrades,"crosshair")?{crosshair:clampInt(upgrades.crosshair,1,6,1)}:{})
     },
     ownedEffects,
     selectedEffect,
@@ -2741,7 +2754,7 @@ window.continueSavedGame = function() {
     stats: { ...payload.stats },
     missedTargets: payload.missedTargets || 0,
     missedUfos: payload.missedUfos || 0,
-    upgrades: { ...payload.upgrades },
+    upgrades: { crosshair: 1, ...payload.upgrades },
     ownedEffects: [...payload.ownedEffects],
     selectedEffect: payload.selectedEffect,
     ownedTrails: [...payload.ownedTrails],
@@ -3068,11 +3081,10 @@ function bombQuotaForLevel() {
   return Math.min(base, state.hardMode ? 12 : 7);
 }
 
-function blastRadius() {
-  const effect = currentEffect();
-  const visualBonus = effect ? effect.distanceBonus * 0.18 : 0;
-  return 16 + state.upgrades.rocketSize * 16 + visualBonus;
+function blastRadiusFor(size,effect) {
+  return 16 + size * 16 + (effect ? effect.distanceBonus * 0.18 : 0);
 }
+function blastRadius() { return blastRadiusFor(state.upgrades.rocketSize,currentEffect()); }
 
 function rocketFontSize() {
   /*
@@ -3127,8 +3139,9 @@ window.showHelp = function(source = "title") {
         <div><strong>🔊 Sound Effects</strong><br>Place the three MP3 files in the same folder as this HTML. The game uses cached explosion sounds for normal meat-eor blasts, the UFO reward explosion, and bomb game-over explosions. Normal blasts are throttled so Multi-Missile does not spam audio.</div>
         <div><strong>Multi-Missile Tap</strong><br>For meat-eors: lets you tap the same locked target multiple times, launching more rockets. For UFOs: each tap removes shields equal to your Multi-Missile level. Mobile multi-touch is allowed, so be careful near bombs.</div>
         <div><strong>Starter Explosion</strong><br>Your starter pack includes a white expanding circle so you can see the current blast radius.</div>
-        <div><strong>Rocket Size</strong><br>Increases blast radius and unlocks grander explosion effects.</div>
+        <div><strong>Rocket Size</strong><br>Changes rocket appearance and increases blast radius. Every explosion is circular; its outer outline shows the actual damage radius.</div>
         <div><strong>Trail Length</strong><br>Makes rocket trail particles fade slower, creating longer visible trails and unlocking stronger trail styles.</div>
+        <div><strong>Target Crosshair</strong><br>Buy six target-lock designs in the Workshop. The first four stay still; Orbit Scanner and Nova Lock animate. This visual upgrade does not change damage. Lite Mode or the Graphics animation setting can keep it still.</div>
       </div>
       <div class="button-row">
         ${actionButtons}
@@ -3352,7 +3365,8 @@ function lockTarget(obj) {
 
 function createCrosshair(x, y) {
   const ch = document.createElement("div");
-  ch.className = "crosshair";
+  ch.className = "crosshair crosshair-tier-"+crosshairTier();
+  if(state.liteMode||!remaster.motion||crosshairTier()<5)ch.style.animation="none";
   ch.style.left = x + "px";
   ch.style.top = y + "px";
   game.appendChild(ch);
@@ -4253,7 +4267,7 @@ function bestAffordableShopNotice() {
   const candidates = [];
 
   for (const item of upgradeItems) {
-    const lvl = state.upgrades[item.key];
+    const lvl = item.key==="crosshair"?crosshairTier():state.upgrades[item.key];
     const cost = item.base * lvl;
     if (state.level >= item.unlockLevel && lvl < item.max && state.coins >= cost) {
       candidates.push({
@@ -4406,7 +4420,7 @@ function canBuyTrail(trail) {
 
 function canBuyAnything() {
   for (const item of upgradeItems) {
-    const lvl = state.upgrades[item.key];
+    const lvl = item.key==="crosshair"?crosshairTier():state.upgrades[item.key];
     if (state.level >= item.unlockLevel && lvl < item.max && state.coins >= item.base * lvl) return true;
   }
   for (const e of explosionEffects) if (canBuyEffect(e)) return true;
@@ -4466,7 +4480,7 @@ function openShop(fromLevelEnd = false, scrollTop = 0) {
   }
 
   const upgradeHtml = upgradeItems.map(item => {
-    const lvl = state.upgrades[item.key];
+    const lvl = item.key==="crosshair"?crosshairTier():state.upgrades[item.key];
     const cost = item.base * lvl;
     const maxed = lvl >= item.max;
     const levelOk = state.level >= item.unlockLevel;
@@ -4562,8 +4576,9 @@ function openShop(fromLevelEnd = false, scrollTop = 0) {
       <h2>Upgrades</h2>
       <div class="shop-grid">${upgradeHtml}</div>
 
+      ${crosshairProgressionHtml()}
       <h2>Explosion Effects</h2>
-      <p>Start with a tiny pop. Each purchased effect adds its own motion, more sprite detail and a longer finale. Higher effects require higher Rocket Size.</p>
+      <p>Start with a quick white smoke pop. All blasts are circular: the outer outline marks the actual blast radius, which grows with Rocket Size. Upgraded effects add richer motion and detail inside that radius.</p>
       <div class="shop-grid">${effectsHtml}</div>
 
       <h2>Rocket Trails</h2>
@@ -4621,13 +4636,13 @@ function congratulateMaxUpgrade(name) {
 
 window.buyUpgrade = function(key, fromLevelEnd = false) {
   const item = upgradeItems.find(i => i.key === key);
-  const lvl = state.upgrades[key];
+  const lvl = key==="crosshair"?crosshairTier():state.upgrades[key];
   const cost = item.base * lvl;
   if (lvl >= item.max) return;
   if (state.level < item.unlockLevel) return showMessage(item.name + " unlocks at level " + item.unlockLevel);
   if (state.coins < cost) return showMessage("Not enough credits!");
   state.coins -= cost;
-  state.upgrades[key]++;
+  state.upgrades[key]=lvl+1;
   updateUI();
   if (state.upgrades[key] >= item.max) {
     congratulateMaxUpgrade(item.name);
@@ -5338,24 +5353,25 @@ window.openShop = openShop;
 
 /* Original procedural 2.5D art and Canvas renderer, no external dependencies.
    V1 simulation and hit nodes remain authoritative. Rendering is independently capped. */
-const remaster = {ctx:null,canvas:null,world:null,worldKey:"",hud:null,pixelScale:0,last:0,frameCost:0,quality:1,trail:[],blasts:[],sprites:new Map(),spriteUrls:new Map(),fx:new Map(),approved:null,worldArt:null,rocketArt:null,explosionArt:null,launchAt:-Infinity,launchAngle:-Math.PI/2,fps:30,adaptive:true,discoveries:{},rng:42};
+const remaster = {ctx:null,canvas:null,world:null,worldKey:"",hud:null,pixelScale:0,last:0,frameCost:0,quality:1,trail:[],blasts:[],sprites:new Map(),spriteUrls:new Map(),fx:new Map(),approved:null,worldArt:null,rocketArt:null,explosionArt:null,launchAt:-Infinity,launchAngle:-Math.PI/2,fps:30,adaptive:true,motion:true,discoveries:{},rng:42};
 const remasterNames={ufo:"Bonus UFO",steak:"Beef steak",meatball:"Meatball",bacon:"Bacon",ham:"Ham",chicken:"Chicken drumstick",sausage:"Sausage"};
 function remasterHas(object,key){return Object.prototype.hasOwnProperty.call(object,key)}
 function remasterRead(key,fallback){try{return JSON.parse(localStorage.getItem("meatEorBlasterRemastered."+key))??fallback}catch{return fallback}}
 function remasterWrite(key,value){try{localStorage.setItem("meatEorBlasterRemastered."+key,JSON.stringify(value))}catch{}}
 function initRemaster(){
   const opts=remasterRead("graphics",{})||{};
-  remaster.fps=opts.fps===60?60:30; remaster.adaptive=opts.adaptive!==false;
+  remaster.fps=opts.fps===60?60:30; remaster.adaptive=opts.adaptive!==false;remaster.motion=opts.motion!==false;
   const saved=remasterRead("encyclopedia",{}); if(saved&&typeof saved==="object")for(const k of Object.keys(remasterNames))if(Number.isFinite(saved[k]))remaster.discoveries[k]=Math.max(0,Math.floor(saved[k]));
   remaster.canvas=document.getElementById("remasterCanvas");
   try{remaster.ctx=remaster.canvas.getContext("2d",{alpha:true});}catch{}
   if(remaster.ctx){game.classList.add("remaster-active");try{remaster.world=document.getElementById("worldCanvas").getContext("2d")}catch{}if(remaster.world)game.classList.add("remaster-world");try{remaster.hud=document.getElementById("hudCanvas").getContext("2d")}catch{}if(remaster.hud)game.classList.add("remaster-hud");loadApprovedSprites();loadWorldArt();loadUpgradeArt();}
 }
-function saveRemasterGraphics(){remasterWrite("graphics",{fps:remaster.fps,adaptive:remaster.adaptive})}
+function saveRemasterGraphics(){remasterWrite("graphics",{fps:remaster.fps,adaptive:remaster.adaptive,motion:remaster.motion})}
+window.setRemasterMotion=function(v){remaster.motion=!!v;saveRemasterGraphics()};
 window.setRemasterFPS=function(v){remaster.fps=Number(v)===60?60:30;saveRemasterGraphics()};
 window.setRemasterAdaptive=function(v){remaster.adaptive=!!v;remaster.quality=1;saveRemasterGraphics()};
 window.showRemasterSettings=function(paused){
-  overlay.style.display="grid";overlay.innerHTML='<div class="card"><h1>Graphics & Performance</h1><div class="remaster-controls"><label>Frame rate <select onchange="setRemasterFPS(this.value)"><option value="30" '+(remaster.fps===30?'selected':'')+'>30 FPS — Classic</option><option value="60" '+(remaster.fps===60?'selected':'')+'>60 FPS — Smooth</option></select></label><label><input type="checkbox" onchange="setRemasterAdaptive(this.checked)" '+(remaster.adaptive?'checked':'')+'> Adaptive effects</label><p>Lite Mode is available in the Rocket Workshop. Settings do not change gameplay speed.</p></div><button onclick="'+(paused?'showPauseLegend()':'renderTitleScreen()')+'">Back</button></div>';
+  overlay.style.display="grid";overlay.innerHTML='<div class="card"><h1>Graphics & Performance</h1><div class="remaster-controls"><label>Frame rate <select onchange="setRemasterFPS(this.value)"><option value="30" '+(remaster.fps===30?'selected':'')+'>30 FPS — Classic</option><option value="60" '+(remaster.fps===60?'selected':'')+'>60 FPS — Smooth</option></select></label><label><input type="checkbox" onchange="setRemasterAdaptive(this.checked)" '+(remaster.adaptive?'checked':'')+'> Adaptive effects</label><label><input type="checkbox" onchange="setRemasterMotion(this.checked)" '+(remaster.motion?'checked':'')+'> Animate scenery & advanced crosshairs</label><p>Lite Mode is available in the Rocket Workshop. Settings do not change gameplay speed.</p></div><button onclick="'+(paused?'showPauseLegend()':'renderTitleScreen()')+'">Back</button></div>';
 };
 window.showEncyclopedia=function(){
   overlay.style.display="grid";overlay.innerHTML='<div class="card"><h1>Meat-eor Encyclopedia</h1><p>Lifetime discoveries on this browser.</p><div class="shop-grid">'+Object.entries(remasterNames).map(([k,v])=>'<div class="shop-item"><div>'+((remaster.discoveries[k]||0)>0?'<img alt="" width="48" height="48" src="'+remasterSpriteUrl(k)+'">':'<span style="display:inline-block;width:48px;text-align:center;font-size:26px">?</span>')+'<strong>'+((remaster.discoveries[k]||0)>0?v:"Undiscovered")+'</strong><small>'+((remaster.discoveries[k]||0)>0?remaster.discoveries[k]+' '+(k==='ufo'?'captured':'destroyed'):'?')+'</small></div></div>').join("")+'</div><button onclick="renderTitleScreen()">Back</button></div>';
@@ -5511,13 +5527,13 @@ function upgradeEffectPlan(style,frame){
 /* Composited animation frames are cached. More detailed tiers cost one draw per
    live blast, rather than adding hundreds of live particle objects. */
 const EXPLOSION_VISUALS={
-  starter:{frames:4,life:260,sparks:0,rings:0,kind:"pop"},
+  starter:{frames:5,life:280,sparks:0,rings:0,kind:"smoke"},
   classic:{frames:6,life:400,sparks:3,rings:0,kind:"spark"},
   ember:{frames:8,life:650,sparks:5,rings:1,kind:"burst"},
   comet:{frames:12,life:900,sparks:8,rings:1,kind:"collision"},
   spiral:{frames:16,life:1250,sparks:12,rings:2,kind:"spiral"},
   solar:{frames:20,life:1900,sparks:20,rings:3,kind:"implosion"},
-  ultimate:{frames:28,life:3400,sparks:32,rings:4,kind:"nuclear"}
+  ultimate:{frames:40,life:3600,sparks:40,rings:4,kind:"nova"}
 };
 function explosionVisualPlan(style){return EXPLOSION_VISUALS[style]||EXPLOSION_VISUALS.starter}
 function trailVisualPlan(style){
@@ -5555,71 +5571,192 @@ function explosionSprite(style,frame){
   const plan=explosionVisualPlan(style),f=Math.max(0,Math.min(plan.frames-1,frame));
   const key="animation:"+style+":"+f;
   if(remaster.fx.has(key))return remaster.fx.get(key);
-  const a=document.createElement("canvas");a.width=a.height=256;const c=a.getContext("2d");
-  paintExplosionFrame(c,style,f/(plan.frames-1));
+  const a=document.createElement("canvas");a.width=a.height=384;const c=a.getContext("2d");
+  c.scale(1.5,1.5);paintExplosionFrame(c,style,f/(plan.frames-1));
   remaster.fx.set(key,a);return a;
 }
 function paintExplosionFrame(c,style,p){
-  const plan=explosionVisualPlan(style),tau=Math.PI*2;
+  const plan=explosionVisualPlan(style),tau=Math.PI*2,R=125;
+  const fade=Math.min(1,(1-p)*3),grow=1-Math.pow(1-Math.min(1,p/.45),3);
+  const tile=n=>upgradeTile("effect",n)||remasterFxSprite(n>=8?"ring":"blast",style,Math.min(7,n));
+  const spark=upgradeTile("trail",15)||tile(0);
   const sprite=(art,x,y,w,h=w,angle=0,alpha=1)=>{
     c.save();c.globalAlpha=Math.max(0,Math.min(1,alpha));c.translate(128+x,128+y);c.rotate(angle);
     c.drawImage(art,-w/2,-h/2,w,h);c.restore();
   };
-  const tile=n=>upgradeTile("effect",n)||remasterFxSprite(n>=8?"ring":"blast",style,Math.min(7,n));
-  const spark=upgradeTile("trail",15)||tile(0),fade=Math.min(1,(1-p)*3);
-  const drawSpark=(x,y,d,angle=0,alpha=fade)=>sprite(spark,x,y,d,d,angle,alpha);
-  if(plan.kind==="pop"||plan.kind==="spark"){
-    sprite(tile(0),0,0,(plan.kind==="pop"?25:43)*(1+p*.6),undefined,0,(1-p)**1.5);
+  const glow=(x,y,r,colors,alpha=1)=>{
+    if(r<.5)return;
+    const g=c.createRadialGradient(128+x,128+y,0,128+x,128+y,r);
+    colors.forEach(([stop,color])=>g.addColorStop(stop,color));
+    c.save();c.globalAlpha=alpha;c.fillStyle=g;c.beginPath();c.arc(128+x,128+y,r,0,tau);c.fill();c.restore();
+  };
+  c.save();c.beginPath();c.arc(128,128,R,0,tau);c.clip();
+  if(style==="starter"){
+    // Quick neutral smoke, with no fire or colored embers.
+    for(let i=0;i<5;i++){
+      const a=i*tau/5,r=grow*37,x=Math.cos(a)*r,y=Math.sin(a)*r;
+      glow(x,y,22+grow*36,[[0,"#ffffff"],[.32,"#eef1f4dd"],[.75,"#b6c0cd66"],[1,"#b6c0cd00"]],(1-p)*.75);
+    }
+    glow(0,0,20+grow*50,[[0,"#ffffff"],[.4,"#f3f5fa88"],[1,"#d8dfe900"]],(1-p)*.7);
+    c.restore();return;
+  }
+  if(style==="classic"){
+    glow(0,0,15+grow*24,[[0,"#ffffff"],[.2,"#fffbd6"],[1,"#ffe58b00"]],fade);
     for(let i=0;i<plan.sparks;i++){
-      const angle=tau*i/plan.sparks,r=12+p*40;drawSpark(Math.cos(angle)*r,Math.sin(angle)*r,10,angle);
+      const angle=i*tau/plan.sparks,r=20+grow*67;
+      sprite(spark,Math.cos(angle)*r,Math.sin(angle)*r,18*(1-p)+5,undefined,angle,fade);
     }
-    return;
+    c.restore();return;
   }
-  const phase=p>.72?6+Math.min(1,Math.floor((p-.72)/.14)):Math.min(5,1+Math.floor(p*6));
-  const collapse=plan.kind==="implosion"&&p>.6;
-  const expansion=collapse?Math.max(.06,(1-p)/.4):Math.min(1,p/.52);
+  const imploding=style==="solar"&&p>.6;
+  const spread=imploding?Math.max(.04,(1-p)/.4):grow;
+  const stage=p>.78?6+Math.min(1,Math.floor((p-.78)/.11)):Math.min(5,1+Math.floor(p*6));
+  const ultimate=style==="ultimate";
+  // Concentric wave fronts preserve the circular silhouette at every tier.
   for(let i=0;i<plan.rings;i++){
-    const radius=(20+expansion*(78-i*13))*(plan.kind==="nuclear"?1.08:1);
-    sprite(tile(8+Math.min(3,i)),0,plan.kind==="nuclear"?30:0,radius*2,radius*(plan.kind==="nuclear"?.7:2),p*(i%2?1:-1),fade*(.6-i*.07));
+    const wave=Math.max(0,Math.min(1,(p-i*.055)/.42));
+    const r=(16+wave*(R-19-i*7))*(imploding?spread:1);
+    sprite(tile(8+Math.min(3,i)),0,0,r*2,r*2,p*(i%2?.35:-.35),fade*(ultimate?.65:.5));
   }
-  if(plan.kind==="nuclear"){
-    // A rising stem, expanding mushroom cap, rolling base and lingering fallout.
-    const rise=Math.min(1,p/.42),cloudFade=Math.min(1,(1-p)*2.5);
-    for(let i=0;i<5;i++)sprite(tile(p>.8?6:3),0,35-i*13*rise,39-i*3,43,0,cloudFade);
-    for(let i=0;i<9;i++){
-      const angle=Math.PI+i*Math.PI/8,x=Math.cos(angle)*72*rise,y=-18+Math.sin(angle)*40*rise;
-      sprite(tile(p>.8?6:5),x,y,50+15*rise,48,Math.sin(i)*.2,cloudFade);
+  if(ultimate){
+    // Radial nova: continuous plasma corona, a white-hot core, circular waves
+    // and long-lived ember detail, all constrained to the damage-radius disk.
+    const energy=p<.14?Math.sin(p/.14*Math.PI/2):Math.max(0,1-(p-.14)/.86);
+    glow(0,0,112*grow,[[0,"#ffffff"],[.22,"#fffbe9"],[.48,"#ffdc85dd"],[.72,"#ff832a99"],[1,"#df345400"]],energy*.88);
+    sprite(tile(stage),0,0,175*grow,undefined,p*.16,fade*.86);
+    for(let i=0;i<12;i++){
+      const angle=i*tau/12+p*.22,r=(45+(i%3)*6)*grow;
+      sprite(tile(p>.8?6:4),Math.cos(angle)*r,Math.sin(angle)*r,48+Math.sin(i*2.4)*8,undefined,angle,fade*.35);
     }
-    for(let i=0;i<5;i++)sprite(tile(p>.75?7:4),(i-2)*26,38,44,30,0,cloudFade*.8);
-    if(p<.22)sprite(tile(0),0,0,80*(1-p/.22),undefined,0,1-p/.22);
-  }else if(plan.kind==="spiral"){
-    for(let arm=0;arm<4;arm++)for(let i=0;i<3;i++){
-      const angle=arm*tau/4+p*tau*1.6-i*.45,r=(12+i*15)*Math.sin(p*Math.PI*.9);
-      sprite(tile(i===0?3:2),Math.cos(angle)*r,Math.sin(angle)*r,37-i*5,undefined,angle,fade*(1-i*.15));
+    for(let i=0;i<24;i++){
+      const angle=i*2.39996,r=(62+(i%5)*10)*grow;
+      c.save();c.globalAlpha=fade*(.28+.18*Math.sin(i+p*18)**2);c.strokeStyle=i%3?"#ffcb65":"#fff6d4";c.lineWidth=i%4===0?1.8:.8;
+      c.beginPath();c.moveTo(128+Math.cos(angle)*r*.78,128+Math.sin(angle)*r*.78);c.lineTo(128+Math.cos(angle)*r,128+Math.sin(angle)*r);c.stroke();c.restore();
     }
-    sprite(tile(phase),0,0,55+expansion*35,undefined,p*tau*1.6,fade);
-  }else if(plan.kind==="collision"){
-    for(const side of [-1,1])sprite(tile(phase),side*expansion*24,-expansion*9,57+expansion*30,undefined,side*.6,fade);
-    sprite(tile(0),0,0,45*(1-p),undefined,0,fade);
+    glow(0,0,(40+Math.sin(p*8)*5)*grow,[[0,"#ffffff"],[.45,"#fffceadd"],[.75,"#fff0aa99"],[1,"#ffd26000"]],energy);
+  }else if(style==="spiral"){
+    for(let arm=0;arm<4;arm++)for(let i=0;i<4;i++){
+      const angle=arm*tau/4+p*tau*1.5-i*.42,r=(17+i*17)*spread;
+      sprite(tile(i<2?3:2),Math.cos(angle)*r,Math.sin(angle)*r,36-i*4,undefined,angle,fade*(.9-i*.12));
+    }
+    sprite(tile(stage),0,0,74*spread,undefined,p*tau,fade);
+  }else if(style==="comet"){
+    const r=28*spread;
+    for(let i=0;i<4;i++){
+      const angle=i*tau/4+p*.12;sprite(tile(stage),Math.cos(angle)*r,Math.sin(angle)*r,66,undefined,angle,fade*.8);
+    }
+    glow(0,0,42*spread,[[0,"#ffffff"],[.2,"#fff3c8dd"],[1,"#ffab4300"]],fade);
   }else{
-    const d=(plan.kind==="burst"?65:100)*(.35+.65*expansion);
-    sprite(tile(plan.kind==="burst"?Math.min(phase,2+(p>.72?5:0)):phase),0,0,d,undefined,p*.2,fade);
-    if(plan.kind==="implosion")for(let i=0;i<6;i++){
-      const angle=i*tau/6,r=expansion*55;
-      sprite(tile(collapse?0:4),Math.cos(angle)*r,Math.sin(angle)*r,30*expansion+8,undefined,angle,fade);
+    sprite(tile(style==="ember"?Math.min(stage,p>.78?7:2):stage),0,0,(style==="ember"?118:150)*spread,undefined,p*.2,fade);
+    if(style==="solar")for(let i=0;i<8;i++){
+      const angle=i*tau/8,r=58*spread;
+      sprite(tile(imploding?0:4),Math.cos(angle)*r,Math.sin(angle)*r,35*spread+8,undefined,angle,fade*.8);
     }
-    if(collapse)sprite(tile(0),0,0,18+(1-expansion)*35,undefined,0,Math.sin((p-.6)/.4*Math.PI));
+    if(imploding)glow(0,0,15+(1-spread)*35,[[0,"#ffffff"],[.3,"#fffbc7dd"],[1,"#ffb34700"]],Math.sin((p-.6)/.4*Math.PI));
   }
   for(let i=0;i<plan.sparks;i++){
-    const angle=i*2.39996,r=(20+((i*19)%70))*expansion,x=Math.cos(angle)*r,y=Math.sin(angle)*r;
-    const debris=plan.kind==="collision"&&i%2===0;
-    if(debris)sprite(tile(7),x,y,19,undefined,angle+p,fade);
-    else drawSpark(x,y,5+(i%3)*3,angle+p*2,fade*(.4+.5*Math.sin(i+p*8)**2));
+    const angle=i*2.39996+p*(style==="spiral"?.8:.05),r=(35+((i*17)%83))*spread;
+    sprite(spark,Math.cos(angle)*r,Math.sin(angle)*r,5+(i%4)*2,undefined,angle,fade*(.35+.55*Math.sin(i+p*9)**2));
   }
+  c.restore();
 }
+function drawCircularBlast(c,b,p){
+  const effect=explosionVisualPlan(b.style),frame=Math.min(effect.frames-1,Math.floor(p*effect.frames));
+  c.save();
+  // Simulation radius is the sole geometry source; detailed artwork is clipped
+  // inside it. Secondary blasts use their own already-scaled radius.
+  c.beginPath();c.arc(b.x,b.y,b.r,0,Math.PI*2);c.clip();
+  if(!state.liteMode)c.drawImage(explosionSprite(b.style,frame),b.x-b.r,b.y-b.r,b.r*2,b.r*2);
+  c.restore();
+  c.save();c.globalAlpha=(1-p)*(state.liteMode?.9:.55);
+  c.strokeStyle=state.liteMode?liteExplosionStyle(explosionEffects.find(e=>e.id===b.style)).border:b.style==="starter"?"#eaf0f7":b.style==="ultimate"?"#ffe5a4":"#fff2ce";
+  c.lineWidth=state.liteMode?1.5:1;c.beginPath();c.arc(b.x,b.y,b.r,0,Math.PI*2);c.stroke();c.restore();
+}
+
+const CROSSHAIR_NAMES=["Simple Cross","Circle Lock","Arc Tracker","Precision Brackets","Orbit Scanner","Nova Lock"];
+function crosshairTier(value=state.upgrades.crosshair){return Math.max(1,Math.min(6,Math.floor(Number(value)||1)))}
+function crosshairFrame(tier,time,lite=state.liteMode,reduced=false){return tier<5||lite||reduced?0:Math.floor(time/(tier===5?100:65))%(tier===5?12:20)}
+function crosshairSprite(tier,frame=0){
+  tier=crosshairTier(tier);if(tier<5)frame=0;
+  const key="crosshair:"+tier+":"+frame;
+  if(remaster.fx.has(key))return remaster.fx.get(key);
+  const a=document.createElement("canvas");a.width=a.height=128;const c=a.getContext("2d");if(!c)return a;
+  c.translate(64,64);const tau=Math.PI*2,rotation=tier===5?frame*tau/12:tier===6?frame*tau/20:0;
+  c.strokeStyle=["#ffffff","#dcf3ff","#72e5ff","#ffd16c","#56e8ff","#ffdd7b"][tier-1];c.fillStyle=c.strokeStyle;c.lineWidth=2;c.lineCap="round";
+  const line=(x,y,xx,yy)=>{c.beginPath();c.moveTo(x,y);c.lineTo(xx,yy);c.stroke()};
+  const ring=(r,start=0,end=tau)=>{c.beginPath();c.arc(0,0,r,start,end);c.stroke()};
+  if(tier===1){for(const sign of [-1,1]){line(sign*8,0,sign*20,0);line(0,sign*8,0,sign*20)}}
+  if(tier===2){ring(26);for(let i=0;i<4;i++){c.save();c.rotate(i*tau/4);line(20,0,33,0);c.restore()}}
+  if(tier>=3){
+    c.save();c.rotate(rotation);
+    for(let i=0;i<4;i++){const angle=i*tau/4;ring(31,angle+.15,angle+1.0)}
+    if(tier>=4)for(let i=0;i<4;i++){c.save();c.rotate(i*tau/4);line(24,-9,33,-9);line(33,-9,33,0);c.restore()}
+    c.restore();
+    if(tier>=5){
+      c.save();c.rotate(-rotation);c.lineWidth=1.2;c.globalAlpha=.7;
+      for(let i=0;i<(tier===6?12:8);i++){c.save();c.rotate(i*tau/(tier===6?12:8));line(38,0,42,0);c.restore()}
+      if(tier===6){c.strokeStyle="#ff8778";ring(23,rotation,rotation+Math.PI*1.45);c.strokeStyle="#fff4c5";ring(15+Math.sin(rotation*2)*2)}
+      c.restore();
+      c.save();c.rotate(rotation);c.globalAlpha=.14;c.beginPath();c.moveTo(0,0);c.arc(0,0,29,0,.45);c.closePath();c.fill();
+      c.globalAlpha=.95;c.beginPath();c.arc(31,0,2.6,0,tau);c.fill();c.restore();
+    }
+    for(let i=0;i<4;i++){c.save();c.rotate(i*tau/4);line(10,0,19,0);c.restore()}
+  }
+  c.beginPath();c.arc(0,0,tier===6?2.4:1.5,0,tau);c.fill();remaster.fx.set(key,a);return a;
+}
+function crosshairPreviewUrl(tier){
+  const frames=tier<5||state.liteMode||!remaster.motion?1:tier===5?12:20,key="crosshair-preview:"+tier+":"+frames;
+  if(remaster.spriteUrls.has(key))return remaster.spriteUrls.get(key);
+  const a=document.createElement("canvas");a.width=frames*80;a.height=80;const c=a.getContext("2d");if(!c)return "";
+  for(let i=0;i<frames;i++)c.drawImage(crosshairSprite(tier,i),i*80,0,80,80);
+  const url=a.toDataURL("image/png");remaster.spriteUrls.set(key,url);return url;
+}
+function crosshairProgressionHtml(){
+  const current=crosshairTier();
+  return `<h2>Target Crosshair · Current ${current}/6</h2><p>Buy Target Crosshair in Upgrades. Designs 1–4 stay still; 5–6 animate while locked on a target. Lite Mode or disabling animation in Graphics keeps them still. This visual upgrade does not change damage or targeting.</p><div class="rocket-progression crosshair-progression">${CROSSHAIR_NAMES.map((name,i)=>{
+    const tier=i+1,frames=tier<5||state.liteMode||!remaster.motion?1:tier===5?12:20,animated=frames>1;
+    return `<figure ${tier===current?'aria-current="true"':''}><div role="img" aria-label="${name}${tier>=5?' animated crosshair':' crosshair'}" class="${animated?'sprite-preview':''}" style="width:80px;height:80px;margin:auto;background-size:${frames*80}px 80px;background-image:url('${crosshairPreviewUrl(tier)}');--frames:${frames};--end:${-frames*80}px;animation-duration:${tier===5?1200:1300}ms"></div><figcaption><strong>${tier}. ${name}</strong><small>${tier===current?'Current':tier<current?'Earlier tier':'Upgrade to reach'}${tier>=5?' · Animated':''}</small></figcaption></figure>`;
+  }).join('')}</div>`;
+}
+function terrainMotionTime(now){
+  if(!remaster.sceneryLast)remaster.sceneryLast=now;
+  const dt=Math.max(0,Math.min(80,now-remaster.sceneryLast));remaster.sceneryLast=now;
+  if(remaster.motion&&!state.paused&&!document.hidden)remaster.sceneryTime=(remaster.sceneryTime||0)+dt;
+  return remaster.sceneryTime||0;
+}
+function renderTerrainLife(c,time){
+  if(state.liteMode||!remaster.motion)return;
+  const index=(Math.max(1,state.cycle)-1)%6,t=time/1000;
+  c.save();c.beginPath();c.rect(0,536,360,104);c.clip();
+  // Small fixed decorations live on the terrain, away from targets and turret.
+  for(let i=0;i<10;i++){
+    const x=12+i*37;if(x>139&&x<221)continue;
+    const y=604+Math.sin(i*2.3)*16,phase=t*(.7+(i%3)*.2)+i*1.7;
+    if(index===0){
+      c.save();c.translate(x,y);c.rotate(Math.sin(phase)*.075);c.globalAlpha=.82;
+      c.drawImage(artSprite(i%3?'plant':'tree'),-11,-30,22,32);c.restore();
+      c.globalAlpha=.25+.25*Math.sin(phase)**2;c.fillStyle="#ffed97";c.beginPath();c.arc(x+Math.sin(phase)*8,y-16-((t*7+i*9)%30),1.2,0,Math.PI*2);c.fill();
+    }else if(index===1||index===5){
+      c.globalAlpha=.08+.08*Math.sin(phase)**2;c.strokeStyle=index===1?'#ffd4a0':'#c7dcf4';c.lineWidth=2;
+      c.beginPath();c.ellipse(x+Math.sin(phase)*7,y-((t*4+i*5)%14),12+Math.sin(phase)*3,2,Math.sin(phase)*.12,0,Math.PI*2);c.stroke();
+    }else if(index===2){
+      c.globalAlpha=.22+.42*Math.sin(phase)**4;c.fillStyle='#d8faff';
+      const yy=y-((t*10+i*7)%40),xx=x+Math.sin(phase)*7;c.fillRect(xx-.7,yy-3,1.4,6);c.fillRect(xx-3,yy-.7,6,1.4);
+    }else if(index===3){
+      c.globalAlpha=.25+.35*Math.sin(phase)**2;c.strokeStyle='#ff8f35';c.lineWidth=1.6;c.beginPath();c.moveTo(x-9,y);c.lineTo(x,y+3);c.lineTo(x+6,y-2);c.stroke();
+      c.fillStyle='#ffbc55';c.beginPath();c.arc(x+Math.sin(phase)*4,y-((t*16+i*13)%43),1.2,0,Math.PI*2);c.fill();
+    }else{
+      c.globalAlpha=.22+.36*Math.sin(phase)**2;c.strokeStyle='#e6baff';c.lineWidth=1.4;
+      c.beginPath();c.moveTo(x-5,y);c.lineTo(x-3,y-19);c.lineTo(x+2,y-26);c.lineTo(x+6,y-8);c.lineTo(x+5,y);c.stroke();
+      c.fillStyle='#d6aeff';c.beginPath();c.arc(x+Math.sin(phase)*6,y-28-Math.sin(phase)*4,1.6,0,Math.PI*2);c.fill();
+    }
+  }
+  c.restore();
+}
+
 function effectPreviewHtml(effect){
-  const plan=explosionVisualPlan(effect.id);
-  return `<div class="preview"><div role="img" aria-label="${effect.name} animation" class="sprite-preview" style="width:128px;height:128px;background-size:${plan.frames*128}px 128px;background-image:url('${remasterEffectPreviewUrl(effect.id)}');--frames:${plan.frames};--end:${-plan.frames*128}px;animation-duration:${plan.life}ms"></div></div>`;
+  const plan=explosionVisualPlan(effect.id),d=Math.round(blastRadiusFor(state.upgrades.rocketSize,effect));
+  return `<div class="preview"><div role="img" aria-label="${effect.name} circular animation at Rocket Size ${rocketAppearanceTier()}" class="sprite-preview" style="width:${d}px;height:${d}px;background-size:${plan.frames*d}px ${d}px;background-image:url('${remasterEffectPreviewUrl(effect.id)}');--frames:${plan.frames};--end:${-plan.frames*d}px;animation-duration:${plan.life}ms;border:1px solid #e8d9bc55;border-radius:50%"></div></div><small>Preview at Rocket Size ${rocketAppearanceTier()}/6. The circular edge is your blast radius.</small>`;
 }
 function remasterTrailPreviewUrl(trail){
   const length=state.upgrades.trailLength,tier=rocketAppearanceTier(),key="trail-preview:"+trail.id+":"+length+":"+tier;
@@ -5878,10 +6015,14 @@ function renderRemaster(now){
   const start=performance.now(),w=viewportWidth(),h=viewportHeight();
   if(remaster.pixelScale!==remasterRenderScale())syncRemasterResolution();
   c.clearRect(0,0,w,h);
+  const sceneryTime=terrainMotionTime(now);
+  renderTerrainLife(c,sceneryTime);
   renderApprovedLauncher(c,now,w,h);
   // Match V1 logical positions. Canvas does not intercept touches.
   for(const o of state.objects){if(o.counted||!o.el.isConnected)continue;const cx=o.x+o.size/2,cy=o.y+o.size/2;c.save();c.translate(cx,cy);if(!o.frozen)c.rotate(Math.sin(Math.floor(now/83)*.35+o.x)*.09);const kind=o.visualType||o.type;const frame=remaster.approved&&kind==="steak"?(o.frozen?"steak1":"steak"+(1+Math.floor(now/100)%4)):kind;c.drawImage(artSprite(frame),-o.size/2,-o.size/2,o.size,o.size);c.restore();
-    if(o.frozen){c.strokeStyle="#75f6ff";c.lineWidth=1.8;c.beginPath();c.arc(cx,cy,o.size*.56,now/500,now/500+Math.PI*1.65);c.stroke();c.fillStyle="#fff";c.font="bold 11px sans-serif";c.textAlign="center";c.fillText(String(o.rocketsLaunched),cx,cy-o.size*.63)}
+    if(o.frozen){const tier=crosshairTier(),d=o.size*1.65;
+      c.drawImage(crosshairSprite(tier,crosshairFrame(tier,sceneryTime,state.liteMode,!remaster.motion)),cx-d/2,cy-d/2,d,d);
+      c.fillStyle="#fff";c.font="bold 11px sans-serif";c.textAlign="center";c.fillText(String(o.rocketsLaunched),cx,cy-o.size*.8)}
   }
   remaster.trail=remaster.trail.filter(p=>now-p.t<p.life);
   for(const p of remaster.trail){const age=Math.max(0,now-p.t)/p.life;c.globalAlpha=(1-age)*.8;c.strokeStyle=c.fillStyle=p.color;if(state.liteMode){c.lineWidth=Math.max(2,p.size*.4);c.beginPath();c.moveTo(p.x,p.y);c.lineTo(p.x+p.bx*18,p.y+p.by*18);c.stroke()}else{const frames=trailVisualPlan(p.style).frames,frame=(p.seed+Math.floor(age*frames))%frames,d=p.size*(p.core?4.5:2.7)*(1-age*.35);c.save();c.translate(p.x+p.bx*age*14,p.y+p.by*age*14);c.rotate(Math.atan2(-p.by,-p.bx));c.drawImage(remasterFxSprite("trail",p.style,frame,p.tier),-d/2,-d/2,d,d);c.restore()}}
@@ -5894,15 +6035,7 @@ function renderRemaster(now){
   remaster.blasts=remaster.blasts.filter(b=>now-b.t<b.life);
   for(const b of remaster.blasts){
     const p=Math.max(0,now-b.t)/b.life;
-    if(state.liteMode){
-      const r=Math.max(1,b.r*(.15+.85*p));
-      c.globalAlpha=1-p;c.strokeStyle=liteExplosionStyle(explosionEffects.find(e=>e.id===b.style)).border;c.lineWidth=1.5;
-      c.beginPath();c.arc(b.x,b.y,r,0,Math.PI*2);c.stroke();
-    }else{
-      const plan=explosionVisualPlan(b.style),frame=Math.min(plan.frames-1,Math.floor(p*plan.frames));
-      const d=Math.max(22,b.r*2.15);c.globalAlpha=1;
-      c.drawImage(explosionSprite(b.style,frame),b.x-d/2,b.y-d/2,d,d);
-    }
+    drawCircularBlast(c,b,p);
   }
   c.globalAlpha=1;
   const cost=performance.now()-start;remaster.frameCost=remaster.frameCost*.9+cost*.1;
