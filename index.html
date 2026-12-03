@@ -1730,6 +1730,19 @@ html,body{width:100%;height:100%;overflow:hidden}
 .crosshair-tier-4 { border-color:#ffd16c; border-radius:20%; }
 .crosshair-tier-5 { animation:lockPulse .8s ease-in-out infinite alternate; }
 .crosshair-tier-6 { border-color:#ffd16c; animation:lockPulse .45s ease-in-out infinite alternate; }
+.shop-preview-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; margin:12px 0 22px; }
+.shop-preview-card { position:relative; min-width:0; padding:5px; border:1px solid #52617d; border-radius:14px; overflow:hidden; background:#121d35; display:flex; flex-direction:column; align-items:stretch; }
+.shop-preview-card.is-active { border:2px solid #ffd66b; padding:4px; background:#302b21; box-shadow:0 0 12px #ffd66b33; }
+.shop-preview-canvas { display:block; width:100%; height:auto; aspect-ratio:4/3; }
+.shop-tier { position:absolute; top:5px; left:9px; color:#f2f5ff; font-weight:700; font-size:13px; }
+.shop-gate { position:absolute; top:7px; right:7px; font-size:11px; color:#d8dfed; }
+.item-action { min-height:36px; margin:0!important; padding:7px 3px!important; font-size:12px!important; width:100%; }
+.shop-preview-card.is-active .item-action { color:#ffe49c; background:#4c3e1d; border-color:#b78e37; opacity:1; }
+.shop-section h2 { margin-bottom:8px; }
+.rocket-size-grid { grid-template-columns:repeat(3,minmax(0,1fr)); }
+.rocket-size-grid .item-action { font-size:10px!important; }
+.fallback-blast { position:absolute; width:var(--ring); height:var(--ring); border-radius:50%; pointer-events:none; animation:fallback-soft-blast var(--life) ease-out forwards; }
+@keyframes fallback-soft-blast { from {opacity:.8;transform:translate(-50%,-50%) scale(.35)} to {opacity:0;transform:translate(-50%,-50%) scale(1)} }
 </style>
 </head>
 
@@ -1813,7 +1826,7 @@ const explosionEffects = [
   {
     id: "starter", name: "White Smoke Pop", cost: 0, unlockLevel: 1, minRocketSize: 1,
     colors: ["#ffffff"], particles: 1, distanceBonus: 0, life: 280,
-    description: "A quick circular puff of white smoke with a soft radius outline. Bigger Rocket Size makes it wider."
+    description: "A quick circular puff of white smoke. Bigger Rocket Size makes it wider."
   },
   {
     id: "classic", name: "Spark Pop", cost: 20, unlockLevel: 1, minRocketSize: 1,
@@ -1823,7 +1836,7 @@ const explosionEffects = [
   {
     id: "ember", name: "Ember Grill Burst", cost: 60, unlockLevel: 3, minRocketSize: 2,
     colors: ["#ff5438", "#ff8a30", "#fff06a"], particles: 24, distanceBonus: 18, life: 650,
-    description: "A round fireball with a single circular shockwave. Its outer outline shows the blast radius."
+    description: "A round fireball that fills your blast radius without rings."
   },
   {
     id: "comet", name: "Comet Crackle", cost: 110, unlockLevel: 5, minRocketSize: 3,
@@ -1833,17 +1846,17 @@ const explosionEffects = [
   {
     id: "spiral", name: "Spiral Feast Nova", cost: 180, unlockLevel: 8, minRocketSize: 4,
     colors: ["#35d4ff", "#84ff8c", "#fff06a", "#ff8a30", "#ffffff", "#ff5438"], particles: 46, distanceBonus: 40, life: 1250,
-    description: "Four rotating fire spirals bloom inside a circular shockwave and blast-radius outline."
+    description: "Four rotating fire spirals bloom inside your circular blast radius."
   },
   {
     id: "solar", name: "Solar Butcher Bloom", cost: 280, unlockLevel: 11, minRocketSize: 5,
     colors: ["#ffffff", "#fff06a", "#ffb23a", "#ff5438", "#35d4ff", "#84ff8c"], particles: 58, distanceBonus: 54, life: 1900,
-    description: "A circular solar blast expands into three waves, then pulls inward to a final implosion flash."
+    description: "A circular solar blast expands, then pulls inward to a final implosion flash."
   },
   {
     id: "ultimate", name: "Ultimate Meat-eor Apocalypse", cost: 520, unlockLevel: 12, minRocketSize: 6, requiresMaxRocket: true,
     colors: ["#ffffff", "#fff06a", "#ffb23a", "#ff5438", "#35d4ff", "#84ff8c", "#2cffc7"], particles: 86, distanceBonus: 92, life: 3600,
-    description: "A grand circular nova with a white-hot core, four shockwaves, a plasma corona and lingering embers. Lasts 3.6 seconds; its edge matches your blast radius. Requires max Rocket Size."
+    description: "A grand circular nova with a white-hot core, plasma corona and lingering embers. Lasts 3.6 seconds and scales with blast radius. Requires max Rocket Size."
   }
 ];
 
@@ -3139,7 +3152,7 @@ window.showHelp = function(source = "title") {
         <div><strong>🔊 Sound Effects</strong><br>Place the three MP3 files in the same folder as this HTML. The game uses cached explosion sounds for normal meat-eor blasts, the UFO reward explosion, and bomb game-over explosions. Normal blasts are throttled so Multi-Missile does not spam audio.</div>
         <div><strong>Multi-Missile Tap</strong><br>For meat-eors: lets you tap the same locked target multiple times, launching more rockets. For UFOs: each tap removes shields equal to your Multi-Missile level. Mobile multi-touch is allowed, so be careful near bombs.</div>
         <div><strong>Starter Explosion</strong><br>Your starter pack includes a white expanding circle so you can see the current blast radius.</div>
-        <div><strong>Rocket Size</strong><br>Changes rocket appearance and increases blast radius. Every explosion is circular; its outer outline shows the actual damage radius.</div>
+        <div><strong>Rocket Size</strong><br>Changes rocket appearance and increases blast radius. Every explosion is circular and its size follows the actual damage radius.</div>
         <div><strong>Trail Length</strong><br>Makes rocket trail particles fade slower, creating longer visible trails and unlocking stronger trail styles.</div>
         <div><strong>Target Crosshair</strong><br>Buy six target-lock designs in the Workshop. The first four stay still; Orbit Scanner and Nova Lock animate. This visual upgrade does not change damage. Lite Mode or the Graphics animation setting can keep it still.</div>
       </div>
@@ -3417,8 +3430,8 @@ function launchRocket(target, tx, ty, isSpecialUfo = false) {
   });
 }
 
-function createRocketTrailParticle(x, y, backX = 0, backY = 1, core = false) {
-  if (remaster.ctx) { emitRemasterTrail(x,y,backX,backY,core); return; }
+function createRocketTrailParticle(x, y, backX = 0, backY = 1, core = false, rocket = null) {
+  if (remaster.ctx) { emitRemasterTrail(x,y,backX,backY,core,rocket); return; }
   /*
     Lite Mode intentionally has no particles.
     It draws one simple fading line behind the rocket instead.
@@ -3548,7 +3561,7 @@ function updateRockets(dt, onlySpecial = false) {
       const visual=remaster.ctx?rocketVisualPosition(r,performance.now(),viewportWidth(),viewportHeight()):r;
       const trailX = visual.x + backX * rocketBackOffset;
       const trailY = visual.y + backY * rocketBackOffset;
-      createRocketTrailParticle(trailX, trailY, backX, backY, true);
+      createRocketTrailParticle(trailX, trailY, backX, backY, true, r);
       const emitCount = state.liteMode ? 1 : trail.density;
       for (let i = 0; i < emitCount; i++) createRocketTrailParticle(trailX, trailY, backX, backY, false);
     }
@@ -3620,13 +3633,11 @@ function createExplosion(x, y, scale = 1, playSound = true) {
   const life = Math.floor((effect.life + (liteModeExplosion ? lite.lifeBonus : 0)) * scale);
 
   const shock = document.createElement("div");
-  shock.className = "shockwave";
-  shock.style.borderColor = liteModeExplosion ? lite.border : (effect.colors[0] || "#ffffff");
-  shock.style.setProperty("--ring", ring + "px");
-  shock.style.setProperty("--life", life + "ms");
-  shock.style.boxShadow = (effect.radiusOnly || liteModeExplosion)
-    ? (liteModeExplosion ? lite.shadow : "0 0 20px rgba(255,255,255,.85), inset 0 0 16px rgba(255,255,255,.35)")
-    : "";
+  shock.className="fallback-blast";
+  const color=effect.id==='starter'?'#ffffff':(effect.colors[0]||'#ffffff');
+  shock.style.setProperty('--ring',blastRadius()*2*scale+'px');
+  shock.style.setProperty('--life',life+'ms');
+  shock.style.background=`radial-gradient(circle,${color} 0%,${color}88 40%,${color}00 72%)`;
   wrap.appendChild(shock);
 
   /*
@@ -4428,36 +4439,6 @@ function canBuyAnything() {
   return false;
 }
 
-function explosionPreviewHtml(effect) {
-  if(!state.liteMode&&remaster.ctx)return effectPreviewHtml(effect);
-  const lite=liteExplosionStyle(effect);
-  return `<div class="preview"><div class="lite-preview-blast" style="--lite-ring:80px;--lite-dur:${effect.life/1000}s;--lite-border:${lite.border};--lite-shadow:${lite.shadow}"></div></div>`;
-}
-function trailPreviewHtml(trail) {
-  if(!state.liteMode&&remaster.ctx){
-    return `<div class="preview"><div role="img" aria-label="${trail.name} sprite trail animation" class="sprite-preview" style="width:160px;height:80px;background-size:2560px 80px;background-image:url('${remasterTrailPreviewUrl(trail)}');--frames:16;--end:-2560px;animation-duration:1.4s"></div></div><small>Fade time at Trail Length ${state.upgrades.trailLength}: ${(trailLifetime(trail,state.upgrades.trailLength)/1000).toFixed(2)}s. Upgrade Trail Length for slower fading and a longer path.</small>`;
-  }
-  if (state.liteMode || !remaster.ctx) {
-    const lite = liteTrailStyle(trail);
-    return `
-      <div class="preview">
-        <div class="preview-trail">
-          <div class="lite-preview-line"
-            style="
-              --lite-line-w:${lite.w}px;
-              --lite-line-h:${lite.h}px;
-              --lite-line-bg:${lite.bg};
-              --lite-line-shadow:${lite.shadow};
-            ">
-          </div>
-          <div class="preview-rocket"><span>🚀</span></div>
-        </div>
-      </div>
-    `;
-  }
-
-}
-
 function currentShopScroll() {
   const card = overlay.querySelector(".shop-card");
   return card ? card.scrollTop : 0;
@@ -4467,6 +4448,94 @@ function restoreShopScroll(scrollTop) {
     const card = overlay.querySelector(".shop-card");
     if (card && Number.isFinite(scrollTop)) card.scrollTop = scrollTop;
   });
+}
+
+function shopUpgradeState(key,tier){
+  const item=upgradeItems.find(i=>i.key===key),current=key==="crosshair"?crosshairTier():state.upgrades[key];
+  const cost=item.base*Math.max(1,tier-1),next=tier===current+1;
+  return {current,cost,active:tier===current,past:tier<current,next,
+    enabled:next&&state.level>=item.unlockLevel&&state.coins>=cost,
+    reason:tier>current+1?"Upgrade the previous tier first":state.level<item.unlockLevel?"Unlocks at level "+item.unlockLevel:state.coins<cost?"Not enough credits":""};
+}
+function shopPreviewCanvas(kind,style="",level=0,label=""){
+  return `<canvas class="shop-preview-canvas" width="384" height="288" data-preview="${kind}" data-style="${style}" data-level="${level}" role="img" aria-label="${label}"></canvas>`;
+}
+function shopUpgradeSection(key){
+  const item=upgradeItems.find(i=>i.key===key);
+  const cards=Array.from({length:item.max},(_,i)=>{
+    const tier=i+1,status=shopUpgradeState(key,tier),label=key==="crosshair"?CROSSHAIR_NAMES[i]:item.name+" "+tier;
+    const kind=key==="rocketSize"?"rocket":key==="trailLength"?"length":key==="missiles"?"missiles":"crosshair";
+    const action=status.active?"Active":status.past?"✓":status.next?`Upgrade 🪙${formatExactNumber(status.cost)}`:"🔒";
+    return `<div class="shop-preview-card ${status.active?'is-active':''}" data-upgrade="${key}" data-tier="${tier}" ${status.active?'aria-current="true"':''} aria-label="${label}">
+      <span class="shop-tier" aria-label="Tier ${tier}">${tier}</span>
+      ${status.next&&state.level<item.unlockLevel?`<span class="shop-gate" title="Level ${item.unlockLevel}">🔒 L${item.unlockLevel}</span>`:''}
+      ${shopPreviewCanvas(kind,"",tier,label)}
+      <button class="item-action" ${status.enabled?'':'disabled'} title="${status.reason||label}" aria-label="${status.active?'Active':status.past?'Already upgraded':'Upgrade to'} ${label}${status.next?' for '+status.cost+' credits':''}" ${status.enabled?`onclick="buyUpgrade('${key}', ${shopFromLevelEnd})"`:''}>${action}</button>
+    </div>`;
+  }).join('');
+  return `<section class="shop-section" aria-label="${item.name}"><h2>${item.name}</h2><div class="shop-preview-grid ${key==='rocketSize'?'rocket-size-grid':''}">${cards}</div></section>`;
+}
+let shopFromLevelEnd=false;
+function shopChoiceCard(item,kind){
+  const effect=kind==="effect",owned=(effect?state.ownedEffects:state.ownedTrails).includes(item.id);
+  const active=(effect?state.selectedEffect:state.selectedTrail)===item.id;
+  const canBuy=effect?canBuyEffect(item):canBuyTrail(item);
+  const reason=owned?"":state.level<item.unlockLevel?"Level "+item.unlockLevel:effect&&state.upgrades.rocketSize<item.minRocketSize?"Rocket Size "+item.minRocketSize:!effect&&state.upgrades.trailLength<item.minTrailLength?"Trail Length "+item.minTrailLength:state.coins<item.cost?"Not enough credits":"";
+  const action=active?'Active':owned?'Use':`Buy · 🪙${formatExactNumber(item.cost)}`;
+  const handler=owned?(effect?'selectEffect':'selectTrail'):(effect?'buyEffect':'buyTrail');
+  return `<div class="shop-preview-card ${active?'is-active':''}" data-choice="${kind}" data-id="${item.id}" ${active?'aria-current="true"':''} aria-label="${item.name}">
+    ${shopPreviewCanvas(kind,item.id,0,item.name)}
+    ${!owned&&!canBuy&&reason!=='Not enough credits'?`<span class="shop-gate" title="${reason}" aria-label="Requires ${reason}">🔒 ${state.level<item.unlockLevel?'L'+item.unlockLevel:effect?'🚀'+item.minRocketSize:'↔'+item.minTrailLength}</span>`:''}
+    <button class="item-action" ${!active&&(owned||canBuy)?'':'disabled'} title="${reason||item.name}" aria-label="${active?'Active':owned?'Use':'Buy'} ${item.name}" ${!active&&(owned||canBuy)?`onclick="${handler}('${item.id}', ${shopFromLevelEnd})"`:''}>${action}</button>
+  </div>`;
+}
+function paintTrailPreview(c,trail,length,time,size=rocketAppearanceTier()){
+  const life=trailLifetime(trail,length,state.liteMode),head=185-(time%1700)/1700*245,anchor=head+12;
+  const count=24,span=Math.min(155,life*.16),plan=trailVisualPlan(trail.id);
+  for(let i=count-1;i>=0;i--){
+    const age=i/count,from=anchor+(i+1)/count*span,to=anchor+age*span;
+    renderTrailSample(c,{x:to,y:76,fromX:from,fromY:76,bx:1,by:0,style:trail.id,seed:i%plan.frames,t:time-age*life,life,
+      size:Math.max(2,trail.particleSize+3)*(1+size*.07),tier:size,core:true},time);
+  }
+  c.save();c.translate(head,76);c.rotate(Math.PI);c.drawImage(artSprite("rocket-upgrade-"+size),-47,-47,94,94);c.restore();
+}
+function paintShopPreview(c,kind,style,level,time){
+  c.clearRect(0,0,192,144);
+  if(kind==="rocket"){
+    const d=145+level*5;c.drawImage(artSprite("rocket-upgrade-"+level),96-d/2,68-d/2,d,d);
+  }else if(kind==="effect"){
+    const plan=explosionVisualPlan(style),p=(time%plan.life)/plan.life;
+    const b={x:96,y:72,r:Math.min(64,Math.max(30,blastRadiusFor(state.upgrades.rocketSize,explosionEffects.find(e=>e.id===style)))),style};
+    drawCircularBlast(c,b,p);
+  }else if(kind==="trail"||kind==="length"){
+    const trail=kind==="length"?currentTrail():rocketTrails.find(t=>t.id===style);
+    paintTrailPreview(c,trail,kind==="length"?level:state.upgrades.trailLength,time);
+  }else if(kind==="missiles"){
+    for(let i=0;i<level;i++){
+      const x=96+(i-(level-1)/2)*34,y=65+Math.sin(time/350+i)*5;
+      c.save();c.translate(x,y);c.rotate(-Math.PI/2);c.drawImage(artSprite("rocket-upgrade-"+rocketAppearanceTier()),-23,-23,46,46);c.restore();
+    }
+  }else if(kind==="crosshair"){
+    c.drawImage(crosshairSprite(level,crosshairFrame(level,time,state.liteMode,!remaster.motion)),40,16,112,112);
+  }
+}
+function animateShopPreviews(now){
+  const card=overlay.querySelector('.shop-card');
+  if(!card||overlay.style.display==='none'){remaster.shopRaf=0;return;}
+  if(!remaster.shopLast||now-remaster.shopLast>=1000/30){
+    remaster.shopLast=now;
+    const bounds=card.getBoundingClientRect();
+    card.querySelectorAll('canvas[data-preview]').forEach(a=>{
+      const rect=a.getBoundingClientRect();if(rect.bottom<bounds.top||rect.top>bounds.bottom)return;
+      const c=a.getContext('2d');if(!c)return;c.setTransform(2,0,0,2,0,0);c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';
+      paintShopPreview(c,a.dataset.preview,a.dataset.style,Number(a.dataset.level),now);
+    });
+  }
+  remaster.shopRaf=requestAnimationFrame(animateShopPreviews);
+}
+function startShopPreviews(){
+  if(remaster.shopRaf)cancelAnimationFrame(remaster.shopRaf);
+  remaster.shopLast=0;animateShopPreviews(performance.now());
 }
 
 function openShop(fromLevelEnd = false, scrollTop = 0) {
@@ -4479,76 +4548,9 @@ function openShop(fromLevelEnd = false, scrollTop = 0) {
     state.paused = true;
   }
 
-  const upgradeHtml = upgradeItems.map(item => {
-    const lvl = item.key==="crosshair"?crosshairTier():state.upgrades[item.key];
-    const cost = item.base * lvl;
-    const maxed = lvl >= item.max;
-    const levelOk = state.level >= item.unlockLevel;
-    const canBuy = levelOk && !maxed && state.coins >= cost;
-    const costText = formatExactNumber(cost);
-    const status = maxed ? "Maxed" : !levelOk ? "Unlocks at level " + item.unlockLevel : canBuy ? "Available" : "Need " + costText + " credits";
-
-    return `
-      <div class="shop-item ${canBuy ? "" : "locked"}">
-        <div>
-          <strong>${item.name}</strong>
-          <div>${item.desc}</div>
-          <small>Level ${lvl}/${item.max} · ${status}${!maxed && levelOk ? " · Cost " + costText : ""}</small>
-        </div>
-        <button ${canBuy ? "" : "disabled"} onclick="buyUpgrade('${item.key}', ${fromLevelEnd})">
-          ${maxed ? "Maxed" : !levelOk ? "Locked" : canBuy ? "Buy" : "Need " + costText}
-        </button>
-      </div>
-    `;
-  }).join("");
-
-  const effectsHtml = explosionEffects.map(effect => {
-    const owned = state.ownedEffects.includes(effect.id);
-    const selected = state.selectedEffect === effect.id;
-    const levelOk = state.level >= effect.unlockLevel;
-    const sizeOk = state.upgrades.rocketSize >= effect.minRocketSize;
-    const maxOk = !effect.requiresMaxRocket || state.upgrades.rocketSize >= MAX_ROCKET_SIZE;
-    const canBuy = canBuyEffect(effect);
-    let status = owned ? "Purchased" : !levelOk ? "Locked by level" : !sizeOk ? "Needs Rocket Size " + effect.minRocketSize : !maxOk ? "Needs max Rocket Size" : state.coins < effect.cost ? "Need " + formatExactNumber(effect.cost) + " credits" : "Unlocked";
-
-    return `
-      <div class="shop-item ${selected ? "selected" : ""} ${owned || canBuy ? "" : "locked"}">
-        <div>
-          <strong>${effect.name}</strong>
-          <div>${effect.description}</div>
-          <small>${owned ? "Ready to equip" : `${status} · Unlock level ${effect.unlockLevel} · Rocket Size ${effect.minRocketSize}+ · Cost ${formatExactNumber(effect.cost)}`}</small>
-          ${explosionPreviewHtml(effect)}
-        </div>
-        <button ${owned || canBuy ? "" : "disabled"} onclick="${owned ? `selectEffect('${effect.id}', ${fromLevelEnd})` : `buyEffect('${effect.id}', ${fromLevelEnd})`}">
-          ${selected ? "Using" : owned ? "Use" : canBuy ? "Buy" : status}
-        </button>
-      </div>
-    `;
-  }).join("");
-
-  const trailsHtml = rocketTrails.map(trail => {
-    const owned = state.ownedTrails.includes(trail.id);
-    const selected = state.selectedTrail === trail.id;
-    const levelOk = state.level >= trail.unlockLevel;
-    const lengthOk = state.upgrades.trailLength >= trail.minTrailLength;
-    const canBuy = canBuyTrail(trail);
-    let status = owned ? "Purchased" : !levelOk ? "Unlocks at level " + trail.unlockLevel : !lengthOk ? "Needs Trail Length " + trail.minTrailLength : state.coins < trail.cost ? "Need " + formatExactNumber(trail.cost) + " credits" : "Unlocked";
-
-    return `
-      <div class="shop-item ${selected ? "selected" : ""} ${owned || canBuy ? "" : "locked"}">
-        <div>
-          <strong>${trail.name}</strong>
-          <div>${trail.description}</div>
-          <small>${owned ? "Ready to equip" : `${status} · Unlock level ${trail.unlockLevel} · Trail Length ${trail.minTrailLength}+ · Cost ${formatExactNumber(trail.cost)}`}</small>
-          ${trailPreviewHtml(trail)}
-        </div>
-        <button ${owned || canBuy ? "" : "disabled"} onclick="${owned ? `selectTrail('${trail.id}', ${fromLevelEnd})` : `buyTrail('${trail.id}', ${fromLevelEnd})`}">
-          ${selected ? "Using" : owned ? "Use" : canBuy ? "Buy" : status}
-        </button>
-      </div>
-    `;
-  }).join("");
-
+  shopFromLevelEnd=!!fromLevelEnd;
+  const effectsHtml=explosionEffects.map(e=>shopChoiceCard(e,'effect')).join('');
+  const trailsHtml=rocketTrails.map(t=>shopChoiceCard(t,'trail')).join('');
   overlay.style.background = "rgba(0,0,0,.58)";
   overlay.style.display = "grid";
   overlay.innerHTML = `
@@ -4562,32 +4564,18 @@ function openShop(fromLevelEnd = false, scrollTop = 0) {
         </div>
       </div>
 
-      <div class="lite-mode-shop-control">
-        <span><strong>Lite Mode:</strong> ${state.liteMode ? "ON" : "OFF"}<br><small>Simple circles and lines for low-spec devices.</small></span>
-        <button onclick="toggleLiteModeFromShop(${fromLevelEnd ? "true" : "false"})">${state.liteMode ? "Turn Off" : "Turn On"}</button>
-      </div>
-
-      <h2>Rocket Size · Current ${rocketAppearanceTier()}/${MAX_ROCKET_SIZE}</h2>
-      <p>See all six sizes below. Buying Rocket Size evolves your rocket; bomb immunity can reduce it. These previews do not equip a separate skin.</p>
-      <div class="rocket-progression" aria-label="Rocket Size progression">${Array.from({length:6},(_,i)=>{
-        const tier=i+1,current=tier===rocketAppearanceTier();
-        return `<figure ${current?'aria-current="true"':''}><img alt="Rocket Size ${tier}" width="88" height="88" src="${remasterSpriteUrl('rocket-upgrade-'+tier)}"><figcaption><strong>Size ${tier}</strong><small>${current?'Current':tier<rocketAppearanceTier()?'Earlier size':'Upgrade to reach'}</small></figcaption></figure>`;
-      }).join('')}</div>
-      <h2>Upgrades</h2>
-      <div class="shop-grid">${upgradeHtml}</div>
-
-      ${crosshairProgressionHtml()}
-      <h2>Explosion Effects</h2>
-      <p>Start with a quick white smoke pop. All blasts are circular: the outer outline marks the actual blast radius, which grows with Rocket Size. Upgraded effects add richer motion and detail inside that radius.</p>
-      <div class="shop-grid">${effectsHtml}</div>
-
-      <h2>Rocket Trails</h2>
-      <p>Sprite trails progress from a thin white thread to layered ion, comet and inferno ribbons. Trail Length makes the sprites fade slower, leaving a longer trail behind your rocket. Advanced styles also require higher Trail Length.</p>
-      <div class="shop-grid">${trailsHtml}</div>
+      <div class="lite-mode-shop-control"><span>Lite Mode</span><button onclick="toggleLiteModeFromShop(${fromLevelEnd})">${state.liteMode?'On':'Off'}</button></div>
+      ${shopUpgradeSection('rocketSize')}
+      ${shopUpgradeSection('trailLength')}
+      ${shopUpgradeSection('missiles')}
+      ${shopUpgradeSection('crosshair')}
+      <section class="shop-section" aria-label="Explosion Effects"><h2>Explosion Effects</h2><div class="shop-preview-grid">${effectsHtml}</div></section>
+      <section class="shop-section" aria-label="Rocket Trails"><h2>Rocket Trails</h2><div class="shop-preview-grid">${trailsHtml}</div></section>
 
     </div>
   `;
   restoreShopScroll(scrollTop);
+  startShopPreviews();
 }
 
 
@@ -4619,21 +4607,6 @@ window.closeShop = function() {
 };
 
 
-function congratulateMaxUpgrade(name) {
-  overlay.style.background = "rgba(0,0,0,.58)";
-  overlay.style.display = "grid";
-  overlay.innerHTML = `
-    <div class="card">
-      <h1>🎉 Max Power!</h1>
-      <p>Congratulations! You maxed out <strong>${name}</strong>.</p>
-      <p>The upgrade is now at its full power for this run.</p>
-      <div class="button-row">
-        <button onclick="openShop(true, currentShopScroll())">Back to Shop</button>
-      </div>
-    </div>
-  `;
-}
-
 window.buyUpgrade = function(key, fromLevelEnd = false) {
   const item = upgradeItems.find(i => i.key === key);
   const lvl = key==="crosshair"?crosshairTier():state.upgrades[key];
@@ -4644,10 +4617,6 @@ window.buyUpgrade = function(key, fromLevelEnd = false) {
   state.coins -= cost;
   state.upgrades[key]=lvl+1;
   updateUI();
-  if (state.upgrades[key] >= item.max) {
-    congratulateMaxUpgrade(item.name);
-    return;
-  }
   openShop(fromLevelEnd, currentShopScroll());
 };
 
@@ -4658,10 +4627,6 @@ window.buyEffect = function(id, fromLevelEnd = false) {
   state.ownedEffects.push(id);
   state.selectedEffect = id;
   updateUI();
-  if (state.ownedEffects.length >= explosionEffects.length) {
-    congratulateMaxUpgrade("Explosion Effects");
-    return;
-  }
   openShop(fromLevelEnd, currentShopScroll());
 };
 
@@ -4682,10 +4647,6 @@ window.buyTrail = function(id, fromLevelEnd = false) {
   state.ownedTrails.push(id);
   state.selectedTrail = id;
   updateUI();
-  if (state.ownedTrails.length >= rocketTrails.length) {
-    congratulateMaxUpgrade("Rocket Trails");
-    return;
-  }
   openShop(fromLevelEnd, currentShopScroll());
 };
 
@@ -5529,11 +5490,11 @@ function upgradeEffectPlan(style,frame){
 const EXPLOSION_VISUALS={
   starter:{frames:5,life:280,sparks:0,rings:0,kind:"smoke"},
   classic:{frames:6,life:400,sparks:3,rings:0,kind:"spark"},
-  ember:{frames:8,life:650,sparks:5,rings:1,kind:"burst"},
-  comet:{frames:12,life:900,sparks:8,rings:1,kind:"collision"},
-  spiral:{frames:16,life:1250,sparks:12,rings:2,kind:"spiral"},
-  solar:{frames:20,life:1900,sparks:20,rings:3,kind:"implosion"},
-  ultimate:{frames:40,life:3600,sparks:40,rings:4,kind:"nova"}
+  ember:{frames:8,life:650,sparks:5,rings:0,kind:"burst"},
+  comet:{frames:12,life:900,sparks:8,rings:0,kind:"collision"},
+  spiral:{frames:16,life:1250,sparks:12,rings:0,kind:"spiral"},
+  solar:{frames:20,life:1900,sparks:20,rings:0,kind:"implosion"},
+  ultimate:{frames:40,life:3600,sparks:40,rings:0,kind:"nova"}
 };
 function explosionVisualPlan(style){return EXPLOSION_VISUALS[style]||EXPLOSION_VISUALS.starter}
 function trailVisualPlan(style){
@@ -5546,6 +5507,10 @@ function trailLifetime(trail,length,lite=false){
 }
 function drawTrailFrame(c,style,frame){
   const plan=trailVisualPlan(style),trail=rocketTrails.find(t=>t.id===style)||rocketTrails[0];
+  if(style==='tiny'){
+    c.save();c.strokeStyle='#ffffff';c.lineWidth=3;c.lineCap='round';c.shadowColor='#e9f7ff';c.shadowBlur=3;
+    c.beginPath();c.moveTo(-2,48);c.lineTo(98,48);c.stroke();c.restore();return true;
+  }
   const art=upgradeTile("trail",plan.tile),spark=upgradeTile("trail",15);
   if(!art)return false;
   const phase=frame/plan.frames*Math.PI*2;
@@ -5612,12 +5577,6 @@ function paintExplosionFrame(c,style,p){
   const spread=imploding?Math.max(.04,(1-p)/.4):grow;
   const stage=p>.78?6+Math.min(1,Math.floor((p-.78)/.11)):Math.min(5,1+Math.floor(p*6));
   const ultimate=style==="ultimate";
-  // Concentric wave fronts preserve the circular silhouette at every tier.
-  for(let i=0;i<plan.rings;i++){
-    const wave=Math.max(0,Math.min(1,(p-i*.055)/.42));
-    const r=(16+wave*(R-19-i*7))*(imploding?spread:1);
-    sprite(tile(8+Math.min(3,i)),0,0,r*2,r*2,p*(i%2?.35:-.35),fade*(ultimate?.65:.5));
-  }
   if(ultimate){
     // Radial nova: continuous plasma corona, a white-hot core, circular waves
     // and long-lived ember detail, all constrained to the damage-radius disk.
@@ -5662,17 +5621,15 @@ function paintExplosionFrame(c,style,p){
 }
 function drawCircularBlast(c,b,p){
   const effect=explosionVisualPlan(b.style),frame=Math.min(effect.frames-1,Math.floor(p*effect.frames));
-  c.save();
-  // Simulation radius is the sole geometry source; detailed artwork is clipped
-  // inside it. Secondary blasts use their own already-scaled radius.
-  c.beginPath();c.arc(b.x,b.y,b.r,0,Math.PI*2);c.clip();
-  if(!state.liteMode)c.drawImage(explosionSprite(b.style,frame),b.x-b.r,b.y-b.r,b.r*2,b.r*2);
+  c.save();c.beginPath();c.arc(b.x,b.y,b.r,0,Math.PI*2);c.clip();
+  if(state.liteMode){
+    const radius=b.r*(.35+.65*Math.min(1,p/.5)),g=c.createRadialGradient(b.x,b.y,0,b.x,b.y,radius);
+    const color=b.style==='starter'?'#ffffff':(explosionEffects.find(e=>e.id===b.style)?.colors[0]||'#ffffff');
+    g.addColorStop(0,color);g.addColorStop(.55,color+'88');g.addColorStop(1,color+'00');
+    c.globalAlpha=(1-p)*.5;c.fillStyle=g;c.fillRect(b.x-radius,b.y-radius,radius*2,radius*2);
+  }else c.drawImage(explosionSprite(b.style,frame),b.x-b.r,b.y-b.r,b.r*2,b.r*2);
   c.restore();
-  c.save();c.globalAlpha=(1-p)*(state.liteMode?.9:.55);
-  c.strokeStyle=state.liteMode?liteExplosionStyle(explosionEffects.find(e=>e.id===b.style)).border:b.style==="starter"?"#eaf0f7":b.style==="ultimate"?"#ffe5a4":"#fff2ce";
-  c.lineWidth=state.liteMode?1.5:1;c.beginPath();c.arc(b.x,b.y,b.r,0,Math.PI*2);c.stroke();c.restore();
 }
-
 const CROSSHAIR_NAMES=["Simple Cross","Circle Lock","Arc Tracker","Precision Brackets","Orbit Scanner","Nova Lock"];
 function crosshairTier(value=state.upgrades.crosshair){return Math.max(1,Math.min(6,Math.floor(Number(value)||1)))}
 function crosshairFrame(tier,time,lite=state.liteMode,reduced=false){return tier<5||lite||reduced?0:Math.floor(time/(tier===5?100:65))%(tier===5?12:20)}
@@ -5703,20 +5660,6 @@ function crosshairSprite(tier,frame=0){
     for(let i=0;i<4;i++){c.save();c.rotate(i*tau/4);line(10,0,19,0);c.restore()}
   }
   c.beginPath();c.arc(0,0,tier===6?2.4:1.5,0,tau);c.fill();remaster.fx.set(key,a);return a;
-}
-function crosshairPreviewUrl(tier){
-  const frames=tier<5||state.liteMode||!remaster.motion?1:tier===5?12:20,key="crosshair-preview:"+tier+":"+frames;
-  if(remaster.spriteUrls.has(key))return remaster.spriteUrls.get(key);
-  const a=document.createElement("canvas");a.width=frames*80;a.height=80;const c=a.getContext("2d");if(!c)return "";
-  for(let i=0;i<frames;i++)c.drawImage(crosshairSprite(tier,i),i*80,0,80,80);
-  const url=a.toDataURL("image/png");remaster.spriteUrls.set(key,url);return url;
-}
-function crosshairProgressionHtml(){
-  const current=crosshairTier();
-  return `<h2>Target Crosshair · Current ${current}/6</h2><p>Buy Target Crosshair in Upgrades. Designs 1–4 stay still; 5–6 animate while locked on a target. Lite Mode or disabling animation in Graphics keeps them still. This visual upgrade does not change damage or targeting.</p><div class="rocket-progression crosshair-progression">${CROSSHAIR_NAMES.map((name,i)=>{
-    const tier=i+1,frames=tier<5||state.liteMode||!remaster.motion?1:tier===5?12:20,animated=frames>1;
-    return `<figure ${tier===current?'aria-current="true"':''}><div role="img" aria-label="${name}${tier>=5?' animated crosshair':' crosshair'}" class="${animated?'sprite-preview':''}" style="width:80px;height:80px;margin:auto;background-size:${frames*80}px 80px;background-image:url('${crosshairPreviewUrl(tier)}');--frames:${frames};--end:${-frames*80}px;animation-duration:${tier===5?1200:1300}ms"></div><figcaption><strong>${tier}. ${name}</strong><small>${tier===current?'Current':tier<current?'Earlier tier':'Upgrade to reach'}${tier>=5?' · Animated':''}</small></figcaption></figure>`;
-  }).join('')}</div>`;
 }
 function terrainMotionTime(now){
   if(!remaster.sceneryLast)remaster.sceneryLast=now;
@@ -5752,27 +5695,6 @@ function renderTerrainLife(c,time){
     }
   }
   c.restore();
-}
-
-function effectPreviewHtml(effect){
-  const plan=explosionVisualPlan(effect.id),d=Math.round(blastRadiusFor(state.upgrades.rocketSize,effect));
-  return `<div class="preview"><div role="img" aria-label="${effect.name} circular animation at Rocket Size ${rocketAppearanceTier()}" class="sprite-preview" style="width:${d}px;height:${d}px;background-size:${plan.frames*d}px ${d}px;background-image:url('${remasterEffectPreviewUrl(effect.id)}');--frames:${plan.frames};--end:${-plan.frames*d}px;animation-duration:${plan.life}ms;border:1px solid #e8d9bc55;border-radius:50%"></div></div><small>Preview at Rocket Size ${rocketAppearanceTier()}/6. The circular edge is your blast radius.</small>`;
-}
-function remasterTrailPreviewUrl(trail){
-  const length=state.upgrades.trailLength,tier=rocketAppearanceTier(),key="trail-preview:"+trail.id+":"+length+":"+tier;
-  if(remaster.spriteUrls.has(key))return remaster.spriteUrls.get(key);
-  const a=document.createElement("canvas");a.width=16*160;a.height=80;const c=a.getContext("2d"),plan=trailVisualPlan(trail.id);
-  const span=Math.min(135,trailLifetime(trail,length)*.15),count=8+plan.tier*5;
-  for(let f=0;f<16;f++){
-    c.save();c.beginPath();c.rect(f*160,0,160,80);c.clip();c.translate(f*160,0);
-    const head=145-f*11;
-    for(let i=count-1;i>=0;i--){const age=i/count,d=18+plan.tier*9;c.save();c.globalAlpha=(1-age)**1.2;c.translate(head+15+age*span,40);c.rotate(Math.PI);c.drawImage(remasterFxSprite("trail",trail.id,f%plan.frames),-d,-d/2,d*2,d);c.restore();}
-    c.translate(head,40);c.rotate(Math.PI);c.drawImage(artSprite("rocket-upgrade-"+tier),-25,-25,50,50);c.restore();
-  }
-  const url=a.toDataURL("image/png");
-  // Retain just the current settings' preview per trail; upgrades cannot grow this indefinitely.
-  for(const old of remaster.spriteUrls.keys())if(old.startsWith("trail-preview:"+trail.id+":"))remaster.spriteUrls.delete(old);
-  remaster.spriteUrls.set(key,url);return url;
 }
 
 function loadUpgradeArt(){
@@ -5869,21 +5791,12 @@ function artSprite(kind){
   remaster.sprites.set(kind,a);return a;
 }
 function remasterSpriteUrl(kind){if(!remaster.spriteUrls.has(kind))remaster.spriteUrls.set(kind,artSprite(kind).toDataURL("image/png"));return remaster.spriteUrls.get(kind)}
-function remasterEffectPreviewUrl(style){
-  const key="effect-preview:"+style;
-  if(!remaster.spriteUrls.has(key)){
-    const plan=explosionVisualPlan(style),a=document.createElement("canvas");a.width=plan.frames*128;a.height=128;const c=a.getContext("2d");
-    for(let frame=0;frame<plan.frames;frame++)c.drawImage(explosionSprite(style,frame),frame*128,0,128,128);
-    remaster.spriteUrls.set(key,a.toDataURL("image/png"));
-  }
-  return remaster.spriteUrls.get(key);
-}
 /* Raster sprite animations are generated once per style/frame and reused.
    Source art: approved rocket exhaust, explosion and shockwave tiles. */
 function remasterFxSprite(family,style,frame,tier=rocketAppearanceTier()){
-  const key=family+":"+style+":"+frame+":"+(family==="trail"?tier:0);
+  const key=family+":"+style+":"+frame;
   if(remaster.fx.has(key))return remaster.fx.get(key);
-  const a=document.createElement("canvas");a.width=a.height=96;const c=a.getContext("2d");
+  const a=document.createElement("canvas");a.width=a.height=family==='trail'?288:96;const c=a.getContext("2d");c.scale(a.width/96,a.height/96);
   if(family==="trail"&&drawTrailFrame(c,style,frame)){remaster.fx.set(key,a);return a;}
   const plan=upgradeEffectPlan(style,frame);
   const tile=family==="trail"?(tier>=4?12:8)+Math.min(2,frame%3):family==="ring"?plan.ring:plan.blast;
@@ -5966,13 +5879,40 @@ function fullLauncherBarrel(){
   artEllipse(c,136,48,13,24,"#b5c2d2","#4b5267");artEllipse(c,137,48,8,17,"#0b1220");
   remaster.fx.set(key,a);return a;
 }
-function emitRemasterTrail(x,y,bx,by,core){
+function renderTrailSample(c,p,now){
+  const age=Math.max(0,Math.min(1,(now-p.t)/p.life)),alpha=Math.pow(1-age,1.1);
+  const fromX=p.fromX??p.x+p.bx*12,fromY=p.fromY??p.y+p.by*12;
+  const dx=p.x-fromX,dy=p.y-fromY,length=Math.hypot(dx,dy);
+  if(alpha<=0||length<.01)return;
+  c.save();c.globalAlpha=alpha;
+  if(state.liteMode){
+    c.strokeStyle=p.style==='tiny'?'#ffffff':(rocketTrails.find(t=>t.id===p.style)||rocketTrails[0]).colors[0];
+    c.lineWidth=p.style==='tiny'?1.5:2.5;c.lineCap='round';c.beginPath();c.moveTo(fromX,fromY);c.lineTo(p.x,p.y);c.stroke();
+  }else if(p.style==='tiny'){
+    // Stretch the bright cached white thread between consecutive samples of
+    // this rocket. A faint source tile no longer leaves gaps or vanishes.
+    c.translate((fromX+p.x)/2,(fromY+p.y)/2);c.rotate(Math.atan2(dy,dx));
+    c.drawImage(remasterFxSprite('trail','tiny',0),-length/2-2,-24,length+4,48);
+  }else{
+    const plan=trailVisualPlan(p.style),trail=rocketTrails.find(t=>t.id===p.style)||rocketTrails[0];
+    c.strokeStyle=trail.colors[0];c.lineWidth=2+plan.tier*.6;c.lineCap='round';
+    c.globalAlpha=alpha*.45;c.beginPath();c.moveTo(fromX,fromY);c.lineTo(p.x,p.y);c.stroke();c.globalAlpha=alpha*.9;
+    const frame=(p.seed+Math.floor(age*plan.frames))%plan.frames,d=p.size*3.6*(1-age*.25);
+    c.translate(p.x,p.y);c.rotate(Math.atan2(-p.by,-p.bx));
+    c.drawImage(remasterFxSprite('trail',p.style,frame,p.tier),-d/2,-d/2,d,d);
+  }
+  c.restore();
+}
+
+function emitRemasterTrail(x,y,bx,by,core,rocket=null){
   // A cached frame already contains the full ribbon and its sparks. Emit one per sample.
   if(!core)return;
   const cap=state.liteMode?60:Math.round(300*remaster.quality);
   if(remaster.trail.length>=cap){if(!core)return;remaster.trail.shift();}
   const t=currentTrail(),i=remaster.trail.length;
-  remaster.trail.push({x,y,bx,by,core,style:t.id,seed:i%trailVisualPlan(t.id).frames,tier:rocketAppearanceTier(),t:performance.now(),life:trailLifetime(t,state.upgrades.trailLength,state.liteMode),color:t.colors[i%t.colors.length],size:Math.max(2,t.particleSize+(core?3:0))*(1+state.upgrades.rocketSize*.07)});
+  const previous=rocket?.trailPoint;
+  if(rocket)rocket.trailPoint={x,y};
+  remaster.trail.push({x,y,fromX:previous?.x??x+bx*12,fromY:previous?.y??y+by*12,bx,by,core,style:t.id,seed:i%trailVisualPlan(t.id).frames,tier:rocketAppearanceTier(),t:performance.now(),life:trailLifetime(t,state.upgrades.trailLength,state.liteMode),color:t.colors[i%t.colors.length],size:Math.max(2,t.particleSize+(core?3:0))*(1+state.upgrades.rocketSize*.07)});
 }
 function emitRemasterExplosion(x,y,scale,effect){
   const cap=Math.max(8,Math.round(24*remaster.quality));
@@ -6025,7 +5965,7 @@ function renderRemaster(now){
       c.fillStyle="#fff";c.font="bold 11px sans-serif";c.textAlign="center";c.fillText(String(o.rocketsLaunched),cx,cy-o.size*.8)}
   }
   remaster.trail=remaster.trail.filter(p=>now-p.t<p.life);
-  for(const p of remaster.trail){const age=Math.max(0,now-p.t)/p.life;c.globalAlpha=(1-age)*.8;c.strokeStyle=c.fillStyle=p.color;if(state.liteMode){c.lineWidth=Math.max(2,p.size*.4);c.beginPath();c.moveTo(p.x,p.y);c.lineTo(p.x+p.bx*18,p.y+p.by*18);c.stroke()}else{const frames=trailVisualPlan(p.style).frames,frame=(p.seed+Math.floor(age*frames))%frames,d=p.size*(p.core?4.5:2.7)*(1-age*.35);c.save();c.translate(p.x+p.bx*age*14,p.y+p.by*age*14);c.rotate(Math.atan2(-p.by,-p.bx));c.drawImage(remasterFxSprite("trail",p.style,frame,p.tier),-d/2,-d/2,d,d);c.restore()}}
+  for(const p of remaster.trail)renderTrailSample(c,p,now);
   c.globalAlpha=1;
   for(const r of state.rockets){if(!r.el.isConnected)continue;const size=parseFloat(r.el.style.fontSize)||rocketFontSize();c.save();const visual=rocketVisualPosition(r,now,w,h);
     // Rocket body and trail share the muzzle origin. Simulation x/y remains untouched.

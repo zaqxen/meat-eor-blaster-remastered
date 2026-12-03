@@ -47,4 +47,16 @@ for(const trail of api.rocketTrails){
  const plan=api.trailVisualPlan(trail.id);assert(plan.strands>strands);strands=plan.strands;
  for(const lite of [false,true])for(let length=1;length<7;length++)assert(api.trailLifetime(trail,length+1,lite)>api.trailLifetime(trail,length,lite));
 }
+for(const id of ['starter',...styles])assert.equal(api.explosionVisualPlan(id).rings,0,'All decorative blast rings removed');
+const items=html.slice(html.indexOf('const upgradeItems ='),html.indexOf('const state ='));
+const shopState=html.slice(html.indexOf('function shopUpgradeState('),html.indexOf('function shopPreviewCanvas('));
+const player={level:12,coins:1000,upgrades:{rocketSize:2,trailLength:2,missiles:2,crosshair:2}};
+const getCard=new Function('state','crosshairTier',`const MAX_ROCKET_SIZE=6;${items}${shopState};return shopUpgradeState`)(player,()=>player.upgrades.crosshair);
+for(const key of ['rocketSize','trailLength','missiles','crosshair']){
+ assert(getCard(key,2).active);
+ assert(getCard(key,1).past&&!getCard(key,1).enabled,'Earlier upgrade cannot be equipped');
+ assert(getCard(key,3).enabled,'Only next tier is available');
+ assert(!getCard(key,4).enabled,'Cannot skip a tier');
+ player.coins=0;assert(!getCard(key,3).enabled);player.coins=1000;
+}
 console.log('PASS: distinct motion plans, increasing sprite detail and duration, trail fade progression, grid bounds, signatures and offline install');
