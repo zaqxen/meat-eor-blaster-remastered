@@ -1,0 +1,5378 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Meat-eor Blaster</title>
+<style>
+:root {
+  --panel: rgba(5,17,22,.95);
+  --panel2: rgba(255,255,255,.065);
+  --text: #f5f7e8;
+  --muted: #bed2c4;
+  --gold: #ffb23a;
+  --blue: #35d4ff;
+  --green: #84ff8c;
+  --red: #ff5438;
+  --ground: 70px;
+  --app-height: 100dvh;
+  --app-width: 100vw;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+}
+
+* {
+  box-sizing: border-box;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;}
+
+html,
+body {
+  width: 100%;
+  height: var(--app-height, 100dvh);
+  min-height: 0;
+  margin: 0;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
+body {
+  background: radial-gradient(circle at top, #173f46, #061017 48%, #020507);
+  color: var(--text);
+  font-family: system-ui, Arial, sans-serif;
+}
+
+#game {
+  position: relative;
+  width: var(--app-width, 100vw);
+  height: var(--app-height, 100dvh);
+  min-height: 0;
+  max-height: var(--app-height, 100dvh);
+  overflow: hidden;
+  touch-action: none;
+}
+
+#starfield {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.star {
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  width: var(--s);
+  height: var(--s);
+  border-radius: 50%;
+  background: rgba(255,255,255,var(--o));
+  box-shadow: 0 0 var(--glow) rgba(255,255,255,var(--o));
+  animation: starDrift var(--speed) linear infinite, starTwinkle var(--twinkle) ease-in-out infinite alternate;
+  animation-delay: var(--delay);
+}
+
+.star.warm {
+  background: rgba(255,225,145,var(--o));
+  box-shadow: 0 0 var(--glow) rgba(255,215,120,var(--o));
+}
+
+.star.cool {
+  background: rgba(145,225,255,var(--o));
+  box-shadow: 0 0 var(--glow) rgba(85,210,255,var(--o));
+}
+
+@keyframes starDrift {
+  from { transform: translate3d(0,-14vh,0); }
+  to { transform: translate3d(var(--dx),116vh,0); }
+}
+
+@keyframes starTwinkle {
+  from { opacity: calc(var(--o) * .35); }
+  to { opacity: var(--o); }
+}
+
+#hud {
+  position: absolute;
+  top: max(8px, env(safe-area-inset-top));
+  left: 8px;
+  right: 8px;
+  z-index: 30;
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  pointer-events: none;
+}
+
+.stat-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.pill, button {
+  background: rgba(4,15,18,.88);
+  border: 1px solid rgba(255,178,58,.42);
+  color: var(--text);
+  border-radius: 999px;
+  padding: 7px 10px;
+  font-weight: 800;
+  box-shadow: 0 0 16px rgba(255,178,58,.08);
+}
+
+button {
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+button:disabled {
+  opacity: .42;
+  cursor: not-allowed;
+}
+
+.hud-icon { display: inline-block; }
+.shop-card { padding-top: 0; }
+.shop-bar {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 10px 4px 9px;
+  margin: -1px 0 10px;
+  background: linear-gradient(to bottom, rgba(5,17,22,.98), rgba(5,17,22,.92));
+  border-bottom: 1px solid rgba(255,178,58,.28);
+  backdrop-filter: blur(5px);
+}
+.shop-credit { color: var(--gold); font-weight: 900; }
+.shop-bar .button-row { margin-top: 0; }
+.bomb-warning { border-color: rgba(255,84,56,.8); box-shadow: 0 0 35px rgba(255,84,56,.24); }
+@media (max-width: 430px) {
+  #hud { gap: 4px; left: 5px; right: 5px; align-items: flex-start; }
+  .stat-row { gap: 3px; }
+  .pill.hud-stat { padding: 5px 6px; font-size: 11px; }
+  .hud-label { display: none; }
+  #shopBtn, #pauseBtn, #nextBtn { padding: 6px 8px; font-size: 12px; }
+  #message { top: 72px; }
+  .shop-bar { padding: 8px 2px; gap: 5px; }
+  .shop-bar h1 { width: 100%; font-size: 20px; margin: 0; }
+  .shop-credit { font-size: 13px; }
+}
+
+
+#message {
+  position: absolute;
+  left: 50%;
+  top: 62px;
+  transform: translateX(-50%);
+  z-index: 35;
+  background: rgba(0,0,0,.68);
+  border: 1px solid rgba(255,178,58,.35);
+  padding: 8px 13px;
+  border-radius: 999px;
+  opacity: 0;
+  transition: opacity .2s;
+  font-weight: 900;
+  text-align: center;
+  max-width: 92vw;
+  pointer-events: none;
+}
+
+#message.show { opacity: 1; }
+
+#ground {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: var(--ground);
+  z-index: 5;
+  background: linear-gradient(to top, #111d0c, #293916 60%, #445324);
+  border-top: 3px solid #8da44a;
+  box-shadow: 0 -16px 30px rgba(0,0,0,.52);
+}
+
+#launcher {
+  position: absolute;
+  bottom: 42px;
+  left: 50%;
+  width: 48px;
+  height: 58px;
+  transform: translateX(-50%) rotate(0deg);
+  transform-origin: 50% 70%;
+  z-index: 8;
+  filter: drop-shadow(0 0 10px rgba(255,178,58,.42));
+  pointer-events: none;
+}
+
+#launcher::before {
+  content: "🚀";
+  position: absolute;
+  font-size: 44px;
+  transform: rotate(-45deg);
+  transform-origin: 50% 50%;
+}
+
+.falling {
+  position: absolute;
+  width: clamp(42px, 11vw, 54px);
+  height: clamp(42px, 11vw, 54px);
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  font-size: clamp(29px, 8vw, 38px);
+  z-index: 12;
+  touch-action: none;
+  filter: drop-shadow(0 9px 8px rgba(0,0,0,.45));
+  animation: wobble .7s ease-in-out infinite alternate;
+}
+
+.falling.meat {
+  background: radial-gradient(circle at 35% 28%, #ffe8b8, #9f4c23 58%, #421d12);
+  border: 2px solid rgba(255,199,84,.55);
+  box-shadow: 0 0 16px rgba(255,178,58,.28);
+}
+
+.falling.meteor {
+  background: radial-gradient(circle at 35% 28%, #b26a36, #4d3024 56%, #1d1511);
+  border: 2px solid rgba(255,112,45,.58);
+  box-shadow: 0 0 19px rgba(255,84,56,.34);
+}
+
+.falling.bomb {
+  background: radial-gradient(circle at 35% 28%, #555, #171717 62%, #030303);
+  border: 2px solid rgba(255,80,50,.75);
+  box-shadow: 0 0 18px rgba(255,45,25,.55);
+  animation: bombPulse .45s infinite alternate;
+}
+
+@keyframes wobble {
+  from { transform: rotate(-5deg) scale(1); }
+  to { transform: rotate(5deg) scale(1.04); }
+}
+
+@keyframes bombPulse {
+  from { filter: drop-shadow(0 0 8px rgba(255,45,25,.7)); }
+  to { filter: drop-shadow(0 0 24px rgba(255,45,25,1)); }
+}
+
+.crosshair {
+  position: absolute;
+  width: 64px;
+  height: 64px;
+  z-index: 13;
+  pointer-events: none;
+  transform: translate(-50%, -50%);
+  border: 2px solid var(--blue);
+  border-radius: 50%;
+  box-shadow: 0 0 15px rgba(53,212,255,.9);
+  animation: lockPulse .48s ease-in-out infinite alternate;
+}
+
+.crosshair::before, .crosshair::after {
+  content: "";
+  position: absolute;
+  background: var(--blue);
+  box-shadow: 0 0 10px rgba(53,212,255,.9);
+}
+
+.crosshair::before {
+  width: 2px;
+  height: 78px;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+}
+
+.crosshair::after {
+  width: 78px;
+  height: 2px;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+}
+
+@keyframes lockPulse {
+  from { opacity: .95; scale: .9; }
+  to { opacity: .55; scale: 1.05; }
+}
+
+.miss-crosshair {
+  position: absolute;
+  width: 22px;
+  height: 22px;
+  z-index: 24;
+  pointer-events: none;
+  transform: translate(-50%, -50%) scale(.82);
+  border: 1.5px solid var(--red);
+  border-radius: 50%;
+  box-shadow: 0 0 9px rgba(255,84,56,.85);
+  animation: missCrosshairFade .58s ease-out forwards;
+}
+
+.miss-crosshair::before,
+.miss-crosshair::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  background: var(--red);
+  box-shadow: 0 0 8px rgba(255,84,56,.9);
+  transform: translate(-50%, -50%);
+}
+
+.miss-crosshair::before {
+  width: 1.5px;
+  height: 30px;
+}
+
+.miss-crosshair::after {
+  width: 30px;
+  height: 1.5px;
+}
+
+@keyframes missCrosshairFade {
+  0% { opacity: 1; transform: translate(-50%, -50%) scale(.74); }
+  72% { opacity: .9; }
+  100% { opacity: 0; transform: translate(-50%, -50%) scale(1.18); }
+}
+
+.rocket {
+  position: absolute;
+  z-index: 16;
+  pointer-events: none;
+  transform-origin: 50% 50%;
+  filter: drop-shadow(0 0 8px rgba(53,212,255,.75));
+  will-change: left, top, transform;
+}
+
+.rocket .body {
+  display: block;
+  transform: rotate(45deg);
+  line-height: 1;
+}
+
+.trail-particle {
+  position: absolute;
+  z-index: 15;
+  width: var(--size);
+  height: var(--size);
+  left: var(--x);
+  top: var(--y);
+  background: var(--color);
+  border-radius: 50%;
+  pointer-events: none;
+  box-shadow: 0 0 8px var(--color), 0 0 18px var(--color);
+  animation: particleFade var(--life) ease-out forwards;
+}
+
+.trail-particle.core {
+  z-index: 16;
+  box-shadow: 0 0 10px var(--color), 0 0 24px var(--color), 0 0 38px var(--color);
+}
+
+@keyframes particleFade {
+  0% { opacity: 1; transform: translate(-50%, -50%) scale(1.1); }
+  45% { opacity: .9; }
+  100% {
+    opacity: 0;
+    transform: translate(calc(-50% + var(--drift-x)), calc(-50% + var(--drift-y))) scale(.18);
+  }
+}
+
+.explosion {
+  position: absolute;
+  width: 20px;
+  height: 20px;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  z-index: 18;
+}
+
+.burst {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: var(--s);
+  height: var(--s);
+  border-radius: 50%;
+  background: currentColor;
+  color: var(--c);
+  box-shadow: 0 0 18px currentColor;
+  animation: burst var(--life) ease-out forwards;
+}
+
+@keyframes burst {
+  from {
+    opacity: 1;
+    transform: translate(-50%, -50%) rotate(var(--angle)) translateX(var(--start)) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translate(-50%, -50%) rotate(calc(var(--angle) + var(--twist))) translateX(var(--distance)) scale(.14);
+  }
+}
+
+.shockwave {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 14px;
+  height: 14px;
+  border: 3px solid var(--gold);
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  animation: shock var(--life) ease-out forwards;
+}
+
+@keyframes shock {
+  to {
+    width: var(--ring);
+    height: var(--ring);
+    opacity: 0;
+  }
+}
+
+.ufo {
+  position: absolute;
+  z-index: 14;
+  display: grid;
+  place-items: center;
+  width: 96px;
+  height: 60px;
+  font-size: 36px;
+  filter: drop-shadow(0 0 18px rgba(255,210,70,.8));
+  animation: ufoGlow .45s infinite alternate;
+  touch-action: none;
+}
+
+.ufo::before {
+  content: "🛸";
+  position: absolute;
+  font-size: 56px;
+}
+
+.ufo .shield {
+  position: absolute;
+  top: 8px;
+  right: -37px;
+  background: rgba(53,212,255,.92);
+  color: #001a20;
+  border-radius: 999px;
+  padding: 3px 8px;
+  font-size: 13px;
+  font-weight: 900;
+  border: 1px solid white;
+  box-shadow: 0 0 14px rgba(53,212,255,.9);
+}
+
+.ufo .speech {
+  position: absolute;
+  left: 50%;
+  top: -46px;
+  transform: translateX(-50%);
+  min-width: 110px;
+  max-width: 180px;
+  padding: 6px 9px;
+  border-radius: 12px;
+  background: rgba(0,0,0,.78);
+  border: 1px solid rgba(255,255,255,.35);
+  color: white;
+  font-size: 12px;
+  font-weight: 900;
+  text-align: center;
+  line-height: 1.15;
+  pointer-events: none;
+  opacity: 0;
+  animation: ufoTalk 1.15s ease-out forwards;
+  box-shadow: 0 0 12px rgba(53,212,255,.35);
+}
+
+@keyframes ufoGlow {
+  from { filter: drop-shadow(0 0 8px rgba(255,210,70,.6)); }
+  to { filter: drop-shadow(0 0 22px rgba(255,210,70,1)); }
+}
+
+@keyframes bundleGlow {
+  from { scale: 1; filter: drop-shadow(0 0 4px #fff06a); }
+  to { scale: 1.12; filter: drop-shadow(0 0 16px #fff06a); }
+}
+
+@keyframes ufoTalk {
+  0% { opacity: 0; transform: translate(-50%, 8px) scale(.9); }
+  12% { opacity: 1; transform: translate(-50%, 0) scale(1); }
+  82% { opacity: 1; }
+  100% { opacity: 0; transform: translate(-50%, -8px) scale(.96); }
+}
+
+#gameOverCanvas {
+  position: absolute;
+  inset: 0;
+  z-index: 39;
+  pointer-events: none;
+  display: none;
+}
+
+.screen-boom {
+  position: absolute;
+  inset: 0;
+  z-index: 80;
+  background: radial-gradient(circle at center, rgba(255,255,255,.95), rgba(255,84,56,.85) 30%, rgba(0,0,0,.95) 70%);
+  animation: screenBoom .85s ease-out forwards;
+  pointer-events: none;
+}
+
+@keyframes screenBoom {
+  0% { opacity: 0; scale: .2; }
+  25% { opacity: 1; scale: 1; }
+  100% { opacity: 0; scale: 1.4; }
+}
+
+#overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 40;
+  display: grid;
+  place-items: center;
+  background: rgba(0,0,0,.58);
+  padding: max(10px, var(--safe-top)) max(10px, var(--safe-right)) max(24px, var(--safe-bottom)) max(10px, var(--safe-left));
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.card {
+  width: min(calc(var(--app-width, 100vw) - 20px), 700px);
+  max-height: calc(var(--app-height, 100dvh) - 34px - var(--safe-top) - var(--safe-bottom));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--panel);
+  border: 1px solid rgba(255,178,58,.42);
+  border-radius: 22px;
+  padding: 18px;
+  box-shadow: 0 0 50px rgba(0,0,0,.72);
+  text-align: center;
+}
+
+.card h1, .card h2 {
+  margin: 0 0 8px;
+  color: var(--gold);
+}
+
+.card p {
+  color: var(--muted);
+  line-height: 1.45;
+}
+
+.button-row {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 14px;
+  padding-bottom: max(0px, calc(var(--safe-bottom) - 6px));
+}
+
+.shop-grid {
+  display: grid;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.shop-item {
+  background: var(--panel2);
+  border: 1px solid rgba(255,255,255,.08);
+  border-radius: 15px;
+  padding: 10px;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 10px;
+  align-items: center;
+  text-align: left;
+}
+
+.shop-item strong { color: var(--blue); }
+.shop-item small { color: #d6e0d2; }
+.locked { opacity: .68; }
+.selected {
+  border-color: var(--green);
+  box-shadow: 0 0 14px rgba(132,255,140,.18);
+}
+
+.preview {
+  position: relative;
+  margin-top: 7px;
+  width: 100%;
+  min-height: 98px;
+  border-radius: 14px;
+  background: radial-gradient(circle at center, rgba(255,255,255,.06), rgba(0,0,0,.3));
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border: 1px solid rgba(255,255,255,.08);
+}
+
+.preview-trail {
+  position: relative;
+  width: 100%;
+  height: 92px;
+  overflow: hidden;
+}
+
+.preview-rocket {
+  position: absolute;
+  top: 29px;
+  left: 0;
+  font-size: 25px;
+  z-index: 4;
+  animation: previewRocketFlyLeft 1.75s linear infinite;
+  filter: drop-shadow(0 0 8px rgba(53,212,255,.8));
+}
+
+.preview-rocket span {
+  display: block;
+  transform: rotate(225deg);
+  line-height: 1;
+}
+
+.preview-dot, .preview-streak {
+  position: absolute;
+  left: 0;
+  top: var(--top);
+  animation: previewTrailFlyLeft 1.75s linear infinite;
+  animation-delay: var(--delay);
+  opacity: 0;
+}
+
+.preview-dot {
+  width: var(--dot);
+  height: var(--dot);
+  background: var(--c);
+  border-radius: 50%;
+  box-shadow: 0 0 9px var(--c), 0 0 20px var(--c);
+}
+
+.preview-dot.big {
+  box-shadow: 0 0 12px var(--c), 0 0 28px var(--c), 0 0 45px var(--c);
+}
+
+.preview-streak {
+  width: var(--w);
+  height: var(--h);
+  border-radius: 999px;
+  background: linear-gradient(to right, transparent, var(--c), transparent);
+  box-shadow: 0 0 18px var(--c);
+}
+
+@keyframes previewRocketFlyLeft {
+  0% { opacity: 0; transform: translateX(calc(100% + 46px)); }
+  8% { opacity: 1; }
+  88% { opacity: 1; }
+  100% { opacity: 0; transform: translateX(-64px); }
+}
+
+@keyframes previewTrailFlyLeft {
+  0% { opacity: 0; transform: translateX(calc(100% + 46px + var(--behind))) scale(.45); }
+  12% { opacity: var(--maxOpacity); }
+  54% { opacity: calc(var(--maxOpacity) * .85); }
+  100% { opacity: 0; transform: translateX(calc(-64px + var(--behind))) scale(.14); }
+}
+
+.preview-explosion {
+  position: relative;
+  width: 120px;
+  height: 96px;
+}
+
+.preview-explosion span {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: var(--s);
+  height: var(--s);
+  background: var(--c);
+  border-radius: 50%;
+  box-shadow: 0 0 12px var(--c);
+  animation: previewBurst var(--dur) ease-out infinite;
+  animation-delay: var(--delay);
+}
+
+.preview-explosion::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 12px;
+  height: 12px;
+  border: 2px solid #ffb23a;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  animation: previewRing var(--dur) ease-out infinite;
+}
+
+@keyframes previewBurst {
+  0% { opacity: 0; transform: translate(-50%,-50%) rotate(var(--angle)) translateX(0) scale(.7); }
+  14% { opacity: 1; }
+  70% { opacity: .92; }
+  100% { opacity: 0; transform: translate(-50%,-50%) rotate(calc(var(--angle) + var(--twist))) translateX(var(--distance)) scale(.2); }
+}
+
+@keyframes previewRing {
+  0% { opacity: 0; width: 10px; height: 10px; }
+  20% { opacity: 1; }
+  100% { opacity: 0; width: var(--ring); height: var(--ring); }
+}
+
+.final-score-card {
+  border-color: rgba(255,210,80,.85);
+  background: rgba(4, 12, 18, .86);
+  box-shadow:
+    0 0 42px rgba(255,178,58,.34),
+    0 0 90px rgba(53,212,255,.22),
+    inset 0 0 35px rgba(255,255,255,.04);
+  backdrop-filter: blur(4px);
+}
+
+.final-score-grid {
+  display: grid;
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  gap: 8px;
+  margin: 10px 0;
+}
+
+.final-score-grid div,
+.final-icon-row div {
+  background: rgba(255,255,255,.07);
+  border: 1px solid rgba(255,255,255,.1);
+  border-radius: 14px;
+  padding: 8px;
+}
+
+.final-score-grid strong {
+  display: block;
+  color: var(--gold);
+  font-size: 20px;
+}
+
+.result-pop {
+  opacity: 0;
+  transform: translateY(12px) scale(.94);
+  animation: resultPop .42s ease-out forwards;
+  animation-delay: var(--delay);
+}
+
+@keyframes resultPop {
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.final-icon-row {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+  margin: 8px 0;
+}
+
+.final-icon-row span {
+  display: block;
+  font-size: 22px;
+}
+
+.help-list {
+  text-align: left;
+  display: grid;
+  gap: 8px;
+}
+
+.help-list div {
+  background: rgba(255,255,255,.06);
+  border: 1px solid rgba(255,255,255,.09);
+  border-radius: 14px;
+  padding: 9px;
+}
+
+@media (max-width: 390px), (max-height: 700px) {
+  .final-score-card {
+    width: min(96vw, 420px);
+    max-height: calc(var(--app-height, 100dvh) - 34px - var(--safe-top) - var(--safe-bottom));
+    padding: 12px;
+  }
+
+  .final-score-card h1 {
+    font-size: 24px;
+    margin-bottom: 2px;
+  }
+
+  .final-score-card h2 {
+    font-size: 17px;
+    margin: 0 0 4px;
+  }
+
+  .final-score-card p {
+    font-size: 12px;
+    line-height: 1.25;
+    margin: 5px 0;
+  }
+
+  .final-score-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 5px;
+    margin: 6px 0;
+  }
+
+  .final-score-grid div {
+    padding: 5px;
+    font-size: 11px;
+    border-radius: 10px;
+  }
+
+  .final-score-grid strong {
+    font-size: 16px;
+  }
+
+  .final-icon-row {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 4px;
+  }
+
+  .final-icon-row div {
+    padding: 4px;
+    font-size: 10px;
+    border-radius: 10px;
+  }
+
+  .final-icon-row span {
+    font-size: 18px;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 520px) {
+  :root { --ground: 50px; }
+  #hud { font-size: 12px; }
+  .pill, button { padding: 5px 8px; font-size: 12px; }
+  #launcher { bottom: 25px; }
+  .card { max-height: calc(var(--app-height, 100dvh) - 34px - var(--safe-top) - var(--safe-bottom)); }
+}
+
+@media (max-width: 390px) {
+  :root { --ground: 62px; }
+  #hud { font-size: 12px; }
+  .pill, button { padding: 6px 8px; font-size: 12px; }
+  #message { top: 86px; font-size: 12px; }
+  .shop-item { grid-template-columns: 1fr; }
+  .card { padding: 14px; }
+  .card h1 { font-size: 24px; }
+}
+
+/* Gameplay HUD is icon-only to fit mobile in one line. */
+#hud .stat-row:first-child {
+  flex-wrap: nowrap;
+  min-width: 0;
+}
+
+#hud .pill.hud-stat {
+  padding: 6px 7px;
+  white-space: nowrap;
+}
+
+#hud .hud-label {
+  display: none;
+}
+
+.pause-stat-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0,1fr));
+  gap: 9px;
+  margin: 14px 0;
+}
+
+.pause-stat-grid div {
+  background: rgba(255,255,255,.07);
+  border: 1px solid rgba(255,255,255,.1);
+  border-radius: 14px;
+  padding: 10px;
+  text-align: left;
+}
+
+.pause-stat-grid strong {
+  color: var(--gold);
+  display: block;
+  font-size: 20px;
+}
+
+@media (max-width: 430px) {
+  #hud .stat-row:first-child {
+    flex: 1 1 auto;
+    overflow: hidden;
+  }
+
+  #hud .pill.hud-stat {
+    padding: 5px 5px;
+    font-size: 11px;
+  }
+
+  .pause-stat-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+
+/* One compact grouped HUD pill with separators. */
+.hud-combo-row {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.hud-combo {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  max-width: 100%;
+  overflow: hidden;
+  padding: 6px 8px;
+}
+
+.hud-combo .hud-stat {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  white-space: nowrap;
+}
+
+.hud-sep {
+  width: 1px;
+  height: 16px;
+  background: rgba(255,255,255,.24);
+  display: inline-block;
+}
+
+@media (max-width: 430px) {
+  .hud-combo {
+    gap: 3px;
+    padding: 5px 6px;
+    font-size: 11px;
+  }
+
+  .hud-sep {
+    height: 13px;
+  }
+}
+
+
+.falling.bomb {
+  z-index: 20;
+}
+
+.ufo {
+  z-index: 18;
+}
+
+
+body.hard-mode {
+  background: radial-gradient(circle at top, #4a1014, #19070b 48%, #050102);
+}
+
+body.hard-mode .pill,
+body.hard-mode button,
+body.hard-mode .card,
+body.hard-mode .shop-item,
+body.hard-mode .preview {
+  border-color: rgba(255,84,56,.62);
+}
+
+body.hard-mode .card h1,
+body.hard-mode .card h2,
+body.hard-mode .shop-credit,
+body.hard-mode .final-score-grid strong,
+body.hard-mode .pause-stat-grid strong {
+  color: #ff6a4d;
+}
+
+body.hard-mode #ground {
+  background: linear-gradient(to top, #1d0909, #451414 60%, #682020);
+  border-top-color: #ff5438;
+}
+
+body.hard-mode .pill,
+body.hard-mode button {
+  box-shadow: 0 0 16px rgba(255,84,56,.18);
+}
+
+
+.rocket {
+  width: 1px;
+  height: 1px;
+  overflow: visible;
+}
+
+.rocket .body {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform: translate(-50%, -50%) rotate(45deg);
+  transform-origin: 50% 50%;
+}
+
+
+.preview-explosion:empty::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 12px;
+  height: 12px;
+  border: 3px solid #ffffff;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  box-shadow: 0 0 14px rgba(255,255,255,.9), inset 0 0 12px rgba(255,255,255,.35);
+  animation: previewRing var(--dur) ease-out infinite;
+}
+
+
+.name-input {
+  width: min(88vw, 320px);
+  padding: 11px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(255,178,58,.55);
+  background: rgba(0,0,0,.32);
+  color: var(--text);
+  font-weight: 900;
+  text-align: center;
+  outline: none;
+  margin: 8px auto 2px;
+  display: block;
+}
+
+.name-input::placeholder {
+  color: rgba(245,247,232,.58);
+}
+
+.final-score-card.share-card {
+  width: min(96vw, 390px);
+  max-height: min(calc(var(--app-height, 100dvh) - 28px - var(--safe-top) - var(--safe-bottom)), 620px);
+  overflow: hidden;
+  padding: 10px;
+  border-radius: 18px;
+}
+
+.share-title {
+  margin: 0;
+  font-size: 21px;
+  line-height: 1;
+}
+
+.share-subtitle {
+  margin: 2px 0 4px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 900;
+}
+
+.share-name {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+  align-items: center;
+  padding: 6px 8px;
+  border-radius: 12px;
+  background: rgba(255,255,255,.07);
+  border: 1px solid rgba(255,255,255,.1);
+  font-size: 11px;
+  margin: 4px 0;
+}
+
+.share-name strong {
+  color: var(--gold);
+  font-size: 14px;
+  max-width: 178px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.share-score-row {
+  display: grid;
+  grid-template-columns: 1.1fr .9fr;
+  gap: 5px;
+  margin: 5px 0;
+}
+
+.share-score-row div {
+  padding: 7px 5px;
+  border-radius: 12px;
+  background: rgba(255,255,255,.08);
+  border: 1px solid rgba(255,255,255,.11);
+  font-size: 10px;
+}
+
+.share-score-row strong {
+  display: block;
+  color: var(--gold);
+  font-size: 22px;
+  line-height: 1;
+}
+
+.share-mini-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
+  margin: 5px 0;
+}
+
+.share-mini-grid div {
+  border-radius: 10px;
+  padding: 5px 2px;
+  background: rgba(255,255,255,.07);
+  border: 1px solid rgba(255,255,255,.09);
+  font-size: 9px;
+  line-height: 1.05;
+}
+
+.share-mini-grid strong {
+  display: block;
+  color: var(--gold);
+  font-size: 14px;
+  line-height: 1.05;
+}
+
+.share-icons {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 4px;
+  margin: 5px 0;
+}
+
+.share-icons div {
+  border-radius: 10px;
+  padding: 4px 2px;
+  background: rgba(255,255,255,.07);
+  border: 1px solid rgba(255,255,255,.09);
+  font-size: 11px;
+}
+
+.share-icons span {
+  display: block;
+  font-size: 18px;
+  line-height: 1.05;
+}
+
+.share-actions {
+  margin-top: 6px;
+}
+
+.share-actions button {
+  padding: 7px 12px;
+  font-size: 12px;
+}
+
+@media (max-width: 390px), (max-height: 700px) {
+  .final-score-card.share-card {
+    width: 96vw;
+    max-height: calc(var(--app-height, 100dvh) - 34px - var(--safe-top) - var(--safe-bottom));
+    padding: 8px;
+    border-radius: 16px;
+  }
+
+  .share-title {
+    font-size: 18px;
+  }
+
+  .share-subtitle {
+    font-size: 10px;
+    margin: 1px 0 3px;
+  }
+
+  .share-name {
+    padding: 5px 6px;
+    font-size: 9px;
+  }
+
+  .share-name strong {
+    font-size: 12px;
+    max-width: 150px;
+  }
+
+  .share-score-row div {
+    padding: 5px 3px;
+    font-size: 8px;
+  }
+
+  .share-score-row strong {
+    font-size: 18px;
+  }
+
+  .share-mini-grid {
+    gap: 3px;
+  }
+
+  .share-mini-grid div {
+    padding: 4px 1px;
+    font-size: 8px;
+  }
+
+  .share-mini-grid strong {
+    font-size: 12px;
+  }
+
+  .share-icons div {
+    padding: 3px 1px;
+    font-size: 9px;
+  }
+
+  .share-icons span {
+    font-size: 15px;
+  }
+
+  .share-actions button {
+    padding: 6px 10px;
+    font-size: 11px;
+  }
+}
+
+
+#devInfoBtn {
+  min-width: 32px;
+  padding-left: 10px;
+  padding-right: 10px;
+}
+
+.small-help-btn {
+  min-width: 34px;
+  padding-left: 10px;
+  padding-right: 10px;
+}
+
+
+/* Scrolling rules:
+   - Gameplay remains locked.
+   - Final result share card remains locked for screenshots.
+   - Help, Pause, Workshop, milestone, and other cards can scroll normally.
+*/
+#overlay {
+  touch-action: pan-y;
+  overscroll-behavior: contain;
+}
+
+.card {
+  touch-action: pan-y;
+  -webkit-overflow-scrolling: touch;
+}
+
+.final-score-card.share-card {
+  touch-action: none;
+}
+
+
+.final-score-card:not(.share-card) {
+  overflow-y: auto;
+  touch-action: pan-y;
+}
+
+
+.shop-card {
+  overflow-y: auto;
+  touch-action: pan-y;
+  -webkit-overflow-scrolling: touch;
+}
+
+
+#overlay button,
+#overlay input,
+#overlay .card,
+#overlay .shop-card {
+  touch-action: manipulation;
+}
+
+#overlay .card {
+  touch-action: pan-y;
+}
+
+.final-score-card.share-card,
+.final-score-card.share-card * {}
+
+
+/* Mobile touch scroll fix:
+   Do not lock touch-action globally. Only gameplay and final share card are locked.
+   Overlay cards such as Workshop, Help, Pause, About, and milestone cards can pan/scroll. */
+html,
+body {
+  touch-action: auto;
+}
+
+#game,
+#hud,
+.falling,
+.ufo,
+.rocket,
+.trail-particle,
+.explosion,
+#gameOverCanvas {
+  touch-action: none;
+}
+
+#overlay {
+  touch-action: pan-y;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+#overlay .card,
+#overlay .shop-card,
+#overlay .help-list,
+#overlay .shop-list {
+  touch-action: pan-y;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+#overlay button,
+#overlay input {
+  touch-action: manipulation;
+}
+
+.final-score-card.share-card,
+.final-score-card.share-card * {
+  touch-action: none;
+}
+
+
+/* Final mobile polish:
+   - no accidental text selection during play or overlays
+   - inputs remain selectable/editable
+   - double tap zoom is discouraged with viewport + touch manipulation */
+html,
+body,
+#game,
+#hud,
+#overlay,
+.card,
+button,
+.falling,
+.ufo,
+.rocket,
+.trail-particle,
+.explosion {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+input,
+textarea {
+  -webkit-user-select: text;
+  user-select: text;
+  -webkit-touch-callout: default;
+}
+
+button,
+#game,
+#hud,
+.falling,
+.ufo {
+  touch-action: manipulation;
+}
+
+
+.lite-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 8px auto 2px;
+  font-size: 12px;
+  font-weight: 900;
+  color: var(--muted);
+  background: rgba(255,255,255,.06);
+  border: 1px solid rgba(255,255,255,.12);
+  border-radius: 999px;
+  padding: 8px 12px;
+}
+
+.lite-toggle input {
+  width: 18px;
+  height: 18px;
+  accent-color: #ffb23a;
+}
+
+.ufo-drop {
+  z-index: 19;
+}
+
+.ufo-drop.tool {
+  filter: drop-shadow(0 4px 6px rgba(0,0,0,.42));
+}
+
+.ufo-drop.slot {
+  filter: drop-shadow(0 0 8px rgba(255,178,58,.65));
+}
+
+
+.ufo {
+  font-size: clamp(50px, 10vw, 74px);
+}
+.ufo::after {
+  content: none !important;
+}
+
+
+.lite-mode-shop-control {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 10px 0;
+  padding: 10px 12px;
+  border-radius: 16px;
+  background: rgba(255,255,255,.07);
+  border: 1px solid rgba(255,255,255,.12);
+  font-size: 12px;
+  font-weight: 900;
+}
+
+.lite-mode-shop-control strong {
+  color: var(--gold);
+}
+
+.lite-mode-shop-control button {
+  padding: 7px 11px;
+  font-size: 12px;
+}
+
+
+/* Lite Mode visuals: no particles, only circles for explosions and simple lines for trails. */
+.lite-trail-line {
+  position: absolute;
+  z-index: 15;
+  left: var(--x);
+  top: var(--y);
+  width: var(--w);
+  height: var(--h);
+  border-radius: 999px;
+  background: var(--bg);
+  box-shadow: var(--shadow);
+  transform-origin: 100% 50%;
+  transform: translate(-100%, -50%) rotate(var(--angle));
+  pointer-events: none;
+  animation: liteTrailFade var(--life) linear forwards;
+}
+
+@keyframes liteTrailFade {
+  from { opacity: .95; }
+  to { opacity: 0; }
+}
+
+.lite-preview-blast {
+  position: relative;
+  width: 96px;
+  height: 96px;
+}
+
+.lite-preview-blast::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 12px;
+  height: 12px;
+  border: 3px solid var(--lite-border);
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  box-shadow: var(--lite-shadow);
+  animation: litePreviewCircle var(--lite-dur) ease-out infinite;
+}
+
+@keyframes litePreviewCircle {
+  0% { opacity: 0; width: 12px; height: 12px; }
+  18% { opacity: 1; }
+  100% { opacity: 0; width: var(--lite-ring); height: var(--lite-ring); }
+}
+
+.lite-preview-line {
+  position: absolute;
+  left: 0;
+  top: 43px;
+  width: var(--lite-line-w);
+  height: var(--lite-line-h);
+  border-radius: 999px;
+  background: var(--lite-line-bg);
+  box-shadow: var(--lite-line-shadow);
+  animation: previewLiteLineFlyLeft 1.75s linear infinite;
+}
+
+@keyframes previewLiteLineFlyLeft {
+  0% { opacity: 0; transform: translateX(calc(100% + 80px)); }
+  8% { opacity: .95; }
+  82% { opacity: .85; }
+  100% { opacity: 0; transform: translateX(-28px); }
+}
+
+
+#ground {
+  overflow: visible;
+  transition: background 420ms ease, border-color 420ms ease, box-shadow 420ms ease;
+}
+
+.ground-plant {
+  position: absolute;
+  z-index: 7;
+  pointer-events: none;
+  transform: translate(-50%, 0) scale(.2);
+  transform-origin: 50% 100%;
+  animation: plantPop 420ms ease-out forwards;
+  filter: drop-shadow(0 3px 4px rgba(0,0,0,.35));
+}
+
+@keyframes plantPop {
+  to {
+    transform: translate(-50%, 0) scale(1);
+  }
+}
+
+
+/* UFO is intentionally clean while flying: no orbiting meat decorations.
+   Bigger visual and larger invisible hit box compensate for removing meat around it. */
+.ufo {
+  font-size: clamp(68px, 14vw, 104px) !important;
+  width: 1px;
+  height: 1px;
+  overflow: visible;
+  transform: translate(-50%, -50%);
+}
+
+.ufo::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: clamp(96px, 18vw, 138px);
+  height: clamp(96px, 18vw, 138px);
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  pointer-events: auto;
+  background: transparent;
+}
+
+.ufo::after,
+.ufo .ufo-meat {
+  content: none !important;
+  display: none !important;
+}
+
+
+/* Clean flying UFO: no meat bundle while flying.
+   Bigger UFO and bigger invisible hit box compensate for removed bundle. */
+.ufo {
+  font-size: clamp(82px, 17vw, 124px) !important;
+  width: 1px !important;
+  height: 1px !important;
+  line-height: 1 !important;
+  overflow: visible !important;
+  transform: translate(-50%, -50%) !important;
+  text-align: center !important;
+}
+
+.ufo::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: clamp(120px, 22vw, 164px);
+  height: clamp(120px, 22vw, 164px);
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: transparent;
+  pointer-events: auto;
+}
+
+.ufo::after {
+  content: none !important;
+}
+
+
+/* Compact numeric HUD override: smaller type + tighter spacing for small screens. */
+#hud {
+  gap: 5px;
+  font-size: 12px;
+}
+
+#hud .hud-combo {
+  gap: 4px;
+  padding: 5px 7px;
+  font-size: 12px;
+  max-width: 100%;
+}
+
+#hud .hud-combo .hud-stat {
+  min-width: 0;
+  letter-spacing: -0.15px;
+}
+
+#hud .stat-row:last-child {
+  flex: 0 0 auto;
+  gap: 4px;
+}
+
+#devInfoBtn,
+#shopBtn,
+#pauseBtn,
+#nextBtn {
+  padding: 5px 7px;
+  font-size: 11px;
+  line-height: 1.05;
+}
+
+@media (max-width: 430px) {
+  #hud {
+    top: max(5px, env(safe-area-inset-top));
+    left: 4px;
+    right: 4px;
+    gap: 3px;
+  }
+
+  #hud .hud-combo-row {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  #hud .hud-combo {
+    gap: 2px;
+    padding: 4px 4px;
+    font-size: 10px;
+    letter-spacing: -0.2px;
+  }
+
+  #hud .hud-combo .hud-stat {
+    gap: 1px;
+  }
+
+  #hud .hud-sep {
+    height: 11px;
+  }
+
+  #devInfoBtn,
+  #shopBtn,
+  #pauseBtn,
+  #nextBtn {
+    padding: 4px 5px;
+    font-size: 10px;
+  }
+}
+
+@media (max-width: 340px) {
+  #hud .hud-combo {
+    font-size: 9px;
+    padding-left: 3px;
+    padding-right: 3px;
+  }
+
+  #hud .hud-icon {
+    transform: scale(.9);
+    transform-origin: center;
+  }
+
+  #devInfoBtn,
+  #shopBtn,
+  #pauseBtn,
+  #nextBtn {
+    padding-left: 4px;
+    padding-right: 4px;
+    font-size: 9.5px;
+  }
+}
+
+</style>
+</head>
+
+<body>
+<div id="game">
+  <div id="starfield"></div>
+
+  <div id="hud">
+    <div class="stat-row hud-combo-row">
+      <div class="pill hud-combo">
+        <span class="hud-stat"><span class="hud-icon">⭐</span><span class="hud-label">Lvl</span><span id="level">1</span></span>
+        <span class="hud-sep"></span>
+        <span class="hud-stat"><span class="hud-icon">🔁</span><span class="hud-label">Run</span><span id="cycle">1</span></span>
+        <span class="hud-sep"></span>
+        <span class="hud-stat"><span class="hud-icon">❤️</span><span class="hud-label">Lives</span><span id="lives">5</span></span>
+        <span class="hud-sep"></span>
+        <span class="hud-stat"><span class="hud-icon">🪙</span><span class="hud-label">Credits</span><span id="coins">0</span></span>
+        <span class="hud-sep"></span>
+        <span class="hud-stat"><span class="hud-icon">🎯</span><span id="cleared">0</span>/<span id="total">8</span></span>
+      </div>
+    </div>
+    <div class="stat-row">
+      <button id="nextBtn" style="display:none"></button>
+      <button id="devInfoBtn" title="About">?</button>
+      <button id="shopBtn">Shop</button>
+      <button id="pauseBtn">Pause</button>
+    </div>
+  </div>
+
+  <div id="message"></div>
+  <canvas id="gameOverCanvas"></canvas>
+  <div id="launcher"></div>
+  <div id="ground"></div>
+
+  <div id="overlay">
+    <div class="card">
+      <h1>🥩 Meat-eor Blaster</h1>
+      <p>
+        Tap meat-eors and meteors before they land. Choose Normal or Hard Mode at the start.
+        Bonus UFOs appear after half of some levels. The UFO is piloted by <strong>Zaqxen Rei</strong>,
+        so it flies awkwardly, unstable, and random.
+      </p>
+
+      <div class="button-row">
+        <button onclick="startGame(false)">Normal Mode</button>
+        <button onclick="startGame(true)">Hard Mode</button>
+        <button onclick="showHelp()">Help & Instructions</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const game = document.getElementById("game");
+const overlay = document.getElementById("overlay");
+const ground = document.getElementById("ground");
+const message = document.getElementById("message");
+const launcher = document.getElementById("launcher");
+
+const ui = {
+  level: document.getElementById("level"),
+  cycle: document.getElementById("cycle"),
+  lives: document.getElementById("lives"),
+  coins: document.getElementById("coins"),
+  cleared: document.getElementById("cleared"),
+  total: document.getElementById("total"),
+  nextBtn: document.getElementById("nextBtn"),
+  shopBtn: document.getElementById("shopBtn"),
+  pauseBtn: document.getElementById("pauseBtn"),
+  devInfoBtn: document.getElementById("devInfoBtn")
+};
+
+const meats = ["🍗", "🥩", "🍖"];
+const MAX_LEVEL = 12;
+const MAX_ROCKET_SIZE = 6;
+
+const explosionEffects = [
+  {
+    id: "starter", name: "Starter Radius Ring", cost: 0, unlockLevel: 1, minRocketSize: 1,
+    colors: ["#ffffff"], particles: 0, distanceBonus: 0, life: 520, radiusOnly: true,
+    description: "Starter pack: an expanding white circle that shows your current blast radius."
+  },
+  {
+    id: "classic", name: "Plain White Pop", cost: 20, unlockLevel: 1, minRocketSize: 1,
+    colors: ["#ffffff"], particles: 12, distanceBonus: 0, life: 430,
+    description: "Simple white particle pop."
+  },
+  {
+    id: "ember", name: "Ember Grill Burst", cost: 60, unlockLevel: 3, minRocketSize: 2,
+    colors: ["#ff5438", "#ff8a30", "#fff06a"], particles: 24, distanceBonus: 18, life: 620,
+    description: "Two-layer hot grill explosion."
+  },
+  {
+    id: "comet", name: "Comet Crackle", cost: 110, unlockLevel: 5, minRocketSize: 3,
+    colors: ["#35d4ff", "#ffffff", "#84ff8c", "#fff06a"], particles: 34, distanceBonus: 28, life: 760,
+    description: "Circular crackle ring with mixed bright particles."
+  },
+  {
+    id: "spiral", name: "Spiral Feast Nova", cost: 180, unlockLevel: 8, minRocketSize: 4,
+    colors: ["#35d4ff", "#84ff8c", "#fff06a", "#ff8a30", "#ffffff", "#ff5438"], particles: 46, distanceBonus: 40, life: 920,
+    description: "Swirling multi-color spiral with a larger blast."
+  },
+  {
+    id: "solar", name: "Solar Butcher Bloom", cost: 280, unlockLevel: 11, minRocketSize: 5,
+    colors: ["#ffffff", "#fff06a", "#ffb23a", "#ff5438", "#35d4ff", "#84ff8c"], particles: 58, distanceBonus: 54, life: 1120,
+    description: "Complex rays, rings, and dense colored fragments."
+  },
+  {
+    id: "ultimate", name: "Ultimate Meat-eor Apocalypse", cost: 520, unlockLevel: 12, minRocketSize: 6, requiresMaxRocket: true,
+    colors: ["#ffffff", "#fff06a", "#ffb23a", "#ff5438", "#35d4ff", "#84ff8c", "#2cffc7"], particles: 86, distanceBonus: 92, life: 1700,
+    description: "Grand lingering finale. Requires max Rocket Size."
+  }
+];
+
+const rocketTrails = [
+  {
+    id: "tiny", name: "Plain White Thread", cost: 0, unlockLevel: 1, minTrailLength: 1,
+    colors: ["#ffffff"], particleSize: 2.5, density: 1, spread: 1.5, lifeBonus: -35, streaks: 0,
+    description: "A simple thin white particle trail."
+  },
+  {
+    id: "blue", name: "Ion Spark Booster", cost: 35, unlockLevel: 2, minTrailLength: 2,
+    colors: ["#9ef2ff", "#35d4ff", "#ffffff"], particleSize: 5, density: 4, spread: 7, lifeBonus: 90, streaks: 1,
+    description: "Blue ion dots with a light booster streak."
+  },
+  {
+    id: "green", name: "Comet Crumb Stream", cost: 75, unlockLevel: 5, minTrailLength: 3,
+    colors: ["#d2ff72", "#54ff86", "#ffffff", "#2cffc7"], particleSize: 6, density: 5, spread: 10, lifeBonus: 150, streaks: 2,
+    description: "A thicker comet-like particle stream."
+  },
+  {
+    id: "inferno", name: "Inferno Ash Booster", cost: 130, unlockLevel: 9, minTrailLength: 5,
+    colors: ["#fff36a", "#ffb23a", "#ff5438", "#ffffff"], particleSize: 7, density: 7, spread: 14, lifeBonus: 240, streaks: 3,
+    description: "A wide burning trail with sparks and booster streaks."
+  }
+];
+
+const upgradeItems = [
+  {
+    key: "rocketSize", name: "Rocket Size",
+    desc: "Bigger rockets create wider blast radius and unlock grander explosions.",
+    base: 85, max: MAX_ROCKET_SIZE, unlockLevel: 1
+  },
+  {
+    key: "missiles", name: "Multi-Missile Tap",
+    desc: "Each extra tap launches one more rocket on the same locked target.",
+    base: 75, max: 4, unlockLevel: 4
+  },
+  {
+    key: "trailLength", name: "Trail Length",
+    desc: "Particles fade out slower, making the visible trail path longer.",
+    base: 45, max: 7, unlockLevel: 1
+  }
+];
+
+const state = {
+  running: false,
+  paused: false,
+  level: 1,
+  difficultyLevel: 1,
+  cycle: 1,
+  hardMode: false,
+  playerName: "Player",
+  liteMode: false,
+  runId: "",
+  saveContinueCount: 0,
+  dangerContinueCount: 0,
+  lastDangerContinueGap: 0,
+  lastDangerContinueKind: "",
+  activePlayMs: 0,
+  activeTimerLast: 0,
+  lives: 5,
+  coins: 0,
+  score: 0,
+  spawned: 0,
+  cleared: 0,
+  total: 8,
+  objects: [],
+  rockets: [],
+  ufos: [],
+  lastTime: 0,
+  spawnTimer: 0,
+  levelElapsed: 0,
+  completionGrace: 0,
+  bombsSpawned: 0,
+  bombQuota: 0,
+  nextReady: false,
+  levelCompleteShown: false,
+  completingLevel: false,
+  gameOverShown: false,
+  ignoreViewportPauseUntil: 0,
+  ufoSpawnedThisLevel: false,
+  ufoWillAppear: false,
+  ufoDelay: 0,
+  ufoIntroSeen: false,
+  ufoIntroPending: false,
+  ufoCaught: 0,
+  ufoLivesGained: 0,
+  bombImmunity: 0,
+  bombImmunitySpentCredits: 0,
+  stats: { steak: 0, chicken: 0, rib: 0, meteor: 0 },
+  missedTargets: 0,
+  missedUfos: 0,
+  upgrades: { rocketSize: 1, missiles: 1, trailLength: 1 },
+  ownedEffects: ["starter"],
+  selectedEffect: "starter",
+  ownedTrails: ["tiny"],
+  selectedTrail: "tiny",
+  pointerX: viewportWidth() / 2,
+  pointerY: viewportHeight() / 2
+};
+
+let ufoDrops = [];
+
+
+const SFX_FILES = {
+  explosion: "EXPLODE_freesound_community-explosion-sfx-43814.mp3",
+  ufo: "UFO_universfield-cinematic-impact-boom-03-294435.mp3",
+  bomb: "BOMB_dragon-studio-cinematic-boom-405463.mp3"
+};
+
+const SFX_SETTINGS = {
+  explosion: {
+    volume: 0.34,
+    cooldownMs: 120,
+    sameSpotCooldownMs: 190,
+    sameSpotRadius: 72,
+    maxActive: 3,
+    activeMs: 560
+  },
+  ufo: {
+    volume: 0.5,
+    cooldownMs: 900,
+    maxActive: 1,
+    activeMs: 1700,
+    priorityBlockMs: 1450
+  },
+  bomb: {
+    volume: 0.62,
+    cooldownMs: 1200,
+    maxActive: 1,
+    activeMs: 1900,
+    priorityBlockMs: 1900
+  }
+};
+
+const sfxState = {
+  ctx: null,
+  unlocked: false,
+  preloadStarted: false,
+  forceHtmlFallback: false,
+  buffers: {},
+  loading: {},
+  htmlPools: {},
+  active: { explosion: 0, ufo: 0, bomb: 0 },
+  sources: { explosion: new Set(), ufo: new Set(), bomb: new Set() },
+  lastPlayed: { explosion: 0, ufo: 0, bomb: 0 },
+  lastExplosionSpot: { x: -9999, y: -9999, at: 0 },
+  priorityBlockUntil: 0
+};
+
+function browserSupportsWebAudio() {
+  return !!(window.AudioContext || window.webkitAudioContext);
+}
+
+function getSfxContext() {
+  if (!browserSupportsWebAudio()) return null;
+  if (!sfxState.ctx) {
+    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+    sfxState.ctx = new AudioContextClass();
+  }
+  return sfxState.ctx;
+}
+
+function unlockSfx() {
+  sfxState.unlocked = true;
+  const ctx = getSfxContext();
+  if (ctx && ctx.state === "suspended") {
+    ctx.resume().catch(() => {});
+  }
+
+  preloadSfxFiles();
+  unlockHtmlSfxFallback();
+}
+
+function preloadSfxFiles() {
+  if (sfxState.preloadStarted) return;
+  sfxState.preloadStarted = true;
+
+  Object.keys(SFX_FILES).forEach(kind => {
+    prepareHtmlSfxPool(kind);
+    loadSfxBuffer(kind).catch(() => {});
+  });
+}
+
+function decodeSfxAudio(ctx, arrayBuffer) {
+  return new Promise((resolve, reject) => {
+    const done = buffer => buffer ? resolve(buffer) : reject(new Error("Empty audio buffer"));
+    const fail = err => reject(err || new Error("Audio decode failed"));
+    try {
+      const maybePromise = ctx.decodeAudioData(arrayBuffer.slice(0), done, fail);
+      if (maybePromise && typeof maybePromise.then === "function") {
+        maybePromise.then(done).catch(fail);
+      }
+    } catch (err) {
+      fail(err);
+    }
+  });
+}
+
+function loadSfxBuffer(kind) {
+  if (sfxState.buffers[kind]) return Promise.resolve(sfxState.buffers[kind]);
+  if (sfxState.loading[kind]) return sfxState.loading[kind];
+
+  const ctx = getSfxContext();
+  const src = SFX_FILES[kind];
+  if (!ctx || !src || sfxState.forceHtmlFallback) {
+    return Promise.reject(new Error("Web Audio unavailable"));
+  }
+
+  sfxState.loading[kind] = fetch(src, { cache: "force-cache" })
+    .then(response => {
+      if (!response.ok) throw new Error("Sound file not found: " + src);
+      return response.arrayBuffer();
+    })
+    .then(arrayBuffer => decodeSfxAudio(ctx, arrayBuffer))
+    .then(buffer => {
+      sfxState.buffers[kind] = buffer;
+      return buffer;
+    })
+    .catch(err => {
+      /*
+        If the HTML is opened directly as file://, some browsers block fetch() for
+        neighbouring files. Fall back to pooled HTMLAudioElement playback, which
+        still works when the MP3 files are in the same folder as this HTML file.
+      */
+      sfxState.forceHtmlFallback = true;
+      throw err;
+    })
+    .finally(() => {
+      delete sfxState.loading[kind];
+    });
+
+  return sfxState.loading[kind];
+}
+
+function prepareHtmlSfxPool(kind) {
+  if (sfxState.htmlPools[kind]) return sfxState.htmlPools[kind];
+  const src = SFX_FILES[kind];
+  const size = kind === "explosion" ? 4 : 2;
+  const pool = [];
+
+  for (let i = 0; i < size; i++) {
+    const audio = new Audio(src);
+    audio.preload = "auto";
+    audio.volume = SFX_SETTINGS[kind]?.volume ?? 0.45;
+    audio.load();
+    pool.push(audio);
+  }
+
+  sfxState.htmlPools[kind] = pool;
+  return pool;
+}
+
+function unlockHtmlSfxFallback() {
+  Object.keys(SFX_FILES).forEach(kind => {
+    const pool = prepareHtmlSfxPool(kind);
+    const audio = pool[0];
+    if (!audio || audio.dataset.unlocked === "1") return;
+    audio.dataset.unlocked = "1";
+
+    try {
+      audio.muted = true;
+      const attempt = audio.play();
+      if (attempt && typeof attempt.then === "function") {
+        attempt.then(() => {
+          audio.pause();
+          audio.currentTime = 0;
+          audio.muted = false;
+        }).catch(() => {
+          audio.muted = false;
+        });
+      } else {
+        audio.pause();
+        audio.currentTime = 0;
+        audio.muted = false;
+      }
+    } catch (err) {
+      audio.muted = false;
+    }
+  });
+}
+
+function canPlaySfx(kind, options = {}) {
+  const now = performance.now();
+  const settings = SFX_SETTINGS[kind];
+  if (!settings) return false;
+
+  if (kind === "explosion" && now < sfxState.priorityBlockUntil && !options.force) return false;
+  if (now - (sfxState.lastPlayed[kind] || 0) < settings.cooldownMs && !options.force) return false;
+  if ((sfxState.active[kind] || 0) >= settings.maxActive && !options.force) return false;
+
+  if (kind === "explosion" && Number.isFinite(options.x) && Number.isFinite(options.y)) {
+    const spot = sfxState.lastExplosionSpot;
+    const nearSameSpot = Math.hypot(options.x - spot.x, options.y - spot.y) <= settings.sameSpotRadius;
+    if (nearSameSpot && now - spot.at < settings.sameSpotCooldownMs && !options.force) return false;
+    sfxState.lastExplosionSpot = { x: options.x, y: options.y, at: now };
+  }
+
+  sfxState.lastPlayed[kind] = now;
+  return true;
+}
+
+function trackSfxPlayback(kind, source, activeMs) {
+  sfxState.active[kind] = (sfxState.active[kind] || 0) + 1;
+  let cleaned = false;
+
+  const cleanup = () => {
+    if (cleaned) return;
+    cleaned = true;
+    sfxState.active[kind] = Math.max(0, (sfxState.active[kind] || 0) - 1);
+    if (source && sfxState.sources[kind]) sfxState.sources[kind].delete(source);
+  };
+
+  if (source && sfxState.sources[kind]) sfxState.sources[kind].add(source);
+  setTimeout(cleanup, activeMs + 120);
+  return cleanup;
+}
+
+function playSfxBuffer(kind, buffer, volume) {
+  const ctx = getSfxContext();
+  if (!ctx || !buffer) return;
+
+  const source = ctx.createBufferSource();
+  const gain = ctx.createGain();
+  gain.gain.value = volume;
+  source.buffer = buffer;
+  source.connect(gain);
+  gain.connect(ctx.destination);
+
+  const cleanup = trackSfxPlayback(kind, source, SFX_SETTINGS[kind].activeMs);
+  source.onended = cleanup;
+
+  try {
+    source.start(0);
+  } catch (err) {
+    cleanup();
+  }
+}
+
+function playHtmlSfx(kind, volume) {
+  const pool = prepareHtmlSfxPool(kind);
+  let audio = pool.find(item => item.paused || item.ended);
+  if (!audio) audio = pool[0];
+  if (!audio) return;
+
+  try {
+    audio.pause();
+    audio.currentTime = 0;
+    audio.volume = volume;
+
+    const cleanup = trackSfxPlayback(kind, null, SFX_SETTINGS[kind].activeMs);
+    audio.addEventListener("ended", cleanup, { once: true });
+
+    const started = audio.play();
+    if (started && typeof started.catch === "function") {
+      started.catch(() => cleanup());
+    }
+  } catch (err) {}
+}
+
+function stopSfxKind(kind) {
+  if (sfxState.sources[kind]) {
+    [...sfxState.sources[kind]].forEach(source => {
+      try { source.stop(0); } catch (err) {}
+    });
+    sfxState.sources[kind].clear();
+  }
+
+  const pool = sfxState.htmlPools[kind] || [];
+  pool.forEach(audio => {
+    try {
+      audio.pause();
+      audio.currentTime = 0;
+    } catch (err) {}
+  });
+
+  sfxState.active[kind] = 0;
+}
+
+function stopLowerPrioritySfx(kind) {
+  if (kind === "bomb") {
+    stopSfxKind("explosion");
+    stopSfxKind("ufo");
+    return;
+  }
+
+  if (kind === "ufo") {
+    stopSfxKind("explosion");
+  }
+}
+
+function playGameSfx(kind, options = {}) {
+  const settings = SFX_SETTINGS[kind];
+  if (!settings) return;
+
+  unlockSfx();
+  if (!canPlaySfx(kind, options)) return;
+
+  if (settings.priorityBlockMs) {
+    sfxState.priorityBlockUntil = Math.max(sfxState.priorityBlockUntil, performance.now() + settings.priorityBlockMs);
+    stopLowerPrioritySfx(kind);
+  }
+
+  const scale = Number.isFinite(options.scale) ? Math.max(0.35, Math.min(1, options.scale)) : 1;
+  const volume = Math.max(0, Math.min(1, settings.volume * scale));
+
+  if (sfxState.forceHtmlFallback || !browserSupportsWebAudio()) {
+    playHtmlSfx(kind, volume);
+    return;
+  }
+
+  loadSfxBuffer(kind)
+    .then(buffer => playSfxBuffer(kind, buffer, volume))
+    .catch(() => playHtmlSfx(kind, volume));
+}
+
+
+const SAVE_VERSION = 2;
+const SAVE_KEY = "meatEorBlaster.checkpoint.v2";
+const SAVE_MIRROR_KEY = "meatEorBlaster.checkpoint.mirror.v2";
+const SAVE_SALT = ["Meat", "eor", "Zaqxen", "Rei", "Mark", "Morgan", "local", "checkpoint"].join("|");
+let lastPeriodicSaveAt = 0;
+let lastSaveProblem = "";
+
+function makeRunId() {
+  const rand = Math.floor(Math.random() * 0x7fffffff).toString(36);
+  return Date.now().toString(36) + "-" + rand;
+}
+
+function clampInt(value, min, max, fallback) {
+  const n = Number(value);
+  if (!Number.isFinite(n)) return fallback;
+  return Math.max(min, Math.min(max, Math.trunc(n)));
+}
+
+function formatExactNumber(value) {
+  const n = Number(value);
+  if (!Number.isFinite(n)) return "0";
+  return Math.trunc(n).toLocaleString("en-US");
+}
+
+function formatCompactNumber(value) {
+  const n = Number(value);
+  if (!Number.isFinite(n)) return "0";
+  const sign = n < 0 ? "-" : "";
+  const abs = Math.abs(Math.trunc(n));
+  if (abs < 1000) return sign + String(abs);
+
+  const units = [
+    { value: 1000000000000, suffix: "T" },
+    { value: 1000000000, suffix: "B" },
+    { value: 1000000, suffix: "M" },
+    { value: 1000, suffix: "K" }
+  ];
+
+  for (let i = 0; i < units.length; i++) {
+    const unit = units[i];
+    if (abs >= unit.value) {
+      let rounded = Math.round((abs / unit.value) * 10) / 10;
+      if (rounded >= 1000 && i > 0) {
+        const next = units[i - 1];
+        rounded = Math.round((abs / next.value) * 10) / 10;
+        return sign + rounded.toFixed(1) + next.suffix;
+      }
+      return sign + rounded.toFixed(1) + unit.suffix;
+    }
+  }
+
+  return sign + String(abs);
+}
+
+function formatCompactPair(a, b) {
+  return formatCompactNumber(a) + "/" + formatCompactNumber(b);
+}
+
+
+function canonicalStringify(value) {
+  if (value === null || typeof value !== "object") return JSON.stringify(value);
+  if (Array.isArray(value)) return "[" + value.map(canonicalStringify).join(",") + "]";
+  return "{" + Object.keys(value).sort().map(key => JSON.stringify(key) + ":" + canonicalStringify(value[key])).join(",") + "}";
+}
+
+function tamperHash(input, seed = 0x4d454154) {
+  let h1 = 0xdeadbeef ^ seed;
+  let h2 = 0x41c6ce57 ^ seed;
+  for (let i = 0; i < input.length; i++) {
+    const ch = input.charCodeAt(i);
+    h1 = Math.imul(h1 ^ ch, 2654435761);
+    h2 = Math.imul(h2 ^ ch, 1597334677);
+  }
+  h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+  h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+  return ((h2 >>> 0).toString(36).padStart(7, "0") + (h1 >>> 0).toString(36).padStart(7, "0"));
+}
+
+function signSavePayload(payload) {
+  const important = [
+    payload.v,
+    payload.runId,
+    payload.level,
+    payload.difficultyLevel,
+    payload.cycle,
+    payload.hardMode ? 1 : 0,
+    payload.lives,
+    payload.coins,
+    payload.score,
+    payload.missedTargets,
+    payload.missedUfos,
+    payload.ufoCaught,
+    payload.saveContinueCount || 0,
+    payload.dangerContinueCount || 0,
+    payload.lastThreatGap,
+    payload.savedAt
+  ].join("|");
+  return tamperHash(canonicalStringify(payload) + "|" + SAVE_SALT + "|" + important, 0x5a415158);
+}
+
+function validUniqueIds(values, allowedIds, requiredId) {
+  const allowed = new Set(allowedIds);
+  const out = [];
+  for (const id of Array.isArray(values) ? values : []) {
+    if (allowed.has(id) && !out.includes(id)) out.push(id);
+  }
+  if (requiredId && allowed.has(requiredId) && !out.includes(requiredId)) out.unshift(requiredId);
+  return out;
+}
+
+function expectedCycleForLevel(level) {
+  return Math.floor((Math.max(1, level) - 1) / MAX_LEVEL) + 1;
+}
+
+function expectedDifficultyForLevel(level) {
+  return ((Math.max(1, level) - 1) % MAX_LEVEL) + 1;
+}
+
+function normalizeSavePayload(raw) {
+  if (!raw || raw.game !== "meat-eor-blaster" || raw.v !== SAVE_VERSION) throw new Error("Unsupported save version.");
+
+  const level = clampInt(raw.level, 1, 999999, 1);
+  const expectedCycle = expectedCycleForLevel(level);
+  const expectedDifficulty = expectedDifficultyForLevel(level);
+  const difficultyLevel = clampInt(raw.difficultyLevel, 1, MAX_LEVEL, expectedDifficulty);
+  const cycle = clampInt(raw.cycle, 1, 999999, expectedCycle);
+  if (difficultyLevel !== expectedDifficulty || cycle !== expectedCycle) throw new Error("Level checkpoint mismatch.");
+
+  const effectIds = explosionEffects.map(e => e.id);
+  const trailIds = rocketTrails.map(t => t.id);
+  const ownedEffects = validUniqueIds(raw.ownedEffects, effectIds, "starter");
+  const ownedTrails = validUniqueIds(raw.ownedTrails, trailIds, "tiny");
+  const selectedEffect = ownedEffects.includes(raw.selectedEffect) ? raw.selectedEffect : "starter";
+  const selectedTrail = ownedTrails.includes(raw.selectedTrail) ? raw.selectedTrail : "tiny";
+
+  const upgrades = raw.upgrades || {};
+  const stats = raw.stats || {};
+  const payload = {
+    v: SAVE_VERSION,
+    game: "meat-eor-blaster",
+    runId: String(raw.runId || makeRunId()).slice(0, 64),
+    savedAt: clampInt(raw.savedAt, 1, 4102444800000, Date.now()),
+    level,
+    difficultyLevel,
+    cycle,
+    hardMode: !!raw.hardMode,
+    playerName: String(raw.playerName || "Player").slice(0, 16) || "Player",
+    liteMode: !!raw.liteMode,
+    activePlayMs: clampInt(raw.activePlayMs, 0, 9999999999, 0),
+    lives: clampInt(raw.lives, 1, 9999, 5),
+    coins: clampInt(raw.coins, -999999999, 999999999, 0),
+    score: clampInt(raw.score, 0, 9999999999, 0),
+    nextReady: !!raw.nextReady,
+    ufoIntroSeen: !!raw.ufoIntroSeen,
+    ufoCaught: clampInt(raw.ufoCaught, 0, 999999, 0),
+    ufoLivesGained: clampInt(raw.ufoLivesGained, 0, 999999, 0),
+    stats: {
+      steak: clampInt(stats.steak, 0, 9999999, 0),
+      chicken: clampInt(stats.chicken, 0, 9999999, 0),
+      rib: clampInt(stats.rib, 0, 9999999, 0),
+      meteor: clampInt(stats.meteor, 0, 9999999, 0)
+    },
+    missedTargets: clampInt(raw.missedTargets, 0, 9999999, 0),
+    missedUfos: clampInt(raw.missedUfos, 0, 9999999, 0),
+    saveContinueCount: clampInt(raw.saveContinueCount, 0, 999999, 0),
+    dangerContinueCount: clampInt(raw.dangerContinueCount, 0, 999999, 0),
+    lastDangerContinueGap: clampInt(raw.lastDangerContinueGap, 0, 999999, 0),
+    lastDangerContinueKind: String(raw.lastDangerContinueKind || "").slice(0, 32),
+    lastThreatGap: clampInt(raw.lastThreatGap, -9999, 999999, 999999),
+    lastThreatThreshold: clampInt(raw.lastThreatThreshold, 1, 9999, 120),
+    lastThreatKind: String(raw.lastThreatKind || "none").slice(0, 32),
+    lastThreatRisk: clampInt(raw.lastThreatRisk, 0, 100, 0),
+    upgrades: {
+      rocketSize: clampInt(upgrades.rocketSize, 1, MAX_ROCKET_SIZE, 1),
+      missiles: clampInt(upgrades.missiles, 1, 4, 1),
+      trailLength: clampInt(upgrades.trailLength, 1, 7, 1)
+    },
+    ownedEffects,
+    selectedEffect,
+    ownedTrails,
+    selectedTrail
+  };
+
+  if (!payload.ownedEffects.includes(payload.selectedEffect) || !payload.ownedTrails.includes(payload.selectedTrail)) {
+    throw new Error("Selected item not owned.");
+  }
+
+  return payload;
+}
+
+
+function activeSaveThreatSnapshot() {
+  const threshold = Math.round(Math.max(72, Math.min(170, viewportHeight() * 0.17)));
+  const groundTop = viewportHeight() - (ground ? ground.offsetHeight : 70);
+  let best = {
+    gap: 999999,
+    threshold,
+    kind: "none",
+    risk: 0
+  };
+
+  for (const obj of Array.isArray(state.objects) ? state.objects : []) {
+    if (!obj || obj.counted || obj.type === "bomb" || obj.frozen) continue;
+    const bottom = (obj.y || 0) + (obj.size || 0);
+    const gap = Math.round(groundTop - bottom);
+    if (gap < best.gap) {
+      best = {
+        gap,
+        threshold,
+        kind: obj.emoji || obj.type || "target",
+        risk: Math.max(0, Math.min(100, Math.round((1 - gap / threshold) * 100)))
+      };
+    }
+  }
+
+  for (const ufo of Array.isArray(state.ufos) ? state.ufos : []) {
+    if (!ufo || ufo.destroyed || ufo.frozen) continue;
+    const remaining = ufo.escaping ? 0 : Math.max(0, (ufo.roamTime || 0) - (ufo.age || 0));
+    const risk = ufo.escaping ? 100 : remaining <= 1.15 ? Math.round((1.15 - remaining) / 1.15 * 100) : 0;
+    if (risk >= 82 && best.gap > threshold) {
+      best = {
+        gap: 0,
+        threshold,
+        kind: "UFO escape",
+        risk
+      };
+    }
+  }
+
+  if (best.gap === 999999) best.gap = 999999;
+  return best;
+}
+
+function savedThreatWasDangerous(payload) {
+  if (!payload || payload.nextReady) return false;
+  const gap = Number(payload.lastThreatGap);
+  const threshold = Number(payload.lastThreatThreshold || 0);
+  if (!Number.isFinite(gap) || !Number.isFinite(threshold) || threshold <= 0) return false;
+  return gap <= threshold;
+}
+
+function savedThreatLabel(payload) {
+  if (!payload || !Number.isFinite(Number(payload.lastThreatGap)) || Number(payload.lastThreatGap) >= 999999) return "No falling target near the ground.";
+  const kind = payload.lastThreatKind && payload.lastThreatKind !== "none" ? payload.lastThreatKind : "target";
+  const gap = Math.max(0, Number(payload.lastThreatGap));
+  return `${kind} was about ${Math.round(gap)}px from the ground when last saved.`;
+}
+
+function buildSavePayload() {
+  if (!state.runId) state.runId = makeRunId();
+  const level = clampInt(state.level, 1, 999999, 1);
+  const threat = activeSaveThreatSnapshot();
+  return normalizeSavePayload({
+    v: SAVE_VERSION,
+    game: "meat-eor-blaster",
+    runId: state.runId,
+    savedAt: Date.now(),
+    level,
+    difficultyLevel: expectedDifficultyForLevel(level),
+    cycle: expectedCycleForLevel(level),
+    hardMode: !!state.hardMode,
+    playerName: state.playerName || "Player",
+    liteMode: !!state.liteMode,
+    activePlayMs: state.activePlayMs || 0,
+    lives: state.lives,
+    coins: state.coins,
+    score: state.score,
+    nextReady: !!state.nextReady,
+    ufoIntroSeen: !!state.ufoIntroSeen,
+    ufoCaught: state.ufoCaught || 0,
+    ufoLivesGained: state.ufoLivesGained || 0,
+    stats: state.stats || {},
+    missedTargets: state.missedTargets || 0,
+    missedUfos: state.missedUfos || 0,
+    saveContinueCount: state.saveContinueCount || 0,
+    dangerContinueCount: state.dangerContinueCount || 0,
+    lastDangerContinueGap: state.lastDangerContinueGap || 0,
+    lastDangerContinueKind: state.lastDangerContinueKind || "",
+    lastThreatGap: threat.gap,
+    lastThreatThreshold: threat.threshold,
+    lastThreatKind: threat.kind,
+    lastThreatRisk: threat.risk,
+    upgrades: state.upgrades || {},
+    ownedEffects: state.ownedEffects || ["starter"],
+    selectedEffect: state.selectedEffect || "starter",
+    ownedTrails: state.ownedTrails || ["tiny"],
+    selectedTrail: state.selectedTrail || "tiny"
+  });
+}
+
+function makeSaveEnvelope(payload) {
+  const sig = signSavePayload(payload);
+  return {
+    payload,
+    sig,
+    guard: tamperHash(sig + "|" + payload.runId + "|" + payload.savedAt + "|" + SAVE_SALT, 0x524549)
+  };
+}
+
+function validateSaveEnvelope(envelope) {
+  if (!envelope || typeof envelope !== "object") throw new Error("Missing save envelope.");
+  const payload = normalizeSavePayload(envelope.payload);
+  const sig = signSavePayload(payload);
+  const guard = tamperHash(sig + "|" + payload.runId + "|" + payload.savedAt + "|" + SAVE_SALT, 0x524549);
+  if (sig !== envelope.sig || guard !== envelope.guard) throw new Error("Save signature check failed.");
+  return payload;
+}
+
+function readSaveFromKey(key) {
+  try {
+    const raw = localStorage.getItem(key);
+    if (!raw) return null;
+    return validateSaveEnvelope(JSON.parse(raw));
+  } catch (err) {
+    lastSaveProblem = err && err.message ? err.message : "Save could not be read.";
+    return { invalid: true };
+  }
+}
+
+function readSavedCheckpoint() {
+  let foundInvalid = false;
+  const candidates = [readSaveFromKey(SAVE_KEY), readSaveFromKey(SAVE_MIRROR_KEY)].filter(Boolean);
+  const valid = [];
+
+  for (const item of candidates) {
+    if (item.invalid) foundInvalid = true;
+    else valid.push(item);
+  }
+
+  if (!valid.length) return { payload: null, invalid: foundInvalid };
+  valid.sort((a, b) => (b.savedAt || 0) - (a.savedAt || 0));
+  return { payload: valid[0], invalid: foundInvalid };
+}
+
+function saveCheckpoint(reason = "auto") {
+  if (!state.running || state.gameOverShown) return false;
+  try {
+    const payload = buildSavePayload();
+    const envelope = makeSaveEnvelope(payload);
+    const serialized = JSON.stringify(envelope);
+    localStorage.setItem(SAVE_KEY, serialized);
+    localStorage.setItem(SAVE_MIRROR_KEY, serialized);
+    lastSaveProblem = "";
+    return true;
+  } catch (err) {
+    lastSaveProblem = err && err.message ? err.message : "Save failed.";
+    return false;
+  }
+}
+
+function autoSaveCheckpoint(reason = "auto") {
+  if (!state.running || state.gameOverShown) return false;
+  return saveCheckpoint(reason);
+}
+
+function periodicAutoSave(now = performance.now()) {
+  if (!state.running || state.gameOverShown) return;
+  if (now - lastPeriodicSaveAt < 6000) return;
+  lastPeriodicSaveAt = now;
+  saveCheckpoint("periodic");
+}
+
+function clearSavedCheckpoint() {
+  try {
+    localStorage.removeItem(SAVE_KEY);
+    localStorage.removeItem(SAVE_MIRROR_KEY);
+  } catch (err) {}
+}
+
+function savedRunSummary(payload) {
+  if (!payload) return "";
+  const mode = payload.hardMode ? "Hard" : "Normal";
+  const status = payload.nextReady ? "level cleared" : "level start";
+  const continues = payload.saveContinueCount ? ` · ${formatCompactNumber(payload.saveContinueCount)} continue${payload.saveContinueCount === 1 ? "" : "s"}` : "";
+  const danger = payload.dangerContinueCount ? ` · ⚠️ ${formatCompactNumber(payload.dangerContinueCount)} danger` : "";
+  return `${mode} Mode · Level ${formatCompactNumber(payload.level)} · Run ${formatCompactNumber(payload.cycle)} · ${formatCompactNumber(payload.coins)} credits · ${formatCompactNumber(payload.score)} score · ${status}${continues}${danger}`;
+}
+
+function titleScreenHtml() {
+  const saved = readSavedCheckpoint();
+  const saveHtml = saved.payload ? `
+        <p><strong>Saved run found:</strong><br>${savedRunSummary(saved.payload)}</p>
+        <p style="font-size:12px;color:var(--muted);margin-top:-2px;">Continue restarts cleanly without live falling objects. Missed targets and missed UFOs already recorded do not roll back.</p>
+        ${savedThreatWasDangerous(saved.payload) ? `<p style="font-size:12px;color:#ffb23a;margin-top:-4px;">⚠️ Danger continue will be recorded: ${savedThreatLabel(saved.payload)}</p>` : ""}
+        <button onclick="continueSavedGame()">Continue Saved Run</button>
+        <button onclick="clearSaveAndRenderTitle()">Delete Save</button>
+      ` : saved.invalid ? `
+        <p><strong>Saved run blocked:</strong><br>The local save failed its integrity check and was ignored.</p>
+        <button onclick="clearSaveAndRenderTitle()">Clear Bad Save</button>
+      ` : "";
+
+  return `
+    <div class="card">
+      <h1>🥩 Meat-eor Blaster</h1>
+      <p>
+        Tap meat-eors and meteors before they land. Choose Normal or Hard Mode at the start.
+        Bonus UFOs appear after half of some levels. The UFO is piloted by <strong>Zaqxen Rei</strong>,
+        so it flies awkwardly, unstable, and random.
+      </p>
+      <div class="button-row">
+        ${saveHtml}
+        <button onclick="startGame(false)">Normal Mode</button>
+        <button onclick="startGame(true)">Hard Mode</button>
+        <button onclick="showHelp()">Help & Instructions</button>
+      </div>
+    </div>
+  `;
+}
+
+function renderTitleScreen() {
+  overlay.style.background = "rgba(0,0,0,.58)";
+  overlay.style.display = "grid";
+  overlay.innerHTML = titleScreenHtml();
+}
+
+window.clearSaveAndRenderTitle = function() {
+  clearSavedCheckpoint();
+  renderTitleScreen();
+  showMessage("Saved run deleted.");
+};
+
+window.continueSavedGame = function() {
+  unlockSfx();
+  const saved = readSavedCheckpoint();
+  if (!saved.payload) {
+    renderTitleScreen();
+    showMessage(saved.invalid ? "Save blocked: integrity check failed." : "No saved run found.");
+    return;
+  }
+
+  const payload = saved.payload;
+  const dangerContinue = savedThreatWasDangerous(payload);
+  const continuedCount = (payload.saveContinueCount || 0) + 1;
+  const dangerCount = (payload.dangerContinueCount || 0) + (dangerContinue ? 1 : 0);
+  clearField();
+  stopGameOverFireworks();
+  document.body.classList.toggle("hard-mode", !!payload.hardMode);
+
+  Object.assign(state, {
+    running: true,
+    paused: !!payload.nextReady,
+    level: payload.level,
+    difficultyLevel: payload.difficultyLevel,
+    cycle: payload.cycle,
+    hardMode: !!payload.hardMode,
+    playerName: payload.playerName || "Player",
+    liteMode: !!payload.liteMode,
+    runId: payload.runId || makeRunId(),
+    saveContinueCount: continuedCount,
+    dangerContinueCount: dangerCount,
+    lastDangerContinueGap: dangerContinue ? Math.max(0, payload.lastThreatGap || 0) : (payload.lastDangerContinueGap || 0),
+    lastDangerContinueKind: dangerContinue ? (payload.lastThreatKind || "target") : (payload.lastDangerContinueKind || ""),
+    activePlayMs: payload.activePlayMs || 0,
+    activeTimerLast: 0,
+    lives: payload.lives,
+    coins: payload.coins,
+    score: payload.score,
+    spawned: 0,
+    cleared: payload.nextReady ? waveTotalForLevel(payload.level) : 0,
+    total: waveTotalForLevel(payload.level),
+    objects: [],
+    rockets: [],
+    ufos: [],
+    lastTime: performance.now(),
+    spawnTimer: payload.nextReady ? 0 : spawnInterval(),
+    levelElapsed: 0,
+    completionGrace: 0,
+    bombsSpawned: 0,
+    bombQuota: bombQuotaForLevel(),
+    nextReady: !!payload.nextReady,
+    levelCompleteShown: !!payload.nextReady,
+    completingLevel: !!payload.nextReady,
+    gameOverShown: false,
+    ignoreViewportPauseUntil: performance.now() + 900,
+    ufoSpawnedThisLevel: false,
+    ufoIntroSeen: !!payload.ufoIntroSeen,
+    ufoIntroPending: false,
+    ufoCaught: payload.ufoCaught || 0,
+    ufoLivesGained: payload.ufoLivesGained || 0,
+    bombImmunity: 0,
+    bombImmunitySpentCredits: 0,
+    stats: { ...payload.stats },
+    missedTargets: payload.missedTargets || 0,
+    missedUfos: payload.missedUfos || 0,
+    upgrades: { ...payload.upgrades },
+    ownedEffects: [...payload.ownedEffects],
+    selectedEffect: payload.selectedEffect,
+    ownedTrails: [...payload.ownedTrails],
+    selectedTrail: payload.selectedTrail
+  });
+
+  prepareUfoForLevel();
+  setNextButtonVisible(false);
+  setPauseButtonNormal();
+  overlay.style.background = "rgba(0,0,0,.58)";
+  updateUI();
+  saveCheckpoint("load");
+
+  if (payload.nextReady) {
+    showLevelComplete();
+  } else {
+    overlay.style.display = "none";
+    state.paused = false;
+    state.lastTime = performance.now();
+    resetActiveTimer();
+    showMessage(dangerContinue ? "Saved run loaded. Danger continue recorded." : "Saved run loaded. Restarting Level " + state.level + ".");
+  }
+
+  requestAnimationFrame(loop);
+};
+
+function updateUI() {
+  state.bombImmunity = bombImmunityCount();
+  ui.level.textContent = formatCompactNumber(state.level);
+  ui.cycle.textContent = formatCompactNumber(state.cycle);
+  ui.lives.textContent = formatCompactNumber(state.lives);
+  ui.coins.textContent = formatCompactNumber(state.coins);
+  ui.cleared.textContent = formatCompactNumber(state.cleared);
+  ui.total.textContent = formatCompactNumber(state.total);
+  updateGroundVisual();
+  autoSaveCheckpoint("ui");
+}
+
+function lerpColor(a, b, t) {
+  const ar = parseInt(a.slice(1, 3), 16);
+  const ag = parseInt(a.slice(3, 5), 16);
+  const ab = parseInt(a.slice(5, 7), 16);
+  const br = parseInt(b.slice(1, 3), 16);
+  const bg = parseInt(b.slice(3, 5), 16);
+  const bb = parseInt(b.slice(5, 7), 16);
+  const rr = Math.round(ar + (br - ar) * t).toString(16).padStart(2, "0");
+  const rg = Math.round(ag + (bg - ag) * t).toString(16).padStart(2, "0");
+  const rb = Math.round(ab + (bb - ab) * t).toString(16).padStart(2, "0");
+  return "#" + rr + rg + rb;
+}
+
+function updateGroundVisual() {
+  if (!ground) return;
+
+  const lives = Math.max(0, state.lives || 0);
+  const ratio = Math.max(0, Math.min(1, (lives - 1) / 11));
+
+  const top = lerpColor("#5a0c0c", "#5f8f2f", ratio);
+  const mid = lerpColor("#751313", "#2f6d22", ratio);
+  const bot = lerpColor("#2a0505", "#13370f", ratio);
+  const border = lerpColor("#ff2d22", "#9cd65b", ratio);
+
+  ground.style.background = `linear-gradient(to top, ${bot}, ${mid} 58%, ${top})`;
+  ground.style.borderTopColor = border;
+  ground.style.boxShadow = lives <= 1
+    ? "0 -16px 32px rgba(255,45,34,.35)"
+    : lives >= 12
+      ? "0 -18px 34px rgba(92,220,80,.22)"
+      : "0 -16px 30px rgba(0,0,0,.52)";
+
+  renderGroundPlants(lives);
+}
+
+function renderGroundPlants(lives) {
+  if (!ground) return;
+
+  let desired = 0;
+  if (lives >= 8) desired = Math.min(6, lives - 6);
+  if (lives >= 12) desired = Math.min(16, 6 + Math.floor((lives - 11) * 1.4));
+  if (lives >= 20) desired = Math.min(28, 18 + Math.floor((lives - 20) * 0.7));
+
+  const current = Number(ground.dataset.plantCount || 0);
+  if (current === desired) return;
+
+  ground.querySelectorAll(".ground-plant").forEach(el => el.remove());
+  ground.dataset.plantCount = String(desired);
+
+  if (desired <= 0) return;
+
+  const flowers = ["🌱", "🌷", "🌼", "🌻", "🌸"];
+  const trees = ["🌳", "🌲", "🌴"];
+  const plants = lives >= 14 ? flowers.concat(trees) : flowers;
+
+  for (let i = 0; i < desired; i++) {
+    const plant = document.createElement("span");
+    plant.className = "ground-plant";
+    const useTree = lives >= 14 && Math.random() < Math.min(0.5, (lives - 12) / 18);
+    plant.textContent = useTree ? trees[Math.floor(Math.random() * trees.length)] : flowers[Math.floor(Math.random() * flowers.length)];
+    plant.style.left = (2 + Math.random() * 96).toFixed(2) + "%";
+    plant.style.bottom = (10 + Math.random() * 42).toFixed(1) + "px";
+    plant.style.fontSize = (useTree ? 24 + Math.random() * 18 : 15 + Math.random() * 13).toFixed(1) + "px";
+    plant.style.animationDelay = (Math.random() * 220).toFixed(0) + "ms";
+    ground.appendChild(plant);
+  }
+}
+
+
+
+function bombImmunityCount() {
+  /*
+    Bomb immunity is based only on current available credits.
+    Spending credits can reduce available immunity.
+  */
+  return Math.floor(Math.max(0, state.coins) / 1000);
+}
+
+function addCredits(amount) {
+  state.coins += amount;
+}
+
+function useBombImmunity() {
+  if (state.coins < 1000) return false;
+
+  state.coins -= 1000;
+  state.upgrades.missiles = Math.max(1, state.upgrades.missiles - 1);
+  state.upgrades.rocketSize = Math.max(1, state.upgrades.rocketSize - 1);
+  updateUI();
+  showMessage("🛡️ Bomb immunity used! -1000 credits, Rocket Size -1, Multi-Missile -1");
+  return true;
+}
+
+function setNextButtonVisible(visible) {
+  ui.nextBtn.style.display = "none";
+}
+
+function setPauseButtonNormal() {
+  if (ui && ui.pauseBtn) ui.pauseBtn.textContent = "Pause";
+}
+
+function showMessage(text) {
+  message.textContent = text;
+  message.classList.add("show");
+  clearTimeout(showMessage.timer);
+  showMessage.timer = setTimeout(() => message.classList.remove("show"), 1700);
+}
+
+function currentEffect() {
+  if (!state.selectedEffect) return null;
+  return explosionEffects.find(e => e.id === state.selectedEffect) || null;
+}
+
+
+function itemIndexById(list, id) {
+  return Math.max(0, list.findIndex(item => item.id === id));
+}
+
+function liteExplosionStyle(effect) {
+  const idx = itemIndexById(explosionEffects, effect?.id);
+  const max = Math.max(1, explosionEffects.length - 1);
+  const ratio = Math.min(1, Math.max(0, idx / max));
+
+  /*
+    Lite Mode has no particles. The circle itself intensifies by color:
+    white -> yellow -> light orange -> orange -> light red -> deep red.
+  */
+  const palette = [
+    { border: "#ffffff", glow: "rgba(255,255,255,.9)" },
+    { border: "#fff4a8", glow: "rgba(255,244,168,.9)" },
+    { border: "#ffd36a", glow: "rgba(255,211,106,.9)" },
+    { border: "#ff9f1c", glow: "rgba(255,159,28,.95)" },
+    { border: "#ff6b4a", glow: "rgba(255,107,74,.95)" },
+    { border: "#c9181d", glow: "rgba(201,24,29,.95)" }
+  ];
+
+  const p = palette[Math.min(palette.length - 1, Math.floor(ratio * palette.length))];
+  const lifeBonus = Math.floor(40 + ratio * 160);
+
+  return {
+    border: p.border,
+    shadow: `0 0 18px ${p.glow}, 0 0 ${24 + Math.floor(ratio * 26)}px ${p.border}, inset 0 0 18px ${p.glow}`,
+    lifeBonus
+  };
+}
+
+function liteTrailStyle(trail) {
+  const idx = itemIndexById(rocketTrails, trail?.id);
+  const max = Math.max(1, rocketTrails.length - 1);
+  const ratio = Math.min(1, Math.max(0, idx / max));
+  const length = 30 + state.upgrades.trailLength * 9 + idx * 12;
+  const height = 2 + Math.min(6, idx + Math.floor(state.upgrades.trailLength / 3));
+
+  /*
+    Line is anchored at the rocket end. It fades out toward the far tail.
+    Colors intensify as trail cosmetics/Trail Length improve.
+  */
+  const palette = [
+    "#ffffff",
+    "#fff4a8",
+    "#ffd36a",
+    "#ff9f1c",
+    "#ff6b4a",
+    "#c9181d"
+  ];
+
+  const color = palette[Math.min(palette.length - 1, Math.floor(ratio * palette.length))];
+  const hot = ratio >= 0.82 || state.upgrades.trailLength >= 7;
+  const mid = ratio >= 0.45;
+
+  return {
+    bg: hot
+      ? `linear-gradient(to right, rgba(255,255,255,0), rgba(255,244,168,.55), #ffffff, ${color})`
+      : mid
+        ? `linear-gradient(to right, rgba(255,255,255,0), rgba(255,244,168,.55), ${color})`
+        : `linear-gradient(to right, rgba(255,255,255,0), ${color})`,
+    shadow: hot
+      ? `0 0 10px #ffffff, 0 0 18px ${color}`
+      : mid
+        ? `0 0 9px #fff4a8, 0 0 14px ${color}`
+        : `0 0 8px rgba(255,255,255,.85)`,
+    w: length + (hot ? 28 : mid ? 14 : 0),
+    h: height + (hot ? 2 : mid ? 1 : 0)
+  };
+}
+
+function createLiteTrailLine(x, y, backX, backY) {
+  const trail = currentTrail();
+  const lite = liteTrailStyle(trail);
+  const line = document.createElement("div");
+  const angle = Math.atan2(-backY, -backX);
+  const life = 90 + state.upgrades.trailLength * 32;
+
+  line.className = "lite-trail-line";
+  line.style.setProperty("--x", x + "px");
+  line.style.setProperty("--y", y + "px");
+  line.style.setProperty("--w", lite.w + "px");
+  line.style.setProperty("--h", lite.h + "px");
+  line.style.setProperty("--bg", lite.bg);
+  line.style.setProperty("--shadow", lite.shadow);
+  line.style.setProperty("--angle", angle + "rad");
+  line.style.setProperty("--life", life + "ms");
+
+  game.appendChild(line);
+  setTimeout(() => line.remove(), life + 50);
+}
+
+
+function currentTrail() {
+  return rocketTrails.find(t => t.id === state.selectedTrail) || rocketTrails[0];
+}
+
+function initStarfield() {
+  const field = document.getElementById("starfield");
+  field.innerHTML = "";
+  const area = Math.max(viewportWidth() * viewportHeight(), 1);
+  const count = Math.min(170, Math.max(75, Math.floor(area / 6000)));
+  const cols = Math.ceil(Math.sqrt(count * viewportWidth() / Math.max(viewportHeight(), 1)));
+  const rows = Math.ceil(count / cols);
+
+  for (let i = 0; i < count; i++) {
+    const star = document.createElement("span");
+    const typeRoll = Math.random();
+    star.className = "star" + (typeRoll < 0.16 ? " warm" : typeRoll > 0.86 ? " cool" : "");
+    const col = i % cols;
+    const row = Math.floor(i / cols);
+    const x = ((col + Math.random()) / cols) * 100;
+    const y = ((row + Math.random()) / rows) * 130 - 18;
+    const size = 0.8 + Math.random() * (Math.random() < 0.12 ? 3.3 : 1.4);
+    const speed = 10 + Math.random() * 52;
+
+    star.style.setProperty("--x", x.toFixed(2) + "vw");
+    star.style.setProperty("--y", y.toFixed(2) + "vh");
+    star.style.setProperty("--s", size.toFixed(2) + "px");
+    star.style.setProperty("--o", (0.18 + Math.random() * 0.82).toFixed(2));
+    star.style.setProperty("--glow", (size * (2 + Math.random() * 6)).toFixed(2) + "px");
+    star.style.setProperty("--speed", speed.toFixed(2) + "s");
+    star.style.setProperty("--twinkle", (0.7 + Math.random() * 3.8).toFixed(2) + "s");
+    star.style.setProperty("--delay", (-Math.random() * speed).toFixed(2) + "s");
+    star.style.setProperty("--dx", (Math.random() * 120 - 60).toFixed(1) + "px");
+
+    field.appendChild(star);
+  }
+}
+
+function clearField() {
+  document.querySelectorAll(".falling,.rocket,.explosion,.crosshair,.miss-crosshair,.ufo,.trail-particle,.screen-boom").forEach(el => el.remove());
+  if (Array.isArray(ufoDrops)) ufoDrops = [];
+}
+
+function desiredFallTime() {
+  const raw = 5.85 - state.difficultyLevel * 0.18 - (state.cycle - 1) * 0.2 - (state.hardMode ? 0.42 : 0);
+  return Math.max(state.hardMode ? 1.85 : 2.35, raw);
+}
+
+function levelSpeed() {
+  const fallDistance = Math.max(280, viewportHeight() - ground.offsetHeight + 80);
+  return fallDistance / desiredFallTime();
+}
+
+function spawnInterval() {
+  const raw = 850 - state.difficultyLevel * 32 - (state.cycle - 1) * 24 - (state.hardMode ? 90 : 0);
+  return Math.max(state.hardMode ? 280 : 360, raw);
+}
+
+function waveTotalForLevel(level) {
+  /*
+    Total means required meat-eor/meteor targets only.
+    Bombs are extra hazards and do not count toward this target quota.
+    Displayed level keeps climbing forever, while difficultyLevel cycles every 12.
+  */
+  const base = 7 + state.difficultyLevel + Math.floor((state.cycle - 1) * 3);
+  const hardBonus = state.hardMode ? 4 + Math.floor(state.cycle * 1.5) : 0;
+  return Math.min(base + hardBonus, state.hardMode ? 46 : 34);
+}
+
+function bombQuotaForLevel() {
+  if (!state.hardMode && state.cycle <= 1) return 0;
+  const base = state.hardMode ? 1 + state.cycle + Math.floor(state.difficultyLevel / 3) : state.cycle + Math.floor(state.difficultyLevel / 4);
+  return Math.min(base, state.hardMode ? 12 : 7);
+}
+
+function blastRadius() {
+  const effect = currentEffect();
+  const visualBonus = effect ? effect.distanceBonus * 0.18 : 0;
+  return 16 + state.upgrades.rocketSize * 16 + visualBonus;
+}
+
+function rocketFontSize() {
+  /*
+    Bigger Rocket Size should visibly mean bigger rocket and bigger blast.
+    Approximate visual size tracks blast radius growth.
+  */
+  return Math.min(78, 18 + state.upgrades.rocketSize * 8.5);
+}
+
+function prepareUfoForLevel() {
+  if (state.level === 1 && state.cycle === 1 && !state.ufoIntroSeen) {
+    state.ufoWillAppear = true;
+    state.ufoIntroPending = true;
+    state.ufoDelay = 0;
+    return;
+  }
+
+  const chance = Math.min(0.28 + state.cycle * 0.04 + Math.floor(state.level / 5) * 0.06, 0.58);
+  state.ufoWillAppear = Math.random() < chance;
+  state.ufoIntroPending = false;
+  state.ufoDelay = 0;
+}
+
+
+window.showHelp = function(source = "title") {
+  const fromPause = source === "pause" || (state.running && state.paused);
+  const actionButtons = fromPause
+    ? `<button onclick="showPauseLegend()">Back to Pause</button><button onclick="resumeFromPauseLegend()">Resume</button>`
+    : `<button onclick="backToTitle()">Back</button><button onclick="startGame()">Start Game</button>`;
+
+  if (state.running) state.paused = true;
+  overlay.style.background = "rgba(0,0,0,.58)";
+  overlay.style.display = "grid";
+  overlay.innerHTML = `
+    <div class="card">
+      <h1>How to Play</h1>
+      <div class="help-list">
+
+        <div><strong>🥩 Steak Meat-eor</strong><br>Destroy for 3 credits. Counts toward your final meat collection.</div>
+        <div><strong>🍗 Chicken Meat-eor</strong><br>Destroy for 3 credits. Counts toward your final chicken collection.</div>
+        <div><strong>🍖 Rib Meat-eor</strong><br>Destroy for 3 credits. Counts toward your final rib collection.</div>
+        <div><strong>☄️ Meteor</strong><br>Destroy for 5 credits. Meteors are worth more than meat-eors.</div>
+        <div><strong>💣 Bomb</strong><br>Normal Mode: appears after level 12 difficulty reset. Hard Mode: appears from level 1. Bombs are extra hazards and do not count as targets.</div>
+        <div><strong>🛡️ Bomb Immunity</strong><br>Every 1000 current available credits gives 1 bomb immunity. If you spend credits, available immunity can go down. If you tap a bomb by accident, immunity saves you, but costs 1000 credits and lowers Rocket Size and Multi-Missile by 1.</div>
+        <div><strong>🔥 Hard Mode</strong><br>Selectable only at the beginning. Red theme, faster falling objects, more targets, and more bombs from level 1.</div>
+        <div><strong>🛸 UFO Bonus</strong><br>Appears randomly after half of some levels. Tap to break shields. Capturing it gives a big credit reward and extra lives.</div>
+        <div><strong>🔢 Compact Numbers</strong><br>HUD and final result numbers shorten after 1000, for example 1000 becomes 1.0K and 1000000 becomes 1.0M. Open the Shop to see the exact current credit total.</div>
+        <div><strong>🔪🔨🔧 UFO Droppings from Level 30</strong><br>Starting at level 30, UFOs can randomly drop knives, hammers, and wrenches while flying. These tool drops cannot be destroyed. If they hit the ground, you lose 1 life.</div>
+        <div><strong>🎰 Slot Machine Drop</strong><br>Near the end of a level-30+ UFO visit, a slot machine can drop. If it reaches the ground, it steals a random 100-1000 credits. Finish the level before UFO droppings land to clear them safely.</div>
+        <div><strong>❌ Miss Tap Marker</strong><br>If you tap empty space instead of a meat-eor, meteor, bomb, or UFO, a tiny red crosshair appears exactly where you tapped to show the missed click.</div>
+        <div><strong>💾 Local Save</strong><br>The browser saves your checkpoint locally. Continue starts cleanly without live falling objects. Credits, score, lives, upgrades, missed targets, and missed UFOs already recorded are kept and do not roll back. Edited saves are blocked by an integrity check. The final result also shows how many times a saved run was continued, including danger continues when the last saved falling target was close to the ground.</div>
+        <div><strong>🔊 Sound Effects</strong><br>Place the three MP3 files in the same folder as this HTML. The game uses cached explosion sounds for normal meat-eor/meteor blasts, the UFO reward explosion, and bomb game-over explosions. Normal blasts are throttled so Multi-Missile does not spam audio.</div>
+        <div><strong>Multi-Missile Tap</strong><br>For meteors: lets you tap the same locked target multiple times, launching more rockets. For UFOs: each tap removes shields equal to your Multi-Missile level. Mobile multi-touch is allowed, so be careful near bombs.</div>
+        <div><strong>Starter Explosion</strong><br>Your starter pack includes a white expanding circle so you can see the current blast radius.</div>
+        <div><strong>Rocket Size</strong><br>Increases blast radius and unlocks grander explosion effects.</div>
+        <div><strong>Trail Length</strong><br>Makes rocket trail particles fade slower, creating longer visible trails and unlocking stronger trail styles.</div>
+      </div>
+      <div class="button-row">
+        ${actionButtons}
+      </div>
+    </div>
+  `;
+};
+
+window.backToTitle = function() {
+  renderTitleScreen();
+};
+
+function startGame(hardMode = false) {
+  unlockSfx();
+  clearField();
+  stopGameOverFireworks();
+  document.body.classList.toggle("hard-mode", !!hardMode);
+
+  Object.assign(state, {
+    running: true,
+    paused: false,
+    level: 1,
+    difficultyLevel: 1,
+    cycle: 1,
+    hardMode: !!hardMode,
+    playerName: "Player",
+    liteMode: false,
+    runId: makeRunId(),
+    saveContinueCount: 0,
+    dangerContinueCount: 0,
+    lastDangerContinueGap: 0,
+    lastDangerContinueKind: "",
+    activePlayMs: 0,
+    activeTimerLast: 0,
+    lives: 5,
+    coins: 0,
+    score: 0,
+    spawned: 0,
+    cleared: 0,
+    total: waveTotalForLevel(1),
+    objects: [],
+    rockets: [],
+    ufos: [],
+    lastTime: performance.now(),
+    spawnTimer: 0,
+    levelElapsed: 0,
+    completionGrace: 0,
+    bombsSpawned: 0,
+    bombQuota: bombQuotaForLevel(),
+    nextReady: false,
+    levelCompleteShown: false,
+    completingLevel: false,
+    gameOverShown: false,
+    ignoreViewportPauseUntil: performance.now() + 900,
+    ufoSpawnedThisLevel: false,
+    ufoIntroSeen: false,
+    ufoIntroPending: false,
+    ufoCaught: 0,
+    ufoLivesGained: 0,
+    bombImmunity: 0,
+    bombImmunitySpentCredits: 0,
+    stats: { steak: 0, chicken: 0, rib: 0, meteor: 0 },
+    missedTargets: 0,
+    missedUfos: 0
+  });
+
+  prepareUfoForLevel();
+  setNextButtonVisible(false);
+  setPauseButtonNormal();
+  overlay.style.background = "rgba(0,0,0,.58)";
+  overlay.style.display = "none";
+  updateUI();
+  requestAnimationFrame(loop);
+}
+
+function startLevel() {
+  clearField();
+  stopGameOverFireworks();
+
+  Object.assign(state, {
+    paused: false,
+    spawned: 0,
+    cleared: 0,
+    total: waveTotalForLevel(state.level),
+    objects: [],
+    rockets: [],
+    ufos: [],
+    spawnTimer: spawnInterval(),
+    levelElapsed: 0,
+    completionGrace: 0,
+    bombsSpawned: 0,
+    bombQuota: bombQuotaForLevel(),
+    nextReady: false,
+    levelCompleteShown: false,
+    completingLevel: false,
+    ignoreViewportPauseUntil: performance.now() + 900,
+    ufoSpawnedThisLevel: false
+  });
+
+  prepareUfoForLevel();
+  setNextButtonVisible(false);
+  state.lastTime = performance.now();
+  resetActiveTimer();
+  overlay.style.background = "rgba(0,0,0,.58)";
+  overlay.style.display = "none";
+  setPauseButtonNormal();
+  updateUI();
+  showMessage("Level " + state.level + " started!");
+  if (state.bombQuota > 0) setTimeout(showBombWarning, 350);
+}
+
+
+function showBombWarning() {
+  if (!state.running || state.bombQuota <= 0) return;
+  state.paused = true;
+  overlay.style.background = "rgba(0,0,0,.58)";
+  overlay.style.display = "grid";
+  overlay.innerHTML = `
+    <div class="card bomb-warning">
+      <h1>💣 Bomb Warning</h1>
+      <p>
+        Difficulty reset is active. This level has <strong>${state.total}</strong> required targets,
+        plus up to <strong>${state.bombQuota}</strong> extra random bomb${state.bombQuota === 1 ? "" : "s"} that do not count as targets.
+      </p>
+      <p>
+        Do not tap bombs. Explosion radius will not set them off, but direct taps will end the game unless you have bomb immunity. Every 1000 current available credits gives 1 immunity; using it costs 1000 credits and reduces Rocket Size and Multi-Missile by 1.
+      </p>
+      <button onclick="continueAfterBombWarning()">Careful — Continue</button>
+    </div>
+  `;
+}
+window.continueAfterBombWarning = function() {
+  unlockSfx();
+  overlay.style.display = "none";
+  state.paused = false;
+  setPauseButtonNormal();
+  state.lastTime = performance.now();
+  resetActiveTimer();
+};
+
+function maxObjectsToSpawn() {
+  return state.total + state.bombQuota;
+}
+
+function shouldSpawnBomb() {
+  if (state.bombQuota <= 0 || state.bombsSpawned >= state.bombQuota || state.spawned < 2) return false;
+  return Math.random() < 0.2 + state.cycle * 0.03;
+}
+
+function spawnObject() {
+  if (state.spawned >= maxObjectsToSpawn()) return;
+
+  const nonBombClearedOrSpawned = state.objects.filter(o => o.type !== "bomb").length + state.cleared;
+  const mustSpawnBomb = nonBombClearedOrSpawned >= state.total && state.bombsSpawned < state.bombQuota;
+  const canSpawnNonBomb = nonBombClearedOrSpawned < state.total;
+  const isBomb = mustSpawnBomb || (!canSpawnNonBomb ? true : shouldSpawnBomb());
+  const isMeat = !isBomb && Math.random() < 0.68;
+
+  const el = document.createElement("div");
+  el.className = "falling " + (isBomb ? "bomb" : isMeat ? "meat" : "meteor");
+  const emoji = isBomb ? "💣" : isMeat ? meats[Math.floor(Math.random() * meats.length)] : "☄️";
+  el.textContent = emoji;
+
+  const size = Math.min(Math.max(viewportWidth() * 0.11, 42), 54);
+  const x = Math.random() * Math.max(1, viewportWidth() - size - 18) + 9;
+  const y = -70;
+
+  el.style.left = x + "px";
+  el.style.top = y + "px";
+
+  const obj = {
+    el,
+    x,
+    y,
+    size,
+    speed: levelSpeed() * (0.92 + Math.random() * 0.18),
+    reward: isBomb ? 0 : isMeat ? 3 : 5,
+    emoji,
+    type: isBomb ? "bomb" : isMeat ? "meat" : "meteor",
+    counted: false,
+    frozen: false,
+    lockedX: null,
+    lockedY: null,
+    crosshair: null,
+    rocketsLaunched: 0
+  };
+
+  el.addEventListener("pointerdown", e => {
+    e.stopPropagation();
+    updatePointer(e.clientX, e.clientY);
+    if (obj.type === "bomb") triggerBombGameOver();
+    else lockTarget(obj);
+  });
+
+  game.appendChild(el);
+  state.objects.push(obj);
+  state.spawned++;
+  if (isBomb) state.bombsSpawned++;
+}
+
+function lockTarget(obj) {
+  if (!state.running || state.paused || !obj || obj.counted) return;
+
+  if (!obj.frozen) {
+    obj.frozen = true;
+    obj.lockedX = obj.x + obj.size / 2;
+    obj.lockedY = obj.y + obj.size / 2;
+    obj.el.style.opacity = "0.88";
+    obj.el.style.animationPlayState = "paused";
+    obj.crosshair = createCrosshair(obj.lockedX, obj.lockedY);
+  }
+
+  if (obj.rocketsLaunched >= state.upgrades.missiles) {
+    return;
+  }
+
+  obj.rocketsLaunched++;
+  launchRocket(obj, obj.lockedX, obj.lockedY, false);
+}
+
+function createCrosshair(x, y) {
+  const ch = document.createElement("div");
+  ch.className = "crosshair";
+  ch.style.left = x + "px";
+  ch.style.top = y + "px";
+  game.appendChild(ch);
+  return ch;
+}
+
+function createMissCrosshair(x, y) {
+  if (!state.running || state.paused || overlay.style.display !== "none") return;
+
+  const ch = document.createElement("div");
+  ch.className = "miss-crosshair";
+  ch.style.left = x + "px";
+  ch.style.top = y + "px";
+  game.appendChild(ch);
+  setTimeout(() => ch.remove(), 650);
+}
+
+function launchRocket(target, tx, ty, isSpecialUfo = false) {
+  const rocket = document.createElement("div");
+  rocket.className = "rocket";
+  rocket.innerHTML = `<span class="body">🚀</span>`;
+
+  const startX = viewportWidth() / 2;
+  const startY = viewportHeight() - 74;
+
+  rocket.style.left = startX + "px";
+  rocket.style.top = startY + "px";
+  rocket.style.fontSize = (isSpecialUfo ? rocketFontSize() + 8 : rocketFontSize()) + "px";
+
+  game.appendChild(rocket);
+
+  state.rockets.push({
+    el: rocket,
+    x: startX,
+    y: startY,
+    lastX: startX,
+    lastY: startY,
+    tx,
+    ty,
+    target,
+    isSpecialUfo,
+    speed: isSpecialUfo ? 1500 : 900 + state.upgrades.rocketSize * 80,
+    trailTimer: 999
+  });
+}
+
+function createRocketTrailParticle(x, y, backX = 0, backY = 1, core = false) {
+  /*
+    Lite Mode intentionally has no particles.
+    It draws one simple fading line behind the rocket instead.
+  */
+  if (state.liteMode) {
+    if (core) createLiteTrailLine(x, y, backX, backY);
+    return;
+  }
+
+  const trail = currentTrail();
+  const p = document.createElement("div");
+  const color = trail.colors[Math.floor(Math.random() * trail.colors.length)];
+  const size = trail.particleSize + (core ? 2.5 : 0) + Math.random() * 2;
+  const life = 170 + state.upgrades.trailLength * 95 + trail.lifeBonus;
+  const sideX = -backY;
+  const sideY = backX;
+  const along = Math.random() * (8 + state.upgrades.trailLength * 7);
+  const side = (Math.random() - 0.5) * trail.spread;
+
+  const px = x + backX * along + sideX * side;
+  const py = y + backY * along + sideY * side;
+
+  p.className = "trail-particle" + (core ? " core" : "");
+  p.style.setProperty("--x", px + "px");
+  p.style.setProperty("--y", py + "px");
+  p.style.setProperty("--size", size + "px");
+  p.style.setProperty("--color", color);
+  p.style.setProperty("--life", life + "ms");
+  p.style.setProperty("--drift-x", (backX * (18 + Math.random() * 26) + (Math.random() - 0.5) * 8) + "px");
+  p.style.setProperty("--drift-y", (backY * (18 + Math.random() * 26) + (Math.random() - 0.5) * 8) + "px");
+
+  game.appendChild(p);
+  setTimeout(() => p.remove(), life + 80);
+}
+
+function updateObjects(dt) {
+  const groundTop = viewportHeight() - ground.offsetHeight;
+
+  state.objects = state.objects.filter(obj => {
+    if (!obj.frozen) {
+      obj.y += obj.speed * dt;
+      obj.el.style.top = obj.y + "px";
+    }
+
+    if (obj.crosshair) {
+      obj.crosshair.style.left = obj.lockedX + "px";
+      obj.crosshair.style.top = obj.lockedY + "px";
+    }
+
+    if (!obj.frozen && obj.y + obj.size >= groundTop) {
+      if (obj.counted) return false;
+      obj.counted = true;
+      if (obj.crosshair) obj.crosshair.remove();
+      obj.el.remove();
+
+      if (obj.type !== "bomb") {
+        state.lives--;
+        state.missedTargets++;
+        document.body.classList.add("damage-flash");
+        setTimeout(() => document.body.classList.remove("damage-flash"), 300);
+      }
+
+      if (obj.type !== "bomb") {
+        state.cleared++;
+      }
+      updateUI();
+
+      if (state.lives <= 0) gameOver();
+      else checkLevelComplete();
+
+      return false;
+    }
+
+    return true;
+  });
+}
+
+function updateRockets(dt, onlySpecial = false) {
+  state.rockets = state.rockets.filter(r => {
+    if (onlySpecial && !r.isSpecialUfo) return true;
+    if (!r.el || !document.body.contains(r.el)) return false;
+
+    const dx = r.tx - r.x;
+    const dy = r.ty - r.y;
+    const dist = Math.hypot(dx, dy) || 1;
+
+    const angle = Math.atan2(dy, dx);
+    r.el.style.transform = `rotate(${angle}rad)`;
+
+    if (dist < 28 + state.upgrades.rocketSize * 6) {
+      r.el.remove();
+
+      if (r.isSpecialUfo) {
+        specialUfoExplosion(r.tx, r.ty, r.target);
+        return false;
+      }
+
+      createExplosion(r.tx, r.ty);
+      applyBlastDamage(r.tx, r.ty);
+
+      if (r.target && !r.target.counted) {
+        destroyObject(r.target, true);
+      }
+
+      return false;
+    }
+
+    const step = Math.min(dist, r.speed * dt);
+    r.lastX = r.x;
+    r.lastY = r.y;
+    r.x += (dx / dist) * step;
+    r.y += (dy / dist) * step;
+
+    const moveDx = r.x - r.lastX;
+    const moveDy = r.y - r.lastY;
+    const moveDist = Math.hypot(moveDx, moveDy) || 1;
+    const backX = -moveDx / moveDist;
+    const backY = -moveDy / moveDist;
+
+    r.trailTimer += dt * 1000;
+    const trail = currentTrail();
+    const particleDelay = Math.max(16, 54 - trail.density * 4 - state.upgrades.trailLength * 2);
+
+    if (r.trailTimer >= particleDelay) {
+      r.trailTimer = 0;
+      const rocketBackOffset = (isFinite(parseFloat(r.el.style.fontSize)) ? parseFloat(r.el.style.fontSize) : rocketFontSize()) * 0.42;
+      const trailX = r.x + backX * rocketBackOffset;
+      const trailY = r.y + backY * rocketBackOffset;
+      createRocketTrailParticle(trailX, trailY, backX, backY, true);
+      const emitCount = state.liteMode ? 1 : trail.density;
+      for (let i = 0; i < emitCount; i++) createRocketTrailParticle(trailX, trailY, backX, backY, false);
+    }
+
+    r.el.style.left = r.x + "px";
+    r.el.style.top = r.y + "px";
+    return true;
+  });
+}
+
+function destroyObject(obj, reward) {
+  if (!obj || obj.counted) return;
+  obj.counted = true;
+  if (obj.crosshair) obj.crosshair.remove();
+  if (obj.el && document.body.contains(obj.el)) obj.el.remove();
+  state.objects = state.objects.filter(o => o !== obj);
+
+  if (reward) {
+    addCredits(obj.reward);
+    state.score += obj.reward * 10 + state.level * 2 + state.cycle * 5;
+
+    if (obj.type === "meteor") {
+      state.stats.meteor++;
+    } else if (obj.emoji === "🥩") {
+      state.stats.steak++;
+    } else if (obj.emoji === "🍗") {
+      state.stats.chicken++;
+    } else if (obj.emoji === "🍖") {
+      state.stats.rib++;
+    }
+  }
+
+  state.cleared++;
+  updateUI();
+  checkLevelComplete();
+}
+
+function applyBlastDamage(x, y) {
+  const effect = currentEffect();
+  if (!effect) return;
+  const radius = blastRadius();
+
+  [...state.objects].forEach(obj => {
+    if (!obj.el || !document.body.contains(obj.el) || obj.type === "bomb" || obj.counted) return;
+    const cx = obj.frozen ? obj.lockedX : obj.x + obj.size / 2;
+    const cy = obj.frozen ? obj.lockedY : obj.y + obj.size / 2;
+    if (Math.hypot(cx - x, cy - y) <= radius) {
+      destroyObject(obj, true);
+      createExplosion(cx, cy, 0.55, false);
+    }
+  });
+}
+
+function createExplosion(x, y, scale = 1, playSound = true) {
+  const effect = currentEffect();
+  if (!effect) return;
+  if (playSound) playGameSfx("explosion", { x, y, scale });
+
+  const wrap = document.createElement("div");
+  wrap.className = "explosion";
+  wrap.style.left = x + "px";
+  wrap.style.top = y + "px";
+
+  const liteModeExplosion = !!state.liteMode;
+  const lite = liteExplosionStyle(effect);
+  const ring = blastRadius() * 2.1 * scale;
+  const life = Math.floor((effect.life + (liteModeExplosion ? lite.lifeBonus : 0)) * scale);
+
+  const shock = document.createElement("div");
+  shock.className = "shockwave";
+  shock.style.borderColor = liteModeExplosion ? lite.border : (effect.colors[0] || "#ffffff");
+  shock.style.setProperty("--ring", ring + "px");
+  shock.style.setProperty("--life", life + "ms");
+  shock.style.boxShadow = (effect.radiusOnly || liteModeExplosion)
+    ? (liteModeExplosion ? lite.shadow : "0 0 20px rgba(255,255,255,.85), inset 0 0 16px rgba(255,255,255,.35)")
+    : "";
+  wrap.appendChild(shock);
+
+  /*
+    Lite Mode intentionally has no particle bursts.
+    It only shows colored circles so low-spec devices stay smooth.
+  */
+  if (!effect.radiusOnly && !liteModeExplosion) {
+    const particles = Math.floor((effect.particles + state.upgrades.rocketSize * 4) * scale);
+    const distance = (32 + effect.distanceBonus + state.upgrades.rocketSize * 8) * scale;
+
+    for (let i = 0; i < particles; i++) {
+      const p = document.createElement("div");
+      p.className = "burst";
+      p.style.setProperty("--c", effect.colors[Math.floor(Math.random() * effect.colors.length)]);
+      p.style.setProperty("--s", (4 + Math.random() * 6) + "px");
+      p.style.setProperty("--angle", (360 / particles * i + Math.random() * 18) + "deg");
+      p.style.setProperty("--start", "0px");
+      p.style.setProperty("--distance", (distance + Math.random() * 28) + "px");
+      p.style.setProperty("--life", (life + Math.random() * 260) + "ms");
+      p.style.setProperty("--twist", (effect.id === "spiral" || effect.id === "ultimate" ? 160 : 0) + "deg");
+      wrap.appendChild(p);
+    }
+  }
+
+  game.appendChild(wrap);
+  setTimeout(() => wrap.remove(), life + 650);
+}
+
+function createMeatExplosion(x, y) {
+  /*
+    Comedic UFO reward blast:
+    very large, readable meats thrown across the screen.
+    Fewer nodes, no tiny meat crumbs, reliable on mobile.
+  */
+  const isMobile = window.matchMedia("(pointer: coarse)").matches || viewportWidth() <= 600;
+  const style = document.createElement("style");
+  style.textContent = `
+    @keyframes meatBurst {
+      0% {
+        opacity: 0;
+        transform: translate(-50%,-50%) rotate(var(--angle)) translateX(0) scale(.35) rotate(0deg);
+      }
+      10% { opacity: 1; }
+      68% { opacity: 1; }
+      100% {
+        opacity: 0;
+        transform: translate(-50%,-50%) rotate(var(--angle)) translateX(var(--distance)) scale(.72) rotate(var(--spin));
+      }
+    }
+    @keyframes meatScreenFlash {
+      0% { opacity: 0; transform: translate(-50%, -50%) scale(.35); }
+      15% { opacity: .78; transform: translate(-50%, -50%) scale(1); }
+      100% { opacity: 0; transform: translate(-50%, -50%) scale(1.45); }
+    }
+  `;
+
+  const master = document.createElement("div");
+  master.className = "explosion";
+  master.style.left = x + "px";
+  master.style.top = y + "px";
+  master.style.zIndex = "23";
+  master.appendChild(style);
+
+  const flash = document.createElement("div");
+  flash.style.position = "absolute";
+  flash.style.left = "50%";
+  flash.style.top = "50%";
+  flash.style.width = isMobile ? "46vmax" : "56vmax";
+  flash.style.height = isMobile ? "46vmax" : "56vmax";
+  flash.style.borderRadius = "50%";
+  flash.style.background = "radial-gradient(circle, rgba(255,255,255,.9), rgba(255,178,58,.5) 34%, rgba(255,84,56,.26) 58%, transparent 75%)";
+  flash.style.transform = "translate(-50%, -50%)";
+  flash.style.animation = "meatScreenFlash 1050ms ease-out forwards";
+  master.appendChild(flash);
+
+  const meats = ["🥩", "🍗", "🍖", "🥓", "🍔", "🌭"];
+  const particleCount = isMobile ? 14 : 22;
+  const maxDistance = Math.max(viewportWidth(), viewportHeight()) * (isMobile ? 0.72 : 0.84);
+
+  for (let i = 0; i < particleCount; i++) {
+    const p = document.createElement("div");
+    p.textContent = meats[Math.floor(Math.random() * meats.length)];
+    p.style.position = "absolute";
+    p.style.left = "50%";
+    p.style.top = "50%";
+
+    /*
+      Mobile meat-eors are roughly 42-54px objects.
+      These are intentionally comparable or larger so players can instantly recognize them.
+    */
+    const hero = Math.random() > 0.58;
+    const fontSize = hero
+      ? (isMobile ? 86 : 104) + Math.random() * (isMobile ? 18 : 28)
+      : (isMobile ? 58 : 72) + Math.random() * (isMobile ? 18 : 24);
+
+    p.style.fontSize = fontSize + "px";
+    p.style.setProperty("--angle", (i * 360 / particleCount + Math.random() * 24) + "deg");
+    p.style.setProperty("--distance", (80 + Math.random() * maxDistance) + "px");
+    p.style.setProperty("--spin", (Math.random() * 600 - 300) + "deg");
+    p.style.animation = `meatBurst ${isMobile ? 1650 : 1900}ms cubic-bezier(.13,.72,.2,1) forwards`;
+    p.style.animationDelay = (Math.random() * 45) + "ms";
+    master.appendChild(p);
+  }
+
+  const ringCount = isMobile ? 1 : 2;
+  for (let ring = 0; ring < ringCount; ring++) {
+    const shock = document.createElement("div");
+    shock.className = "shockwave";
+    shock.style.borderColor = ring ? "#ffb23a" : "#ffffff";
+    shock.style.setProperty("--ring", (isMobile ? 280 : 360) + ring * 220 + "px");
+    shock.style.setProperty("--life", (840 + ring * 190) + "ms");
+    master.appendChild(shock);
+  }
+
+  game.appendChild(master);
+  setTimeout(() => master.remove(), isMobile ? 2100 : 2500);
+}
+
+
+
+function removeUfoMeatDecorations(ufoEl) {
+  if (!ufoEl) return;
+  ufoEl.querySelectorAll(".ufo-meat, .bundle").forEach(el => el.remove());
+  if (!ufoEl.textContent.includes("🛸")) {
+    ufoEl.insertBefore(document.createTextNode("🛸"), ufoEl.firstChild);
+  }
+}
+
+function shouldUfoDropHazards() {
+  return state.level >= 30;
+}
+
+function spawnUfoDrop(ufo, forcedSlot = false) {
+  if (!ufo || !ufo.el || !document.body.contains(ufo.el)) return;
+
+  const isSlot = forcedSlot || Math.random() < 0.12;
+  const icons = ["🔪", "🔨", "🔧"];
+  const icon = isSlot ? "🎰" : icons[Math.floor(Math.random() * icons.length)];
+
+  const el = document.createElement("div");
+  const dropSize = isSlot ? 46 : 42;
+  const dropX = ufo.x - dropSize / 2;
+  const dropY = ufo.y - dropSize / 2 + 10;
+
+  el.className = "falling ufo-drop " + (isSlot ? "slot" : "tool");
+  el.textContent = icon;
+  el.style.left = dropX + "px";
+  el.style.top = dropY + "px";
+  el.style.width = dropSize + "px";
+  el.style.height = dropSize + "px";
+  el.style.fontSize = isSlot ? "42px" : "38px";
+  game.appendChild(el);
+
+  const speed = (state.hardMode ? 150 : 125) + Math.min(120, state.cycle * 7 + state.difficultyLevel * 3);
+  ufoDrops.push({
+    el,
+    x: dropX,
+    y: dropY,
+    vy: speed,
+    type: isSlot ? "slot" : "tool",
+    cost: isSlot ? (100 + Math.floor(Math.random() * 901)) : 0,
+    counted: false
+  });
+}
+
+function updateUfoDrops(dt) {
+  ufoDrops = ufoDrops.filter(drop => {
+    drop.y += drop.vy * dt;
+    drop.el.style.left = drop.x + "px";
+    drop.el.style.top = drop.y + "px";
+
+    if (drop.y > viewportHeight() - ground.offsetHeight - 14) {
+      if (!drop.counted) {
+        drop.counted = true;
+        if (drop.type === "slot") {
+          state.coins -= drop.cost;
+          showMessage("🎰 Slot machine took " + formatCompactNumber(drop.cost) + " credits!");
+        } else {
+          state.lives--;
+          document.body.classList.add("damage-flash");
+          setTimeout(() => document.body.classList.remove("damage-flash"), 300);
+          showMessage(drop.el.textContent + " UFO junk hit the ground! -1 life");
+        }
+        updateUI();
+        if (state.lives <= 0) gameOver();
+      }
+
+      drop.el.remove();
+      return false;
+    }
+
+    return true;
+  });
+}
+
+function clearUfoDropsForLevelComplete() {
+  ufoDrops.forEach(d => d.el?.remove());
+  ufoDrops = [];
+}
+
+function maybeSpawnUfo() {
+  if (state.paused || state.nextReady || state.completingLevel) return;
+  if (!state.ufoWillAppear || state.ufoSpawnedThisLevel) return;
+  if (state.spawned < Math.ceil(state.total / 2)) return;
+
+  state.ufoSpawnedThisLevel = true;
+
+  if (state.ufoIntroPending && !state.ufoIntroSeen) {
+    showUfoIntro();
+  } else {
+    spawnUfo();
+  }
+}
+
+function showUfoIntro() {
+  state.paused = true;
+  state.ufoIntroSeen = true;
+  state.ufoIntroPending = false;
+
+  const shields = ufoShieldCount();
+  const speed = ufoSpeed();
+  const reward = ufoReward(shields);
+
+  overlay.style.display = "grid";
+  overlay.innerHTML = `
+    <div class="card">
+      <h1>Bonus UFO Incoming 🛸</h1>
+      <p>
+        A glowing bonus meat bundle is being carried by a UFO. It appears after half of the level,
+        flies randomly around the screen, and escapes if you do not catch it.
+      </p>
+      <p>
+        The UFO has <strong>${shields} shield${shields === 1 ? "" : "s"}</strong>.
+        Tap it to remove shields. Multi-Missile Tap removes more UFO shields per tap.
+        When the shield breaks, the game pauses and a special rocket destroys it with a heavy meat explosion.
+      </p>
+      <p>
+        Reward this time: <strong>${formatCompactNumber(reward)} credits</strong> plus <strong>${formatCompactNumber(ufoLifeReward())} extra life/lives</strong>. Current UFO speed rating:
+        <strong>${Math.round(speed)}</strong>.
+      </p>
+      <p>
+        As level and run cycle increase, the UFO becomes faster, gains more shields up to a fair cap, stays longer, and gives higher rewards.
+      </p>
+      <p>
+        Fun side note: the UFO is piloted by <strong>Zaqxen Rei</strong>, which explains the unstable flying.
+      </p>
+      <button onclick="startIntroUfo()">Start UFO Bonus</button>
+    </div>
+  `;
+}
+
+window.startIntroUfo = function() {
+  overlay.style.display = "none";
+  state.paused = false;
+  state.lastTime = performance.now();
+  resetActiveTimer();
+  spawnUfo();
+};
+
+function ufoShieldCount() {
+  /*
+    Starts easy, scales slowly, and has a cap so UFOs stay fun and possible.
+    Hard Mode can reach slightly higher shields, but never infinite.
+  */
+  const raw = 1 + Math.floor(state.difficultyLevel / 4) + Math.floor((state.cycle - 1) / 2);
+  return Math.min(state.hardMode ? 9 : 7, raw);
+}
+
+function ufoSpeed() {
+  return 145 + state.difficultyLevel * 13 + state.cycle * 20;
+}
+
+function ufoReward(shields) {
+  return 55 + state.difficultyLevel * 10 + state.cycle * 35 + shields * 12;
+}
+
+function ufoLifeReward() {
+  return Math.max(1, Math.min(5, 1 + Math.floor(state.difficultyLevel / 4) + Math.floor((state.cycle - 1) / 2)));
+}
+
+function spawnUfo() {
+  const el = document.createElement("div");
+  el.className = "ufo";
+  const shields = ufoShieldCount();
+  el.innerHTML = `🛸<div class="shield">${shields}</div>`;
+
+  const safeTop = Math.max(82, viewportHeight() * 0.14);
+  const safeBottom = Math.max(safeTop + 40, Math.min(viewportHeight() - ground.offsetHeight - 95, viewportHeight() * 0.68));
+  const safeLeft = 24;
+  const safeRight = Math.max(safeLeft + 120, viewportWidth() - 120);
+  const x = safeLeft + Math.random() * Math.max(1, safeRight - safeLeft);
+  const y = safeTop + Math.random() * Math.max(1, safeBottom - safeTop);
+  const angle = Math.random() * Math.PI * 2;
+  const speed = ufoSpeed();
+
+  Object.assign(el.style, { left: x + "px", top: y + "px" });
+
+  const ufo = {
+    el, x, y,
+    vx: Math.cos(angle) * speed,
+    vy: Math.sin(angle) * speed,
+    age: 0,
+    roamTime: Math.min(state.hardMode ? 11.5 : 10.5, 5.8 + shields * 0.9 + Math.min(2.2, state.cycle * 0.15)),
+    escapeTime: 2.2,
+    shields,
+    reward: ufoReward(shields),
+    escaping: false,
+    changeTimer: 0,
+    safeTop, safeBottom, safeLeft, safeRight,
+    frozen: false,
+    destroyed: false,
+    lastTapAt: 0,
+    dropTimer: shouldUfoDropHazards() ? 0.85 + Math.random() * 1.25 : Infinity,
+    slotDropped: false
+  };
+
+  el.addEventListener("pointerdown", e => {
+    e.stopPropagation();
+    updatePointer(e.clientX, e.clientY);
+    tapUfo(ufo);
+  });
+
+  game.appendChild(el);
+  removeUfoMeatDecorations(el);
+  state.ufos.push(ufo);
+  ufoSay(ufo, "Zaqxen Rei is flying!");
+  setTimeout(() => ufoSay(ufo, "Wobble mode ON!"), 1300);
+  showMessage("Shielded bonus UFO! Tap it " + shields + " times!");
+}
+
+function tapUfo(ufo) {
+  if (!state.running || state.paused || !ufo || ufo.destroyed || ufo.escaping) return;
+
+  const now = performance.now();
+  if (ufo.lastTapAt && now - ufo.lastTapAt < 180) return;
+  ufo.lastTapAt = now;
+
+  const shieldDamage = Math.max(1, state.upgrades.missiles);
+  ufo.shields -= shieldDamage;
+  const badge = ufo.el.querySelector(".shield");
+  if (badge) badge.textContent = Math.max(0, ufo.shields);
+
+  createHitSpark(ufo.x + 48, ufo.y + 30);
+
+  if (ufo.shields > 0) {
+    const comments = [
+      "Shield activated!",
+      "Nice try, meat hunter!",
+      "My shield says nope!",
+      "Bonk! Still flying!",
+      "Zaqxen dodged that!"
+    ];
+    ufoSay(ufo, comments[Math.floor(Math.random() * comments.length)] + " -" + shieldDamage + " shield!");
+    showMessage("UFO shields hit for " + shieldDamage + " — " + ufo.shields + " left!");
+
+    /*
+      Do not let holding/clicking trap the UFO in one spot.
+      A valid hit makes it dodge harder and change course.
+    */
+    const speed = Math.max(ufoSpeed(), Math.hypot(ufo.vx, ufo.vy) * 1.18);
+    const angle = Math.random() * Math.PI * 2;
+    ufo.vx = Math.cos(angle) * speed;
+    ufo.vy = Math.sin(angle) * speed;
+    ufo.changeTimer = -0.25;
+  } else {
+    beginSpecialUfoDestruction(ufo);
+  }
+}
+
+function beginSpecialUfoDestruction(ufo) {
+  if (ufo.destroyed) return;
+
+  ufo.destroyed = true;
+  ufo.frozen = true;
+  state.paused = true;
+
+  ufo.vx = 0;
+  ufo.vy = 0;
+  ufoSay(ufo, "Shield down!");
+
+  /*
+    Shield is down: pause gameplay and immediately launch the special rocket.
+    The main loop keeps special rockets moving even while paused.
+  */
+  overlay.style.display = "none";
+  showMessage("UFO shield down! Special rocket launched!");
+
+  launchRocket(ufo, ufo.x + 48, ufo.y + 30, true);
+  state.lastTime = performance.now();
+  resetActiveTimer();
+}
+
+function updateUfos(dt) {
+  state.ufos = state.ufos.filter(ufo => {
+    if (ufo.destroyed || ufo.frozen) return true;
+
+    ufo.age += dt;
+
+    if (shouldUfoDropHazards() && !ufo.capturing && !ufo.escaping) {
+      if (!Number.isFinite(ufo.dropTimer)) {
+        ufo.dropTimer = 0.85 + Math.random() * 1.25;
+      }
+
+      ufo.dropTimer -= dt;
+      if (ufo.dropTimer <= 0) {
+        spawnUfoDrop(ufo, false);
+        ufo.dropTimer = 2.4 + Math.random() * (state.hardMode ? 2.3 : 3.4);
+      }
+
+      if (!ufo.slotDropped && ufo.age >= ufo.roamTime - 0.45) {
+        ufo.slotDropped = true;
+        spawnUfoDrop(ufo, true);
+      }
+    }
+    ufo.changeTimer += dt;
+
+    if (!ufo.escaping && ufo.age >= ufo.roamTime) {
+      ufo.escaping = true;
+      ufo.age = 0;
+      const exit = Math.random() < 0.5 ? -180 : viewportWidth() + 180;
+      const dx = exit - ufo.x;
+      const dy = (ufo.y + (Math.random() - 0.5) * 120) - ufo.y;
+      const dist = Math.hypot(dx, dy) || 1;
+      const speed = Math.hypot(ufo.vx, ufo.vy) * 1.45;
+      ufo.vx = dx / dist * speed;
+      ufo.vy = dy / dist * speed;
+      ufoSay(ufo, "Bye bye! 🛸");
+      showMessage("The bonus UFO escaped. Bye bye!");
+    }
+
+    if (!ufo.escaping && ufo.changeTimer > 0.55 + Math.random() * 0.45) {
+      ufo.changeTimer = 0;
+      const speed = Math.hypot(ufo.vx, ufo.vy) * (0.94 + Math.random() * 0.16);
+      const angle = Math.atan2(ufo.vy, ufo.vx) + (Math.random() - 0.5) * 1.35;
+      ufo.vx = Math.cos(angle) * speed;
+      ufo.vy = Math.sin(angle) * speed;
+    }
+
+    ufo.x += ufo.vx * dt;
+    ufo.y += ufo.vy * dt;
+
+    if (!ufo.escaping) {
+      if (ufo.x < ufo.safeLeft) { ufo.x = ufo.safeLeft; ufo.vx = Math.abs(ufo.vx); }
+      if (ufo.x > ufo.safeRight) { ufo.x = ufo.safeRight; ufo.vx = -Math.abs(ufo.vx); }
+      if (ufo.y < ufo.safeTop) { ufo.y = ufo.safeTop; ufo.vy = Math.abs(ufo.vy); }
+      if (ufo.y > ufo.safeBottom) { ufo.y = ufo.safeBottom; ufo.vy = -Math.abs(ufo.vy); }
+    }
+
+    ufo.el.style.left = ufo.x + "px";
+    ufo.el.style.top = ufo.y + "px";
+
+    if (ufo.escaping && ufo.age > ufo.escapeTime) {
+      state.missedUfos++;
+      saveCheckpoint("missed-ufo");
+      ufo.el.remove();
+      return false;
+    }
+
+    return true;
+  });
+}
+
+function ufoSay(ufo, text) {
+  if (!ufo || !ufo.el || !document.body.contains(ufo.el)) return;
+  const old = ufo.el.querySelector(".speech");
+  if (old) old.remove();
+  const bubble = document.createElement("div");
+  bubble.className = "speech";
+  bubble.textContent = text;
+  ufo.el.appendChild(bubble);
+  setTimeout(() => bubble.remove(), 1200);
+}
+
+function createHitSpark(x, y) {
+  const wrap = document.createElement("div");
+  wrap.className = "explosion";
+  wrap.style.left = x + "px";
+  wrap.style.top = y + "px";
+  for (let i = 0; i < 8; i++) {
+    const p = document.createElement("div");
+    p.className = "burst";
+    p.style.setProperty("--c", i % 2 ? "#35d4ff" : "#ffffff");
+    p.style.setProperty("--s", "5px");
+    p.style.setProperty("--angle", (i * 45) + "deg");
+    p.style.setProperty("--start", "0px");
+    p.style.setProperty("--distance", "32px");
+    p.style.setProperty("--life", "360ms");
+    p.style.setProperty("--twist", "0deg");
+    wrap.appendChild(p);
+  }
+  game.appendChild(wrap);
+  setTimeout(() => wrap.remove(), 450);
+}
+
+function specialUfoExplosion(x, y, ufo) {
+  state.paused = true;
+  playGameSfx("ufo", { force: true });
+  createMeatExplosion(x, y);
+
+  if (ufo && ufo.el && document.body.contains(ufo.el)) ufo.el.remove();
+  state.ufos = state.ufos.filter(u => u !== ufo);
+
+  const reward = ufo ? ufo.reward : 100;
+  const extraLives = ufoLifeReward();
+  addCredits(reward);
+  state.score += reward * 12 + state.level * 20;
+  state.ufoCaught++;
+  state.ufoLivesGained += extraLives;
+  state.lives += extraLives;
+  updateUI();
+
+  setTimeout(() => {
+    overlay.style.display = "grid";
+    overlay.innerHTML = `
+      <div class="card">
+        <h1>🥩 Huge Meat Obtained!</h1>
+        <p>
+          Congratulations! Zaqxen Rei's UFO exploded into a giant meat firework show.
+        </p>
+        <p>
+          Bonus credits gained: <strong>${formatCompactNumber(reward)}</strong><br>
+          Extra lives gained: <strong>${formatCompactNumber(extraLives)}</strong><br>
+          Total credits now: <strong>${formatCompactNumber(state.coins)}</strong>
+        </p>
+        <p>
+          The bonus reward is complete. Press Continue to un-pause and return to the level.
+        </p>
+        <div class="button-row">
+          <button onclick="continueAfterUfo()">Continue</button>
+        </div>
+      </div>
+    `;
+  }, (window.matchMedia("(pointer: coarse)").matches || viewportWidth() <= 600) ? 1850 : 2250);
+}
+
+window.continueAfterUfo = function() {
+  unlockSfx();
+  overlay.style.display = "none";
+
+  checkCompletionFailsafe(0, true);
+  if (state.nextReady) {
+    showLevelComplete();
+    return;
+  }
+
+  state.paused = false;
+  setPauseButtonNormal();
+  state.lastTime = performance.now();
+  resetActiveTimer();
+};
+
+function remainingFallingObjects() {
+  return state.objects.filter(obj => obj.el && document.body.contains(obj.el)).length;
+}
+
+function removeAllActiveObjectsForCompletion() {
+  clearUfoDropsForLevelComplete();
+  state.objects.forEach(obj => {
+    if (obj.crosshair) obj.crosshair.remove();
+    if (obj.el && document.body.contains(obj.el)) obj.el.remove();
+  });
+  state.objects = [];
+  state.rockets.forEach(r => {
+    if (r.el && document.body.contains(r.el)) r.el.remove();
+  });
+  state.rockets = [];
+}
+
+function levelCompletionConditionMet() {
+  if (state.cleared >= state.total) return true;
+  return state.spawned >= state.total && remainingFallingObjects() === 0;
+}
+
+function setNextLevelReady(reason = "Level complete!") {
+  if (!state.running || state.nextReady) return;
+  state.nextReady = true;
+  state.completingLevel = true;
+  state.ignoreViewportPauseUntil = performance.now() + 900;
+  state.paused = true;
+  setNextButtonVisible(true);
+  setPauseButtonNormal();
+  state.cleared = Math.max(state.cleared, state.total);
+  updateUI();
+  showMessage(reason);
+
+  if (!state.levelCompleteShown) {
+    state.levelCompleteShown = true;
+    setTimeout(showLevelComplete, 180);
+  }
+}
+
+function checkCompletionFailsafe(dt = 0, force = false) {
+  if (!state.running || state.nextReady) return;
+
+  /*
+    Completion is intentionally strict:
+    - destroyed objects increment cleared
+    - objects that hit the ground increment cleared
+    - the level ends only when cleared >= total
+    This prevents the game from ending while untouched meteors are still on screen.
+  */
+  if (state.cleared >= state.total) {
+    removeAllActiveObjectsForCompletion();
+    updateUI();
+    setNextLevelReady("Level complete!");
+    return;
+  }
+
+  /*
+    Safe fallback only when every object was spawned AND none remain on screen.
+    This catches DOM/removal glitches without counting visible meteors early.
+  */
+  if (state.spawned >= state.total && remainingFallingObjects() === 0) {
+    state.cleared = Math.max(state.cleared, state.total);
+    updateUI();
+    setNextLevelReady("Level complete!");
+    return;
+  }
+
+  state.completionGrace = 0;
+}
+
+function checkLevelComplete() {
+  checkCompletionFailsafe(0, true);
+}
+
+function getUnlocksForLevel(level) {
+  const unlocked = [];
+  explosionEffects.forEach(e => { if (e.unlockLevel === level) unlocked.push("Explosion: " + e.name); });
+  rocketTrails.forEach(t => { if (t.unlockLevel === level) unlocked.push("Trail: " + t.name); });
+  upgradeItems.forEach(u => { if (u.unlockLevel === level) unlocked.push("Upgrade: " + u.name); });
+  return unlocked;
+}
+
+
+function bestAffordableShopNotice() {
+  const candidates = [];
+
+  for (const item of upgradeItems) {
+    const lvl = state.upgrades[item.key];
+    const cost = item.base * lvl;
+    if (state.level >= item.unlockLevel && lvl < item.max && state.coins >= cost) {
+      candidates.push({
+        type: "Upgrade",
+        name: item.name,
+        cost,
+        priority: cost + lvl * 25
+      });
+    }
+  }
+
+  for (const effect of explosionEffects) {
+    if (canBuyEffect(effect)) {
+      const idx = itemIndexById(explosionEffects, effect.id);
+      candidates.push({
+        type: "Explosion",
+        name: effect.name,
+        cost: effect.cost,
+        priority: effect.cost + idx * 80
+      });
+    }
+  }
+
+  for (const trail of rocketTrails) {
+    if (canBuyTrail(trail)) {
+      const idx = itemIndexById(rocketTrails, trail.id);
+      candidates.push({
+        type: "Trail",
+        name: trail.name,
+        cost: trail.cost,
+        priority: trail.cost + idx * 60
+      });
+    }
+  }
+
+  if (!candidates.length) return "";
+
+  candidates.sort((a, b) => b.priority - a.priority);
+  const best = candidates[0];
+
+  return `<p><strong>Top affordable item:</strong><br>${best.type}: ${best.name} — ${formatCompactNumber(best.cost)} credits</p>`;
+}
+
+
+function showLevelComplete() {
+  state.nextReady = true;
+  state.levelCompleteShown = true;
+  state.paused = true;
+  saveCheckpoint("level-complete");
+  setNextButtonVisible(true);
+  const atMax = state.difficultyLevel >= MAX_LEVEL;
+  const next = atMax ? state.level + 1 : state.level + 1;
+  const upcomingUnlocks = atMax ? [] : getUnlocksForLevel(Math.min(MAX_LEVEL, state.difficultyLevel + 1));
+  const unlockText = upcomingUnlocks.length
+    ? `<p><strong>Next level unlocks:</strong><br>${upcomingUnlocks.join("<br>")}</p>`
+    : atMax
+      ? `<p><strong>Difficulty reset incoming:</strong> Level returns to 1, but bombs are added. Do not tap bombs.</p>`
+      : `<p>No new shop unlock next level, but rewards and difficulty increase.</p>`;
+
+  const affordAnything = canBuyAnything();
+  const premiumNotice = bestAffordableShopNotice();
+
+  overlay.style.display = "grid";
+  overlay.innerHTML = `
+    <div class="card">
+      <h1>Level ${state.level} Cleared!</h1>
+      <p>You have <strong>${formatCompactNumber(state.coins)}</strong> credits.</p>
+      ${unlockText}
+      ${premiumNotice}
+      ${affordAnything ? `<p>Visit the shop before continuing?</p>` : `<p><strong>Not enough credits to buy anything yet.</strong></p>`}
+      <div class="button-row">
+        <button onclick="openShop(true)">${affordAnything ? "Shop Upgrades" : "View Upgrades"}</button>
+        <button onclick="advanceAfterLevel()">Continue</button>
+      </div>
+    </div>
+  `;
+}
+
+window.advanceAfterLevel = function() {
+  if (!state.running) return;
+  if (resizeTimer) clearTimeout(resizeTimer);
+  state.ignoreViewportPauseUntil = performance.now() + 1200;
+
+  state.level++;
+  if (state.difficultyLevel >= MAX_LEVEL) {
+    state.difficultyLevel = 1;
+    state.cycle++;
+    showMessage(state.hardMode ? "Hard Mode reset! More bombs and targets." : "Difficulty reset! Bombs can appear now.");
+  } else {
+    state.difficultyLevel++;
+  }
+
+  saveCheckpoint("advance-level");
+
+  if (state.level % 100 === 0) {
+    showHundredLevelMilestone();
+    return;
+  }
+
+  startLevel();
+};
+
+
+function showHundredLevelMilestone() {
+  state.paused = true;
+  overlay.style.background = "rgba(0,0,0,.58)";
+  overlay.style.display = "grid";
+  overlay.innerHTML = `
+    <div class="card">
+      <h1>🏆 Level ${state.level}!</h1>
+      <p>
+        Congratulations. Reaching every 100 levels is a serious achievement.
+      </p>
+      <p>
+        I, developer <strong>Mark Morgan</strong>, am proud of your achievement.
+      </p>
+      <p>
+        ${state.hardMode ? "Hard Mode makes this even more impressive." : "Keep blasting and see how much farther you can go."}
+      </p>
+      <div class="button-row">
+        <button onclick="continueAfterMilestone()">Continue</button>
+      </div>
+    </div>
+  `;
+}
+
+window.continueAfterMilestone = function() {
+  overlay.style.display = "none";
+  state.paused = false;
+  setPauseButtonNormal();
+  if (resizeTimer) clearTimeout(resizeTimer);
+  state.ignoreViewportPauseUntil = performance.now() + 1200;
+  startLevel();
+};
+
+function canBuyEffect(effect) {
+  if (state.ownedEffects.includes(effect.id)) return false;
+  if (state.level < effect.unlockLevel) return false;
+  if (state.upgrades.rocketSize < effect.minRocketSize) return false;
+  if (effect.requiresMaxRocket && state.upgrades.rocketSize < MAX_ROCKET_SIZE) return false;
+  return state.coins >= effect.cost;
+}
+
+function canBuyTrail(trail) {
+  if (state.ownedTrails.includes(trail.id)) return false;
+  if (state.level < trail.unlockLevel) return false;
+  if (state.upgrades.trailLength < trail.minTrailLength) return false;
+  return state.coins >= trail.cost;
+}
+
+function canBuyAnything() {
+  for (const item of upgradeItems) {
+    const lvl = state.upgrades[item.key];
+    if (state.level >= item.unlockLevel && lvl < item.max && state.coins >= item.base * lvl) return true;
+  }
+  for (const e of explosionEffects) if (canBuyEffect(e)) return true;
+  for (const t of rocketTrails) if (canBuyTrail(t)) return true;
+  return false;
+}
+
+function explosionPreviewHtml(effect) {
+  if (state.liteMode) {
+    const lite = liteExplosionStyle(effect);
+    return `
+      <div class="preview">
+        <div class="lite-preview-blast"
+          style="
+            --lite-ring:${Math.max(74, blastRadius() * 1.35)}px;
+            --lite-dur:${((effect.life + lite.lifeBonus) / 1000).toFixed(2)}s;
+            --lite-border:${lite.border};
+            --lite-shadow:${lite.shadow};
+          ">
+        </div>
+      </div>
+    `;
+  }
+
+  if (effect.radiusOnly) {
+    return `
+      <div class="preview">
+        <div class="preview-explosion" style="--ring:${70 + state.upgrades.rocketSize * 12}px; --dur:${(effect.life / 1000).toFixed(2)}s;">
+        </div>
+      </div>
+    `;
+  }
+
+  const simulatedParticles = Math.floor(effect.particles + state.upgrades.rocketSize * 4);
+  const count = Math.min(simulatedParticles, effect.id === "ultimate" ? 64 : 44);
+  const dur = (effect.life / 1000).toFixed(2) + "s";
+  const actualDistance = 32 + effect.distanceBonus + state.upgrades.rocketSize * 8;
+  const spans = [];
+
+  for (let i = 0; i < count; i++) {
+    spans.push(`
+      <span style="
+        --c:${effect.colors[i % effect.colors.length]};
+        --angle:${(360 / count) * i}deg;
+        --distance:${actualDistance * .55 + (i % 7) * 3}px;
+        --s:${4 + (i % 6)}px;
+        --delay:${(i % 9) * .035}s;
+        --dur:${dur};
+        --twist:${effect.id === "spiral" || effect.id === "ultimate" ? 160 : 0}deg;
+      "></span>
+    `);
+  }
+
+  return `
+    <div class="preview">
+      <div class="preview-explosion" style="--ring:${blastRadius() * 1.35}px; --dur:${dur};">
+        ${spans.join("")}
+      </div>
+    </div>
+  `;
+}
+
+function trailPreviewHtml(trail) {
+  if (state.liteMode) {
+    const lite = liteTrailStyle(trail);
+    return `
+      <div class="preview">
+        <div class="preview-trail">
+          <div class="lite-preview-line"
+            style="
+              --lite-line-w:${lite.w}px;
+              --lite-line-h:${lite.h}px;
+              --lite-line-bg:${lite.bg};
+              --lite-line-shadow:${lite.shadow};
+            ">
+          </div>
+          <div class="preview-rocket"><span>🚀</span></div>
+        </div>
+      </div>
+    `;
+  }
+
+  const pieces = [];
+  const isBasic = trail.id === "tiny";
+  const count = isBasic ? 10 : 12 + trail.density * 4;
+  const fadeScale = Math.max(1, Math.min(state.upgrades.trailLength, trail.minTrailLength || 1));
+  const baseBehind = isBasic ? 18 : 30;
+
+  for (let i = 0; i < count; i++) {
+    const behind = baseBehind + i * (isBasic ? 4.5 : 5.5 + trail.streaks) * (0.72 + fadeScale * 0.13);
+    pieces.push(`
+      <span class="preview-dot ${!isBasic && i % 5 === 0 ? "big" : ""}" style="
+        --c:${trail.colors[i % trail.colors.length]};
+        --delay:${(i % 10) * .045}s;
+        --dot:${Math.max(2.4, trail.particleSize + (!isBasic && i % 5 === 0 ? 2 : 0))}px;
+        --behind:${behind}px;
+        --top:${44 + Math.sin(i * 1.65) * trail.spread * .35}px;
+        --maxOpacity:${isBasic ? .72 : .95};
+      "></span>
+    `);
+  }
+
+  if (!isBasic) {
+    for (let i = 0; i < trail.streaks; i++) {
+      pieces.push(`
+        <span class="preview-streak" style="
+          --c:${trail.colors[(i + 1) % trail.colors.length]};
+          --delay:${(i * .09).toFixed(2)}s;
+          --behind:${54 + i * 28}px;
+          --top:${42 + i * 5}px;
+          --w:${30 + i * 13}px;
+          --h:${3 + i}px;
+          --maxOpacity:.85;
+        "></span>
+      `);
+    }
+  }
+
+  return `
+    <div class="preview">
+      <div class="preview-trail">
+        ${pieces.join("")}
+        <div class="preview-rocket"><span>🚀</span></div>
+      </div>
+    </div>
+  `;
+}
+
+
+
+function currentShopScroll() {
+  const card = overlay.querySelector(".shop-card");
+  return card ? card.scrollTop : 0;
+}
+function restoreShopScroll(scrollTop) {
+  requestAnimationFrame(() => {
+    const card = overlay.querySelector(".shop-card");
+    if (card && Number.isFinite(scrollTop)) card.scrollTop = scrollTop;
+  });
+}
+
+function openShop(fromLevelEnd = false, scrollTop = 0) {
+  if (state.running) {
+    checkCompletionFailsafe(0, true);
+    if (state.nextReady && !fromLevelEnd) {
+      showLevelComplete();
+      return;
+    }
+    state.paused = true;
+  }
+
+  const upgradeHtml = upgradeItems.map(item => {
+    const lvl = state.upgrades[item.key];
+    const cost = item.base * lvl;
+    const maxed = lvl >= item.max;
+    const levelOk = state.level >= item.unlockLevel;
+    const canBuy = levelOk && !maxed && state.coins >= cost;
+    const costText = formatExactNumber(cost);
+    const status = maxed ? "Maxed" : !levelOk ? "Unlocks at level " + item.unlockLevel : canBuy ? "Available" : "Need " + costText + " credits";
+
+    return `
+      <div class="shop-item ${canBuy ? "" : "locked"}">
+        <div>
+          <strong>${item.name}</strong>
+          <div>${item.desc}</div>
+          <small>Level ${lvl}/${item.max} · ${status}${!maxed && levelOk ? " · Cost " + costText : ""}</small>
+        </div>
+        <button ${canBuy ? "" : "disabled"} onclick="buyUpgrade('${item.key}', ${fromLevelEnd})">
+          ${maxed ? "Maxed" : !levelOk ? "Locked" : canBuy ? "Buy" : "Need " + costText}
+        </button>
+      </div>
+    `;
+  }).join("");
+
+  const effectsHtml = explosionEffects.map(effect => {
+    const owned = state.ownedEffects.includes(effect.id);
+    const selected = state.selectedEffect === effect.id;
+    const levelOk = state.level >= effect.unlockLevel;
+    const sizeOk = state.upgrades.rocketSize >= effect.minRocketSize;
+    const maxOk = !effect.requiresMaxRocket || state.upgrades.rocketSize >= MAX_ROCKET_SIZE;
+    const canBuy = canBuyEffect(effect);
+    let status = owned ? "Purchased" : !levelOk ? "Locked by level" : !sizeOk ? "Needs Rocket Size " + effect.minRocketSize : !maxOk ? "Needs max Rocket Size" : state.coins < effect.cost ? "Need " + formatExactNumber(effect.cost) + " credits" : "Unlocked";
+
+    return `
+      <div class="shop-item ${selected ? "selected" : ""} ${owned || canBuy ? "" : "locked"}">
+        <div>
+          <strong>${effect.name}</strong>
+          <div>${effect.description}</div>
+          <small>${owned ? "Ready to equip" : `${status} · Unlock level ${effect.unlockLevel} · Rocket Size ${effect.minRocketSize}+ · Cost ${formatExactNumber(effect.cost)}`}</small>
+          ${explosionPreviewHtml(effect)}
+        </div>
+        <button ${owned || canBuy ? "" : "disabled"} onclick="${owned ? `selectEffect('${effect.id}', ${fromLevelEnd})` : `buyEffect('${effect.id}', ${fromLevelEnd})`}">
+          ${selected ? "Using" : owned ? "Use" : canBuy ? "Buy" : status}
+        </button>
+      </div>
+    `;
+  }).join("");
+
+  const trailsHtml = rocketTrails.map(trail => {
+    const owned = state.ownedTrails.includes(trail.id);
+    const selected = state.selectedTrail === trail.id;
+    const levelOk = state.level >= trail.unlockLevel;
+    const lengthOk = state.upgrades.trailLength >= trail.minTrailLength;
+    const canBuy = canBuyTrail(trail);
+    let status = owned ? "Purchased" : !levelOk ? "Unlocks at level " + trail.unlockLevel : !lengthOk ? "Needs Trail Length " + trail.minTrailLength : state.coins < trail.cost ? "Need " + formatExactNumber(trail.cost) + " credits" : "Unlocked";
+
+    return `
+      <div class="shop-item ${selected ? "selected" : ""} ${owned || canBuy ? "" : "locked"}">
+        <div>
+          <strong>${trail.name}</strong>
+          <div>${trail.description}</div>
+          <small>${owned ? "Ready to equip" : `${status} · Unlock level ${trail.unlockLevel} · Trail Length ${trail.minTrailLength}+ · Cost ${formatExactNumber(trail.cost)}`}</small>
+          ${trailPreviewHtml(trail)}
+        </div>
+        <button ${owned || canBuy ? "" : "disabled"} onclick="${owned ? `selectTrail('${trail.id}', ${fromLevelEnd})` : `buyTrail('${trail.id}', ${fromLevelEnd})`}">
+          ${selected ? "Using" : owned ? "Use" : canBuy ? "Buy" : status}
+        </button>
+      </div>
+    `;
+  }).join("");
+
+  overlay.style.background = "rgba(0,0,0,.58)";
+  overlay.style.display = "grid";
+  overlay.innerHTML = `
+    <div class="card shop-card">
+      <div class="shop-bar">
+        <h1>Rocket Workshop</h1>
+        <div class="shop-credit">🪙 ${formatExactNumber(state.coins)} Credits</div>
+        <div class="button-row">
+          ${fromLevelEnd ? `<button onclick="advanceAfterLevel()">Next Level</button>` : ""}
+          <button onclick="closeShop()">${state.running ? "Back" : "Back"}</button>
+        </div>
+      </div>
+
+      <div class="lite-mode-shop-control">
+        <span><strong>Lite Mode:</strong> ${state.liteMode ? "ON" : "OFF"}<br><small>Simple circles and lines for low-spec devices.</small></span>
+        <button onclick="toggleLiteModeFromShop(${fromLevelEnd ? "true" : "false"})">${state.liteMode ? "Turn Off" : "Turn On"}</button>
+      </div>
+
+      <h2>Upgrades</h2>
+      <div class="shop-grid">${upgradeHtml}</div>
+
+      <h2>Explosion Effects</h2>
+      <p>You start with no explosion effect. Every effect has a Rocket Size requirement.</p>
+      <div class="shop-grid">${effectsHtml}</div>
+
+      <h2>Rocket Trails</h2>
+      <p>Trail previews fly from right to left. Particles come from the rear booster. Advanced trails require higher Trail Length.</p>
+      <div class="shop-grid">${trailsHtml}</div>
+
+    </div>
+  `;
+  restoreShopScroll(scrollTop);
+}
+
+
+window.toggleLiteModeFromShop = function(fromLevelEnd = false) {
+  state.liteMode = !state.liteMode;
+  saveCheckpoint("lite-mode");
+  showMessage(state.liteMode ? "Lite Mode on: simpler effects" : "Lite Mode off: full effects");
+  openShop(fromLevelEnd, currentShopScroll());
+};
+
+window.toggleLiteMode = function() {
+  toggleLiteModeFromShop(false);
+};
+
+window.closeShop = function() {
+  if (state.running && state.nextReady) {
+    showLevelComplete();
+    return;
+  }
+  if (!state.running) {
+    renderTitleScreen();
+    return;
+  }
+  overlay.style.display = "none";
+  state.paused = false;
+  setPauseButtonNormal();
+  state.lastTime = performance.now();
+  resetActiveTimer();
+};
+
+
+function congratulateMaxUpgrade(name) {
+  overlay.style.background = "rgba(0,0,0,.58)";
+  overlay.style.display = "grid";
+  overlay.innerHTML = `
+    <div class="card">
+      <h1>🎉 Max Power!</h1>
+      <p>Congratulations! You maxed out <strong>${name}</strong>.</p>
+      <p>The upgrade is now at its full power for this run.</p>
+      <div class="button-row">
+        <button onclick="openShop(true, currentShopScroll())">Back to Shop</button>
+      </div>
+    </div>
+  `;
+}
+
+window.buyUpgrade = function(key, fromLevelEnd = false) {
+  const item = upgradeItems.find(i => i.key === key);
+  const lvl = state.upgrades[key];
+  const cost = item.base * lvl;
+  if (lvl >= item.max) return;
+  if (state.level < item.unlockLevel) return showMessage(item.name + " unlocks at level " + item.unlockLevel);
+  if (state.coins < cost) return showMessage("Not enough credits!");
+  state.coins -= cost;
+  state.upgrades[key]++;
+  updateUI();
+  if (state.upgrades[key] >= item.max) {
+    congratulateMaxUpgrade(item.name);
+    return;
+  }
+  openShop(fromLevelEnd, currentShopScroll());
+};
+
+window.buyEffect = function(id, fromLevelEnd = false) {
+  const effect = explosionEffects.find(e => e.id === id);
+  if (!canBuyEffect(effect)) return showMessage("Requirement not met.");
+  state.coins -= effect.cost;
+  state.ownedEffects.push(id);
+  state.selectedEffect = id;
+  updateUI();
+  if (state.ownedEffects.length >= explosionEffects.length) {
+    congratulateMaxUpgrade("Explosion Effects");
+    return;
+  }
+  openShop(fromLevelEnd, currentShopScroll());
+};
+
+window.selectEffect = function(id, fromLevelEnd = false) {
+  if (!state.ownedEffects.includes(id)) return;
+  state.selectedEffect = id;
+  saveCheckpoint("select-effect");
+  openShop(fromLevelEnd, currentShopScroll());
+};
+
+window.buyTrail = function(id, fromLevelEnd = false) {
+  const trail = rocketTrails.find(t => t.id === id);
+  if (!trail) return;
+  if (state.level < trail.unlockLevel) return showMessage("Locked until level " + trail.unlockLevel);
+  if (state.upgrades.trailLength < trail.minTrailLength) return showMessage("Upgrade Trail Length to " + trail.minTrailLength + " first!");
+  if (state.coins < trail.cost) return showMessage("Not enough credits!");
+  state.coins -= trail.cost;
+  state.ownedTrails.push(id);
+  state.selectedTrail = id;
+  updateUI();
+  if (state.ownedTrails.length >= rocketTrails.length) {
+    congratulateMaxUpgrade("Rocket Trails");
+    return;
+  }
+  openShop(fromLevelEnd, currentShopScroll());
+};
+
+window.selectTrail = function(id, fromLevelEnd = false) {
+  if (!state.ownedTrails.includes(id)) return;
+  state.selectedTrail = id;
+  saveCheckpoint("select-trail");
+  openShop(fromLevelEnd, currentShopScroll());
+};
+
+function triggerBombGameOver() {
+  if (useBombImmunity()) {
+    const boom = document.createElement("div");
+    boom.className = "screen-boom";
+    boom.style.background = "radial-gradient(circle at center, rgba(255,255,255,.9), rgba(53,212,255,.75) 30%, rgba(0,0,0,.15) 70%)";
+    game.appendChild(boom);
+    setTimeout(() => boom.remove(), 650);
+    return;
+  }
+
+  playGameSfx("bomb", { force: true });
+  const boom = document.createElement("div");
+  boom.className = "screen-boom";
+  game.appendChild(boom);
+  setTimeout(gameOver, 650);
+}
+
+
+
+function resetActiveTimer() {
+  state.activeTimerLast = performance.now();
+}
+
+function accumulateActiveTime(now = performance.now()) {
+  if (!state.running || state.paused || overlay.style.display !== "none") {
+    state.activeTimerLast = now;
+    return;
+  }
+
+  if (!state.activeTimerLast) state.activeTimerLast = now;
+  const delta = Math.max(0, Math.min(250, now - state.activeTimerLast));
+  state.activePlayMs += delta;
+  state.activeTimerLast = now;
+}
+
+function formatRunTime(ms) {
+  const totalSeconds = Math.max(0, Math.floor(ms / 1000));
+  const hours = Math.floor(totalSeconds / 3600);
+  const minutes = Math.floor((totalSeconds % 3600) / 60);
+  const seconds = totalSeconds % 60;
+
+  if (hours > 0) {
+    return `${hours}h ${String(minutes).padStart(2, "0")}m`;
+  }
+
+  return `${minutes}m ${String(seconds).padStart(2, "0")}s`;
+}
+
+function formatShareDate(date = new Date()) {
+  const months = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+  let h = date.getHours();
+  const m = String(date.getMinutes()).padStart(2, "0");
+  const ap = h >= 12 ? "PM" : "AM";
+  h = h % 12 || 12;
+  return `${months[date.getMonth()]} ${date.getDate()}, ${date.getFullYear()} ${h}:${m} ${ap}`;
+}
+
+function scoreRank(score, hardMode) {
+  /*
+    Rank rewards clean play.
+    Missed meteors/meat-eors and missed UFOs reduce the ranking score,
+    so a real pro who misses nothing can reach the highest ranks sooner.
+  */
+  const modeBonus = hardMode ? 1.18 : 1;
+  const missPenalty = Math.max(0.35, 1 - (state.missedTargets || 0) * 0.035 - (state.missedUfos || 0) * 0.08);
+  const restorePenalty = Math.max(0.5, 1 - (state.saveContinueCount || 0) * 0.012 - (state.dangerContinueCount || 0) * 0.075);
+  const adjusted = score * modeBonus * missPenalty * restorePenalty;
+
+  if (adjusted >= 90000 && (state.missedTargets || 0) === 0 && (state.missedUfos || 0) === 0 && (state.dangerContinueCount || 0) === 0) return "S+";
+  if (adjusted >= 60000 && (state.missedTargets || 0) <= 1 && (state.missedUfos || 0) === 0 && (state.dangerContinueCount || 0) <= 1) return "S";
+  if (adjusted >= 35000) return "A";
+  if (adjusted >= 18000) return "B";
+  if (adjusted >= 8000) return "C";
+  return "D";
+}
+
+function gameOver() {
+  accumulateActiveTime(performance.now());
+  if (!state.running && state.gameOverShown) return;
+  state.gameOverShown = true;
+  state.running = false;
+  state.paused = true;
+  clearSavedCheckpoint();
+  setPauseButtonNormal();
+  setNextButtonVisible(false);
+  startGameOverFireworks();
+  askPlayerNameForFinalResult();
+}
+
+function askPlayerNameForFinalResult() {
+  overlay.style.display = "grid";
+  overlay.style.background = "rgba(0, 0, 0, .18)";
+  overlay.innerHTML = `
+    <div class="card final-score-card share-card">
+      <h1 class="share-title">🥩 Meat-eor Blaster</h1>
+      <div class="share-subtitle">Final Result</div>
+      <p style="font-size:12px;margin:8px 0;color:var(--muted);">
+        Enter your name for the share card.
+      </p>
+      <input id="finalPlayerNameInput" class="name-input" maxlength="16" placeholder="Player name" autocomplete="nickname" autofocus />
+      <div class="button-row share-actions">
+        <button onclick="submitFinalPlayerName()">Show Final Result</button>
+      </div>
+    </div>
+  `;
+
+  setTimeout(() => {
+    const input = document.getElementById("finalPlayerNameInput");
+    if (input) {
+      input.focus();
+      input.addEventListener("keydown", e => {
+        if (e.key === "Enter") submitFinalPlayerName();
+      });
+    }
+  }, 80);
+}
+
+window.submitFinalPlayerName = function() {
+  const input = document.getElementById("finalPlayerNameInput");
+  state.playerName = ((input?.value || "").trim().slice(0, 16) || "Player");
+  renderFinalResult();
+};
+
+function renderFinalResult() {
+  const delay = (i) => `style="--delay:${(i * 0.07).toFixed(2)}s"`;
+  const rank = scoreRank(state.score, state.hardMode);
+  const finishedAt = formatShareDate();
+  const player = state.playerName || "Player";
+  const continueCount = state.saveContinueCount || 0;
+  const dangerCount = state.dangerContinueCount || 0;
+  const c = formatCompactNumber;
+  const cp = formatCompactPair;
+
+  overlay.style.display = "grid";
+  overlay.style.background = "rgba(0, 0, 0, .18)";
+  overlay.innerHTML = `
+    <div class="card final-score-card share-card">
+      <h1 class="share-title result-pop" ${delay(0)}>🥩 Meat-eor Blaster</h1>
+      <div class="share-subtitle result-pop" ${delay(1)}>Final Result · ${state.hardMode ? "🔥 Hard Mode" : "Normal Mode"}</div>
+
+      <div class="share-name result-pop" ${delay(2)}>
+        <strong>${player}</strong>
+        <span>${finishedAt}</span>
+      </div>
+
+      <div class="share-score-row">
+        <div class="result-pop" ${delay(3)}><strong>${c(state.score)}</strong>Total Score</div>
+        <div class="result-pop" ${delay(4)}><strong>${rank}</strong>Rank</div>
+      </div>
+
+      <div class="share-mini-grid">
+        <div class="result-pop" ${delay(5)}><strong>${c(state.coins)}</strong>🪙 Credits</div>
+        <div class="result-pop" ${delay(6)}><strong>${c(state.level)}</strong>⭐ Level</div>
+        <div class="result-pop" ${delay(7)}><strong>${c(state.cycle)}</strong>🔁 Run</div>
+        <div class="result-pop" ${delay(8)}><strong>${cp(state.ufoCaught || 0, state.missedUfos || 0)}</strong>🛸 UFO +/-</div>
+        <div class="result-pop" ${delay(9)}><strong>${state.upgrades.rocketSize}/${MAX_ROCKET_SIZE}</strong>🚀 Size</div>
+        <div class="result-pop" ${delay(10)}><strong>${state.upgrades.missiles}/4</strong>🎯 Multi</div>
+        <div class="result-pop" ${delay(11)}><strong>${state.upgrades.trailLength}/7</strong>✨ Trail</div>
+        <div class="result-pop" ${delay(12)}><strong>${c(bombImmunityCount())}</strong>🛡️ Shield</div>
+      </div>
+
+      <div class="share-icons">
+        <div class="result-pop" ${delay(13)}><span>🥩</span>${c(state.stats?.steak || 0)}</div>
+        <div class="result-pop" ${delay(14)}><span>🍗</span>${c(state.stats?.chicken || 0)}</div>
+        <div class="result-pop" ${delay(15)}><span>🍖</span>${c(state.stats?.rib || 0)}</div>
+        <div class="result-pop" ${delay(16)}><span>☄️</span>${c(state.stats?.meteor || 0)}</div>
+        <div class="result-pop" ${delay(17)}><span>🛸</span>${c(state.ufoCaught || 0)}</div>
+      </div>
+
+      <div class="share-mini-grid">
+        <div class="result-pop" ${delay(18)}><strong>${c(state.ownedEffects.length)}</strong>Effects</div>
+        <div class="result-pop" ${delay(19)}><strong>${c(state.ownedTrails.length)}</strong>Trails</div>
+        <div class="result-pop" ${delay(20)}><strong>${c(state.missedTargets || 0)}</strong>Missed</div>
+        <div class="result-pop" ${delay(21)}><strong>${formatRunTime(state.activePlayMs)}</strong>Run Time</div>
+        <div class="result-pop" ${delay(22)}><strong>${c(continueCount)}</strong>💾 Continue</div>
+        <div class="result-pop" ${delay(23)}><strong>${c(dangerCount)}</strong>⚠️ Danger</div>
+      </div>
+
+      ${dangerCount ? `<p class="share-subtitle result-pop" ${delay(24)}>Danger continue: ${state.lastDangerContinueKind || "target"} was close to the ground.</p>` : ""}
+
+      <div class="button-row share-actions result-pop" ${delay(25)}>
+        <button onclick="location.reload()">Try Again</button>
+      </div>
+    </div>
+  `;
+}
+
+let gameOverFireworks = { running: false, raf: null, ctx: null, canvas: null, fireworks: [], particles: [], last: 0, launchTimer: 0 };
+
+function startGameOverFireworks() {
+  const canvas = document.getElementById("gameOverCanvas");
+  const ctx = canvas.getContext("2d");
+  gameOverFireworks = { running: true, raf: null, ctx, canvas, fireworks: [], particles: [], last: performance.now(), launchTimer: 0 };
+  resizeGameOverCanvas();
+  canvas.style.display = "block";
+  for (let i = 0; i < 6; i++) setTimeout(() => launchGameOverFirework(true), i * 180);
+  gameOverFireworks.raf = requestAnimationFrame(gameOverFireworksLoop);
+}
+
+function stopGameOverFireworks() {
+  if (gameOverFireworks.raf) cancelAnimationFrame(gameOverFireworks.raf);
+  gameOverFireworks.running = false;
+  const canvas = document.getElementById("gameOverCanvas");
+  if (canvas) {
+    const ctx = canvas.getContext("2d");
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    canvas.style.display = "none";
+  }
+}
+
+function resizeGameOverCanvas() {
+  const canvas = document.getElementById("gameOverCanvas");
+  if (!canvas) return;
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  canvas.width = Math.floor(viewportWidth() * dpr);
+  canvas.height = Math.floor(viewportHeight() * dpr);
+  canvas.style.width = viewportWidth() + "px";
+  canvas.style.height = viewportHeight() + "px";
+  canvas.getContext("2d").setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+
+function randomFireworkColor() {
+  return ["#ffffff", "#fff06a", "#ffb23a", "#ff5438", "#35d4ff", "#84ff8c", "#2cffc7", "#ff8a30"][Math.floor(Math.random() * 8)];
+}
+
+function launchGameOverFirework(instant = false) {
+  const w = viewportWidth(), h = viewportHeight();
+  const targetX = 60 + Math.random() * Math.max(100, w - 120);
+  const targetY = 60 + Math.random() * Math.max(120, h * 0.48);
+  const startX = w * (0.2 + Math.random() * 0.6);
+  const startY = h + 20;
+  gameOverFireworks.fireworks.push({ x: startX, y: startY, px: startX, py: startY, tx: targetX, ty: targetY, speed: instant ? 760 : 560 + Math.random() * 180, color: randomFireworkColor(), type: Math.floor(Math.random() * 5) });
+}
+
+function burstGameOverFirework(x, y, color, type) {
+  const count = [70, 95, 120, 150, 190][type] || 100;
+  const rings = type >= 3 ? 2 : 1;
+  for (let ring = 0; ring < rings; ring++) {
+    for (let i = 0; i < count; i++) {
+      const angle = Math.PI * 2 * i / count + ring * .08;
+      const speed = (type === 4 ? 90 : 55) + Math.random() * (type === 4 ? 230 : 150) + ring * 45;
+      const chosen = type === 0 ? "#ffffff" : i % 4 === 0 ? randomFireworkColor() : color;
+      const spiral = type === 2 || type === 4;
+      gameOverFireworks.particles.push({
+        x, y, px: x, py: y,
+        vx: Math.cos(angle) * speed + (spiral ? -Math.sin(angle) * 35 : 0),
+        vy: Math.sin(angle) * speed + (spiral ? Math.cos(angle) * 35 : 0),
+        life: 1.25 + Math.random() * (type === 4 ? 1.55 : .9),
+        maxLife: 1.25 + Math.random() * 1.25,
+        color: chosen,
+        size: 1.2 + Math.random() * (type === 4 ? 3.8 : 2.4),
+        gravity: 60 + Math.random() * 55,
+        drag: .985 - Math.random() * .012
+      });
+    }
+  }
+}
+
+function gameOverFireworksLoop(now) {
+  if (!gameOverFireworks.running) return;
+  const fw = gameOverFireworks;
+  const ctx = fw.ctx;
+  const dt = Math.min((now - fw.last) / 1000, .033);
+  fw.last = now;
+
+  ctx.globalCompositeOperation = "source-over";
+  ctx.fillStyle = "rgba(0,5,9,.18)";
+  ctx.fillRect(0, 0, viewportWidth(), viewportHeight());
+
+  fw.launchTimer += dt;
+  if (fw.launchTimer > .38) {
+    fw.launchTimer = 0;
+    launchGameOverFirework();
+    if (Math.random() < .35) setTimeout(() => launchGameOverFirework(), 100);
+  }
+
+  ctx.globalCompositeOperation = "lighter";
+
+  fw.fireworks = fw.fireworks.filter(f => {
+    f.px = f.x; f.py = f.y;
+    const dx = f.tx - f.x, dy = f.ty - f.y;
+    const dist = Math.hypot(dx, dy) || 1;
+    const step = f.speed * dt;
+    f.x += dx / dist * step; f.y += dy / dist * step;
+    ctx.strokeStyle = f.color; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(f.px, f.py); ctx.lineTo(f.x, f.y); ctx.stroke();
+    if (dist < 14) { burstGameOverFirework(f.tx, f.ty, f.color, f.type); return false; }
+    return true;
+  });
+
+  fw.particles = fw.particles.filter(p => {
+    p.px = p.x; p.py = p.y;
+    p.vx *= p.drag; p.vy = p.vy * p.drag + p.gravity * dt;
+    p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt;
+    const alpha = Math.max(0, p.life / p.maxLife);
+    ctx.globalAlpha = alpha;
+    ctx.strokeStyle = p.color; ctx.lineWidth = p.size;
+    ctx.beginPath(); ctx.moveTo(p.px, p.py); ctx.lineTo(p.x, p.y); ctx.stroke();
+    ctx.globalAlpha = alpha * .85;
+    ctx.fillStyle = p.color; ctx.beginPath(); ctx.arc(p.x, p.y, p.size * .7, 0, Math.PI * 2); ctx.fill();
+    ctx.globalAlpha = 1;
+    return p.life > 0;
+  });
+
+  fw.raf = requestAnimationFrame(gameOverFireworksLoop);
+}
+
+function updatePointer(x, y) {
+  state.pointerX = x;
+  state.pointerY = y;
+  const baseX = viewportWidth() / 2;
+  const baseY = viewportHeight() - 74;
+  const angle = Math.atan2(y - baseY, x - baseX);
+  launcher.style.transform = `translateX(-50%) rotate(${angle + Math.PI / 2}rad)`;
+}
+
+
+function showPauseLegend() {
+  state.paused = true;
+  setPauseButtonNormal();
+  overlay.style.background = "rgba(0,0,0,.58)";
+  overlay.style.display = "grid";
+  overlay.innerHTML = `
+    <div class="card">
+      <h1>Paused</h1>
+      <p>Here is what the top icons mean during gameplay. Tap the small ? button here anytime to reopen the full Help & Instructions.</p>
+      <div class="pause-stat-grid">
+        <div><strong>⭐ Level</strong>Current level: ${formatCompactNumber(state.level)}</div>
+        <div><strong>🔁 Run</strong>Difficulty cycle: ${formatCompactNumber(state.cycle)}</div>
+        <div><strong>🔥 Mode</strong>${state.hardMode ? "Hard Mode" : "Normal Mode"}</div>
+        <div><strong>❤️ Lives</strong>Remaining lives: ${formatCompactNumber(state.lives)}</div>
+        <div><strong>🪙 Credits</strong>Available credits: ${formatCompactNumber(state.coins)}</div>
+        <div><strong>🎯 Target</strong>Cleared targets: ${formatCompactPair(state.cleared, state.total)}</div>
+        <div><strong>🛸 UFO</strong>Captured UFOs: ${formatCompactNumber(state.ufoCaught || 0)}</div>
+        <div><strong>🛡️ Bomb Immunity</strong>Available shields: ${formatCompactNumber(bombImmunityCount())}</div>
+        <div><strong>💾 Save</strong>Auto-saved locally. Saved-run continues: ${formatCompactNumber(state.saveContinueCount || 0)}; danger continues: ${formatCompactNumber(state.dangerContinueCount || 0)}. Recorded misses do not roll back.</div>
+      </div>
+      <div class="button-row">
+        <button onclick="resumeFromPauseLegend()">Continue</button>
+        <button onclick="openShop(false)">Shop</button>
+        <button class="small-help-btn" title="Help & Instructions" onclick="showHelp('pause')">?</button>
+      </div>
+    </div>
+  `;
+}
+
+window.resumeFromPauseLegend = function() {
+  overlay.style.display = "none";
+  state.paused = false;
+  setPauseButtonNormal();
+  state.lastTime = performance.now();
+  resetActiveTimer();
+};
+
+
+function showDeveloperInfo() {
+  const wasPaused = state.paused;
+  if (state.running) state.paused = true;
+  overlay.style.background = "rgba(0,0,0,.58)";
+  overlay.style.display = "grid";
+  overlay.innerHTML = `
+    <div class="card">
+      <h1>About Meat-eor Blaster</h1>
+      <p>
+        Built and developed by <strong>Mark Morgan</strong> using AI-assisted implementation.
+      </p>
+      <p>
+        The game concept, design direction, gameplay rules, balance decisions, and logic were created by <strong>Mark Morgan</strong>.
+      </p>
+      <p>
+        Dedicated to his son, <strong>Zaqxen Rei</strong>, the pilot of the awkward and unpredictable UFO.
+      </p>
+      <div class="button-row">
+        <button onclick="closeDeveloperInfo(${wasPaused ? "true" : "false"})">Back</button>
+      </div>
+    </div>
+  `;
+}
+
+window.closeDeveloperInfo = function(wasPaused) {
+  overlay.style.display = "none";
+  if (state.running) {
+    state.paused = !!wasPaused;
+    if (!state.paused) state.lastTime = performance.now();
+  resetActiveTimer();
+  }
+};
+
+
+function viewportWidth() {
+  const vv = window.visualViewport;
+  return Math.max(240, Math.round((vv && vv.width) || document.documentElement.clientWidth || globalThis.innerWidth || 360));
+}
+
+function viewportHeight() {
+  const vv = window.visualViewport;
+  return Math.max(320, Math.round((vv && vv.height) || document.documentElement.clientHeight || globalThis.innerHeight || 640));
+}
+
+function updateViewportSizeVars() {
+  const height = viewportHeight();
+  const width = viewportWidth();
+  document.documentElement.style.setProperty("--app-height", height + "px");
+  document.documentElement.style.setProperty("--app-width", width + "px");
+  if (game) {
+    game.style.width = width + "px";
+    game.style.height = height + "px";
+    game.style.maxHeight = height + "px";
+  }
+}
+
+function overlayIsVisible() {
+  return !!(overlay && overlay.style.display && overlay.style.display !== "none");
+}
+
+function levelEndOverlayActive() {
+  return !!(state.running && (state.nextReady || state.levelCompleteShown || state.completingLevel));
+}
+
+function restoreLevelCompleteIfNeeded() {
+  if (!levelEndOverlayActive()) return false;
+
+  state.paused = true;
+  const overlayText = overlay ? (overlay.textContent || "") : "";
+  if (!overlayIsVisible() || overlayText.includes("Screen Rotated") || overlayText.includes("Game Paused")) {
+    showLevelComplete();
+  }
+  return true;
+}
+
+function refreshViewportLayout() {
+  updateViewportSizeVars();
+  initStarfield();
+  resizeGameOverCanvas();
+  updatePointer(state.pointerX || viewportWidth() / 2, state.pointerY || viewportHeight() / 2);
+  updateUI();
+}
+
+function shouldPauseForViewportChange() {
+  if (!state.running || state.gameOverShown) return false;
+  if (restoreLevelCompleteIfNeeded()) return false;
+  if (performance.now() < (state.ignoreViewportPauseUntil || 0)) return false;
+  if (overlayIsVisible()) return false;
+  return true;
+}
+
+function pauseForInterruption(title = "Game Paused", detail = "The screen changed, rotated, or was locked. Gameplay is paused so you do not lose by accident.") {
+  if (state.running) saveCheckpoint("interruption");
+  if (!state.running || state.nextReady || state.gameOverShown) return;
+  if (overlay.style.display && overlay.style.display !== "none") return;
+
+  state.paused = true;
+  setPauseButtonNormal();
+  overlay.style.background = "rgba(0,0,0,.58)";
+  overlay.style.display = "grid";
+  overlay.innerHTML = `
+    <div class="card">
+      <h1>${title}</h1>
+      <p>${detail}</p>
+      <div class="button-row">
+        <button onclick="resumeAfterInterruption()">Continue</button>
+      </div>
+    </div>
+  `;
+}
+
+window.resumeAfterInterruption = function() {
+  refreshViewportLayout();
+  if (restoreLevelCompleteIfNeeded()) return;
+  overlay.style.display = "none";
+  state.paused = false;
+  setPauseButtonNormal();
+  state.lastTime = performance.now();
+  resetActiveTimer();
+};
+
+
+function pauseForRotation() {
+  refreshViewportLayout();
+  if (!shouldPauseForViewportChange()) return;
+  state.paused = true;
+  setPauseButtonNormal();
+  overlay.style.background = "rgba(0,0,0,.58)";
+  overlay.style.display = "grid";
+  overlay.innerHTML = `
+    <div class="card">
+      <h1>Screen Rotated</h1>
+      <p>
+        Game paused. Landscape gives a wider field. Falling speed scales with the visible screen height,
+        so portrait does not get an unfair advantage.
+      </p>
+      <div class="button-row">
+        <button onclick="resumeAfterRotation()">Resume</button>
+      </div>
+    </div>
+  `;
+}
+
+window.resumeAfterRotation = function() {
+  unlockSfx();
+  refreshViewportLayout();
+  if (restoreLevelCompleteIfNeeded()) return;
+
+  overlay.style.display = "none";
+  state.paused = false;
+  setPauseButtonNormal();
+  state.lastTime = performance.now();
+  state.ignoreViewportPauseUntil = performance.now() + 900;
+  resetActiveTimer();
+
+  if (state.running && !state.nextReady && state.spawned === 0 && state.objects.length === 0) {
+    state.spawnTimer = Math.max(state.spawnTimer, spawnInterval());
+  }
+};
+
+function loop(now) {
+  if (!state.running) return;
+
+  const dt = Math.min((now - state.lastTime) / 1000, .033);
+  state.lastTime = now;
+  accumulateActiveTime(now);
+  periodicAutoSave(now);
+
+  if (!state.paused) {
+    state.spawnTimer += dt * 1000;
+    state.levelElapsed += dt;
+
+    if (state.spawned < maxObjectsToSpawn() && state.spawnTimer >= spawnInterval()) {
+      state.spawnTimer = 0;
+      spawnObject();
+    }
+
+    maybeSpawnUfo();
+    updateObjects(dt);
+    updateUfos(dt);
+    updateUfoDrops(dt);
+    updateRockets(dt);
+    checkCompletionFailsafe(dt);
+  } else {
+    /*
+      Paused usually freezes gameplay, but the UFO reward cinematic must keep running:
+      shield breaks -> pause -> special rocket flies -> meat fireworks -> reward prompt.
+    */
+    updateRockets(dt, true);
+  }
+
+  requestAnimationFrame(loop);
+}
+
+
+function handleTouchMultiTap(e) {
+  if (overlay.style.display && overlay.style.display !== "none") return;
+  if (!state.running || state.paused) return;
+  for (const touch of e.changedTouches) {
+    const el = document.elementFromPoint(touch.clientX, touch.clientY);
+    if (!el) continue;
+
+    const falling = el.closest(".falling");
+    const ufoEl = el.closest(".ufo");
+
+    updatePointer(touch.clientX, touch.clientY);
+
+    if (falling) {
+      const obj = state.objects.find(o => o.el === falling);
+      if (obj) {
+        if (obj.type === "bomb") triggerBombGameOver();
+        else lockTarget(obj);
+      }
+    } else if (ufoEl) {
+      const ufo = state.ufos.find(u => u.el === ufoEl);
+      if (ufo) tapUfo(ufo);
+    } else if (!window.PointerEvent) {
+      createMissCrosshair(touch.clientX, touch.clientY);
+    }
+  }
+}
+
+
+window.addEventListener("pointerdown", unlockSfx, { capture: true, passive: true });
+window.addEventListener("touchstart", unlockSfx, { capture: true, passive: true });
+window.addEventListener("keydown", unlockSfx, { capture: true });
+
+game.addEventListener("pointermove", e => updatePointer(e.clientX, e.clientY));
+game.addEventListener("pointerdown", e => {
+  if (overlay.style.display !== "none") return;
+  updatePointer(e.clientX, e.clientY);
+
+  if (!state.running || state.paused) return;
+  if (e.target.closest("#hud, button, input, .ufo, .falling:not(.ufo-drop)")) return;
+  createMissCrosshair(e.clientX, e.clientY);
+});
+game.addEventListener("touchstart", handleTouchMultiTap, { passive: true });
+
+ui.devInfoBtn.addEventListener("click", () => showDeveloperInfo());
+ui.shopBtn.addEventListener("click", () => openShop(false));
+
+ui.pauseBtn.addEventListener("click", () => {
+  if (!state.running) return;
+  checkCompletionFailsafe(0, true);
+  if (state.nextReady) { showLevelComplete(); return; }
+
+  if (state.paused) {
+    overlay.style.display = "none";
+    state.paused = false;
+    setPauseButtonNormal();
+    showMessage("Resumed");
+    state.lastTime = performance.now();
+  resetActiveTimer();
+  } else {
+    showPauseLegend();
+  }
+});
+
+ui.nextBtn.addEventListener("click", () => {});
+
+let resizeTimer;
+
+function handleViewportChange(pauseActiveGame = false, delay = 140) {
+  clearTimeout(resizeTimer);
+  updateViewportSizeVars();
+  resizeTimer = setTimeout(() => {
+    refreshViewportLayout();
+    if (restoreLevelCompleteIfNeeded()) return;
+    state.lastTime = performance.now();
+    resetActiveTimer();
+    if (pauseActiveGame && state.running && shouldPauseForViewportChange()) pauseForRotation();
+  }, delay);
+}
+
+window.addEventListener("orientationchange", () => handleViewportChange(true, 260));
+window.addEventListener("resize", () => handleViewportChange(false, 120));
+if (window.visualViewport) {
+  window.visualViewport.addEventListener("resize", () => handleViewportChange(false, 90));
+  window.visualViewport.addEventListener("scroll", () => handleViewportChange(false, 90));
+}
+
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) {
+    pauseForInterruption("Game Paused", "The screen was hidden, locked, or switched away. Gameplay is paused so you do not lose by accident.");
+  } else {
+    handleViewportChange(false, 90);
+  }
+});
+
+window.addEventListener("blur", () => {
+  pauseForInterruption("Game Paused", "The browser lost focus. Gameplay is paused so you do not lose by accident.");
+});
+
+window.addEventListener("pagehide", () => {
+  pauseForInterruption("Game Paused", "The page was hidden. Gameplay is paused so you do not lose by accident.");
+});
+
+window.addEventListener("beforeunload", () => {
+  saveCheckpoint("beforeunload");
+});
+
+window.startGame = startGame;
+window.openShop = openShop;
+
+updateViewportSizeVars();
+initStarfield();
+resizeGameOverCanvas();
+updateUI();
+renderTitleScreen();
+</script>
+</body>
+</html>
