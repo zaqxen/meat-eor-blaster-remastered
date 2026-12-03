@@ -1,9 +1,9 @@
 /* Offline cache scoped to this GitHub Pages project. */
 const PREFIX = "meat-eor-remastered-";
-const CACHE = PREFIX + "approved-art-20261203-2";
-const FILES = ["./index.html", "./BOMB_dragon-studio-cinematic-boom-405463.mp3", "./EXPLODE_freesound_community-explosion-sfx-43814.mp3", "./UFO_universfield-cinematic-impact-boom-03-294435.mp3"];
+const CACHE = PREFIX + "approved-art-20261203-3";
+const FILES = ["./index.html", "./approved-sprites.webp", "./BOMB_dragon-studio-cinematic-boom-405463.mp3", "./EXPLODE_freesound_community-explosion-sfx-43814.mp3", "./UFO_universfield-cinematic-impact-boom-03-294435.mp3"];
 self.addEventListener("install", event => {
-  event.waitUntil(caches.open(CACHE).then(async cache => { await cache.addAll(FILES); try { await cache.add("./approved-sprites.webp"); } catch { /* Asset may not be uploaded yet; never block the baseline game. */ } }).then(() => self.skipWaiting()));
+  event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(FILES)).then(() => self.skipWaiting()));
 });
 self.addEventListener("activate", event => {
   event.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(key => key.startsWith(PREFIX) && key !== CACHE).map(key => caches.delete(key)))).then(() => self.clients.claim()));
@@ -34,7 +34,7 @@ self.addEventListener("fetch", event => {
     return;
   }
   if (url.href === new URL("./approved-sprites.webp",scope).href) {
-    event.respondWith((async()=>{const cache=await caches.open(CACHE);try{const response=await fetch(request);if(response.ok)await cache.put(request,response.clone());return response;}catch{return (await cache.match(request))||Response.error();}})());return;
+    event.respondWith((async()=>{const cache=await caches.open(CACHE);try{const response=await fetch(request);if(response.ok){await cache.put(request,response.clone());return response;}return (await cache.match(request))||response;}catch{return (await cache.match(request))||Response.error();}})());return;
   }
   if (!FILES.some(file => new URL(file, scope).href === url.href)) return;
   event.respondWith(serveAsset(request,url.href));
