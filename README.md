@@ -9,18 +9,18 @@ A modern 2.5D, low-spec-first remaster of [Meat-eor Blaster V1](https://github.c
 ## Remastered implementation
 
 - Single-page HTML, CSS and vanilla JavaScript; no runtime framework dependencies.
-- Transitional Canvas 2D gameplay renderer with support for the approved illustrated sprite atlas (`approved-sprites.webp`, 640 × 512 pixels, 5 columns × 4 rows of 128-pixel tiles). Until the atlas is installed at the repository root, original procedural fallback sprites are displayed.
-- Animated rocket launch code: target aiming, recoil, muzzle flash, three exhaust frames and visual transition from the launcher to the existing V1 rocket trajectory. The illustrated launcher and exhaust frames require the approved atlas.
+- Transitional Canvas 2D gameplay renderer with support for the approved illustrated sprite atlas (`approved-sprites.webp`, 640 × 512 pixels, 5 columns × 4 rows of 128-pixel tiles). The approved atlas is installed at the repository root; procedural sprites remain available only as a fallback if loading fails.
+- Animated rocket launch code: target aiming, recoil, muzzle flash, three exhaust frames and visual transition from the launcher to the existing V1 rocket trajectory. The illustrated launcher and exhaust frames use the installed approved atlas.
 - V1 simulation and rocket-only attacks retained. DOM-based input hit targets and menus are transitional, not the final architecture. The requested final build uses Canvas-rendered gameplay, HUD, menus, Workshop, encyclopedia, results and coordinate hit detection, with native text input where necessary.
 - Graphics menu: default 30 FPS, optional 60 FPS and adaptive effects. Existing Lite Mode remains in the Rocket Workshop.
 - Cosmetic rocket skins, remastered trails and blasts, animated target lock, UFO shield feedback, life-dependent vegetation, local encyclopedia and rotating planet themes.
 - Separate checkpoint and graphics storage namespace.
-- Scoped HTTPS service worker for offline caching of the page and original audio.
+- Scoped HTTPS service worker for offline caching of the page, approved artwork and original audio.
 - Canvas renderer fallback to V1 presentation if rendering fails.
 
 ## Validation status
 
-The source and original asset hashes have been checked, and the first implementation is committed. The approved atlas is not yet present in the repository. Full Canvas migration, browser regression testing, offline testing, live deployment verification and device performance measurement remain outstanding. The original game rules below document the baseline, not a verified parity result.
+The source and original asset hashes have been checked, and the first implementation is committed. The approved WebP atlas is present in the repository and wired into the renderer. Full Canvas migration, browser regression testing, offline testing, live deployment verification and device performance measurement remain outstanding. The original game rules below document the baseline, not a verified parity result.
 
 ---
 
