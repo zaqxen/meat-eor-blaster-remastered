@@ -2819,7 +2819,7 @@ function renderGroundPlants(lives) {
     plant.style.fontSize = (useTree ? 24 + Math.random() * 18 : 15 + Math.random() * 13).toFixed(1) + "px";
     plant.style.animationDelay = (Math.random() * 220).toFixed(0) + "ms";
     ground.appendChild(plant);
-    if(remaster.ctx){const kind=useTree?"tree":"plant";plant.style.backgroundImage="url("+artSprite(kind).toDataURL("image/png")+")";plant.classList.add("remaster-plant");}
+    if(remaster.ctx){const kind=useTree?"tree":"plant";plant.style.backgroundImage="url("+remasterSpriteUrl(kind)+")";plant.classList.add("remaster-plant");}
   }
 }
 
@@ -5402,7 +5402,7 @@ window.openShop = openShop;
 
 /* Original procedural 2.5D art and Canvas renderer, no external dependencies.
    V1 simulation and hit nodes remain authoritative. Rendering is independently capped. */
-const remaster = {ctx:null,canvas:null,last:0,frameCost:0,quality:1,trail:[],blasts:[],sprites:new Map(),fps:30,skin:"classic",adaptive:true,discoveries:{},rng:42};
+const remaster = {ctx:null,canvas:null,last:0,frameCost:0,quality:1,trail:[],blasts:[],sprites:new Map(),spriteUrls:new Map(),fps:30,skin:"classic",adaptive:true,discoveries:{},rng:42};
 const remasterNames={ufo:"Bonus UFO",steak:"Beef steak",meatball:"Meatball",bacon:"Bacon",ham:"Ham",chicken:"Chicken drumstick",sausage:"Sausage",ribs:"Ribs",meteor:"Meteor"};
 const skinColors={classic:["#e5edf5","#e74645"],chrome:["#f6faff","#8497b1"],gold:["#ffe9a0","#b66e17"],military:["#a8c994","#456044"],neon:["#c0fcff","#3266d9"],retro:["#ffdfb6","#9f3655"]};
 function remasterHas(object,key){return Object.prototype.hasOwnProperty.call(object,key)}
@@ -5425,7 +5425,7 @@ window.showRemasterSettings=function(paused){
   overlay.style.display="grid";overlay.innerHTML='<div class="card"><h1>Graphics & Performance</h1><div class="remaster-controls"><label>Frame rate <select onchange="setRemasterFPS(this.value)"><option value="30" '+(remaster.fps===30?'selected':'')+'>30 FPS — Classic</option><option value="60" '+(remaster.fps===60?'selected':'')+'>60 FPS — Smooth</option></select></label><label><input type="checkbox" onchange="setRemasterAdaptive(this.checked)" '+(remaster.adaptive?'checked':'')+'> Adaptive effects</label><p>Lite Mode is available in the Rocket Workshop. Settings do not change gameplay speed.</p></div><button onclick="'+(paused?'showPauseLegend()':'renderTitleScreen()')+'">Back</button></div>';
 };
 window.showEncyclopedia=function(){
-  overlay.style.display="grid";overlay.innerHTML='<div class="card"><h1>Meat-eor Encyclopedia</h1><p>Lifetime discoveries on this browser.</p><div class="shop-grid">'+Object.entries(remasterNames).map(([k,v])=>'<div class="shop-item"><strong>'+((remaster.discoveries[k]||0)>0?v:"Undiscovered")+'</strong><small>'+((remaster.discoveries[k]||0)>0?remaster.discoveries[k]+' destroyed':'?')+'</small></div>').join("")+'</div><button onclick="renderTitleScreen()">Back</button></div>';
+  overlay.style.display="grid";overlay.innerHTML='<div class="card"><h1>Meat-eor Encyclopedia</h1><p>Lifetime discoveries on this browser.</p><div class="shop-grid">'+Object.entries(remasterNames).map(([k,v])=>'<div class="shop-item"><div>'+((remaster.discoveries[k]||0)>0?'<img alt="" width="48" height="48" src="'+remasterSpriteUrl(k)+'">':'<span style="display:inline-block;width:48px;text-align:center;font-size:26px">?</span>')+'<strong>'+((remaster.discoveries[k]||0)>0?v:"Undiscovered")+'</strong><small>'+((remaster.discoveries[k]||0)>0?remaster.discoveries[k]+' '+(k==='ufo'?'captured':'destroyed'):'?')+'</small></div></div>').join("")+'</div><button onclick="renderTitleScreen()">Back</button></div>';
 };
 function chooseMeatVisual(obj){
   if(obj.type!=="meat")return obj.type;
@@ -5436,7 +5436,7 @@ function chooseMeatVisual(obj){
 }
 function recordRemasterDiscovery(obj){const k=obj.visualType||obj.type;if(!remasterHas(remasterNames,k))return;remaster.discoveries[k]=(remaster.discoveries[k]||0)+1;remasterWrite("encyclopedia",remaster.discoveries)}
 const remasterPlanets=[["Terra","#0d3240","#132b26","#456248"],["Desert","#422538","#442922","#a65e39"],["Frozen","#18395a","#203b56","#739db6"],["Volcanic","#3b1931","#3d1b29","#a33d37"],["Crystal","#241b50","#372a58","#7564a9"],["Lunar","#202d48","#292f3c","#78869c"]];
-function updateRemasterPlanet(){const p=remasterPlanets[(Math.max(1,state.cycle)-1)%remasterPlanets.length];game.style.setProperty("--planet-sky",p[1]);game.style.setProperty("--planet-haze",p[2]);game.style.setProperty("--planet-rim",p[3]);game.dataset.planet=p[0];}
+function updateRemasterPlanet(){const p=remasterPlanets[(Math.max(1,state.cycle)-1)%remasterPlanets.length];if(game.dataset.planet===p[0])return;game.style.setProperty("--planet-sky",p[1]);game.style.setProperty("--planet-haze",p[2]);game.style.setProperty("--planet-rim",p[3]);game.dataset.planet=p[0];}
 function resetRemasterEffects(){remaster.trail.length=0;remaster.blasts.length=0;if(remaster.ctx)remaster.ctx.clearRect(0,0,remaster.canvas.width,remaster.canvas.height)}
 function artEllipse(c,x,y,rx,ry,fill,stroke){c.beginPath();c.ellipse(x,y,rx,ry,0,0,Math.PI*2);c.fillStyle=fill;c.fill();if(stroke){c.strokeStyle=stroke;c.lineWidth=2;c.stroke()}}
 function artGradient(c,x,y,r,a,b,d){const g=c.createRadialGradient(x-r*.28,y-r*.36,2,x,y,r);g.addColorStop(0,a);g.addColorStop(.52,b);g.addColorStop(1,d);return g}
@@ -5481,6 +5481,7 @@ function artSprite(kind){
   }
   remaster.sprites.set(kind,a);return a;
 }
+function remasterSpriteUrl(kind){if(!remaster.spriteUrls.has(kind))remaster.spriteUrls.set(kind,artSprite(kind).toDataURL("image/png"));return remaster.spriteUrls.get(kind)}
 function emitRemasterTrail(x,y,bx,by,core){
   if(state.liteMode&&!core)return;
   const cap=state.liteMode?60:Math.round(180*remaster.quality);
@@ -5496,7 +5497,7 @@ function renderRemaster(now){
   const c=remaster.ctx;if(!c||document.hidden)return;
   const interval=1000/remaster.fps;
   if(now-remaster.last<interval-1)return;
-  remaster.last=now-((now-remaster.last)%interval);
+  remaster.last+=Math.max(1,Math.floor((now-remaster.last+1)/interval))*interval;
   const start=performance.now(),w=viewportWidth(),h=viewportHeight(),a=remaster.canvas;
   if(a.width!==Math.round(w)||a.height!==Math.round(h)){a.width=Math.round(w);a.height=Math.round(h)}
   c.clearRect(0,0,a.width,a.height);
