@@ -60,3 +60,33 @@ for(const key of ['rocketSize','trailLength','missiles','crosshair']){
  player.coins=0;assert(!getCard(key,3).enabled);player.coins=1000;
 }
 console.log('PASS: distinct motion plans, increasing sprite detail and duration, trail fade progression, grid bounds, signatures and offline install');
+const dynamics=html.slice(html.indexOf('function trailHash('),html.indexOf('function trailGlowSprite('));
+const motion=new Function('trailVisualPlan',dynamics+'return {trailHash,trailEnvelope,trailMote}')(api.trailVisualPlan);
+assert(motion.trailEnvelope(.3)>.9&&motion.trailEnvelope(.8)<.3);
+assert.equal(motion.trailEnvelope(1),0);
+for(let seed=0;seed<30;seed++){
+ assert.equal(motion.trailHash(seed),motion.trailHash(seed));
+ assert(motion.trailHash(seed)>=0&&motion.trailHash(seed)<1);
+}
+for(const style of ['blue','green','inferno']){
+ const p={x:130,y:100,fromX:80,fromY:100,bx:-1,by:0,style,seed:42};
+ const fresh=motion.trailMote(p,.1,1),old=motion.trailMote(p,.7,1);
+ assert(Math.hypot(old.x-fresh.x,old.y-fresh.y)>5);
+ assert(old.size<fresh.size);
+}
+const renderer=html.slice(html.indexOf('function renderRemaster(now)'),html.indexOf('initRemaster();',html.indexOf('function renderRemaster(now)')));
+assert(renderer.indexOf('drawCircularBlast(c,b,p)')<renderer.indexOf('for(const o of state.objects)'));
+assert(renderer.indexOf('renderTrailSample(c,p,now)')<renderer.indexOf('for(const o of state.objects)'));
+assert(renderer.includes('renderThreatBackdrop(c,cx,cy,o.size,o.size)'));
+console.log('PASS: deterministic trail motion, cooling/fading and FX behind live threats');
+const explosionMotion=html.slice(html.indexOf('function explosionPalette('),html.indexOf('function paintExplosionFrame('));
+const energy=new Function('trailHash','trailEnvelope',effects+explosionMotion+'return {explosionMote,explosionPalette}')(motion.trailHash,motion.trailEnvelope);
+for(const style of styles){
+ const first=energy.explosionMote(style,.2,4),later=energy.explosionMote(style,.7,4);
+ assert(Math.hypot(first.x-later.x,first.y-later.y)>1,'Explosion fragments move');
+ assert(later.size<first.size,'Explosion fragments shrink');
+ assert.deepEqual(first,energy.explosionMote(style,.2,4),'Explosion motion deterministic');
+}
+const wide=energy.explosionMote('solar',.5,2),contracted=energy.explosionMote('solar',.94,2);
+assert(Math.hypot(contracted.x,contracted.y)<Math.hypot(wide.x,wide.y),'Solar implosion contracts');
+console.log('PASS: shared explosion energy motion and Solar implosion');

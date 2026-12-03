@@ -1,6 +1,6 @@
 /* Offline cache scoped to this GitHub Pages project. */
 const PREFIX = "meat-eor-remastered-";
-const CACHE = PREFIX + "preview-shop-trails-20261203-9";
+const CACHE = PREFIX + "organic-trail-plumes-20261203-10";
 const FILES = ["./index.html", "./approved-sprites.webp", "./rocket-upgrades.webp", "./explosion-effects.webp", "./BOMB_dragon-studio-cinematic-boom-405463.mp3", "./EXPLODE_freesound_community-explosion-sfx-43814.mp3", "./UFO_universfield-cinematic-impact-boom-03-294435.mp3"];
 self.addEventListener("install", event => {
   event.waitUntil(caches.open(CACHE).then(async cache => { await cache.addAll(FILES); try { await cache.add("./world-launcher.webp"); } catch { /* Optional until the new atlas is installed. */ } }).then(() => self.skipWaiting()));

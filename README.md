@@ -38,6 +38,20 @@ A modern 2.5D, low-spec-first remaster of [Meat-eor Blaster V1](https://github.c
 - Existing six crosshair tiers and animated terrain remain. Tiers 5–6 animate in full graphics. Graphics can disable scenery/crosshair animation, and Lite Mode keeps simpler visuals. Older checkpoint compatibility is retained; no save schema or upgrade prices changed. Offline cache version is refreshed.
 - Validation: 444 existing source checks, expanded upgrade/card eligibility checks and 257 local Chrome checks pass. Browser checks cover all purchase/use/active transitions, exact charges, yellow borders, sequential upgrade/max behavior, no downgrade controls, signed saves, ring-free painters, 34 preview buffers, white-core brightness, gap-free rendering, per-rocket sample connections, actual white trail emission/rendering and Trail Length previews. Visual review covered the compact shop and connected trails. Physical-device performance and real offline operation remain unverified.
 
+## Organic trail motion and matching explosion energy
+
+- Reviewed V1's `createRocketTrailParticle` and `particleFade` behavior: lateral drift, sustained brightness, shrinking particles and fade-out made the original more lively than the flat Canvas ribbon.
+- Ion, Comet and Inferno now add independently drifting/twinkling sparks, stretched embers, textured exhaust knots, white-hot cores and cooling smoke. Brightness holds before fading; fragments shrink and spread as they cool. Every higher style adds more detail. The basic white thread stays connected and simple.
+- A dedicated deterministic visual hash and monotonically advancing emission seed avoid consuming gameplay randomness or repeating the same seed when the capped history fills. Spark counts reduce with adaptive quality, histories remain bounded and glow textures are cached. Existing Trail Length lifetimes, prices, gates, saves and missile physics are unchanged.
+- Shop previews now emit actual time-stamped samples, including moving/fading aftermath after the rocket leaves. They use the same sample renderer as gameplay rather than moving a fixed ribbon with the rocket.
+- Explosions share the same cached light cores, shrinking sparks, streaks and cooling smoke. Spark Pop remains simple; Comet has impact jets, Spiral has curved rotating fragment paths, Solar draws fragments inward for its implosion, and Ultimate adds a roiling plasma corona and dense lingering embers. Effects remain ring-free, circular and tied to collision radius.
+
+## Visibility during explosions
+
+- Canvas explosions and trails render before live targets, bombs, UFOs and target-lock markers. Nearby bright blasts add a soft local contrast backing so transparent sprite edges do not wash out.
+- DOM reward blasts, bomb flashes and fallback explosions are below live threats too. Their decorative nodes do not intercept input. Target positions, hit testing and damage logic are unchanged.
+- Validation: 444 existing source checks and the expanded upgrade/dynamics tests pass. Local Chrome passed 150 trail/visibility checks, 177 explosion checks across all 107 frames, and the 257 shop/trail checks. Verified draw order under three overlapping Ultimate blasts, bomb hit testing, DOM/fallback stacking, drift/shrink/fade, deterministic randomness, bounded history and the saved shop behavior. An actual-Canvas animated comparison was exported and verified. Physical-phone performance remains unmeasured.
+
 ## High-DPI and world artwork update
 
 - Logical playfield remains 360 × 640; backing-store resolution now follows display scale × device pixel ratio, capped at 3×. Lite Mode renders at 1×, and adaptive quality reduces resolution under sustained rendering load.
