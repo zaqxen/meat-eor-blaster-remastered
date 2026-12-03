@@ -5477,6 +5477,7 @@ function artSprite(kind){
   const approved=rocketMatch?approvedTile("rocket"+(rocketMatch[2]||"0"),rocketMatch[1]):approvedTile(kind);
   if(approved){remaster.sprites.set(kind,approved);return approved}
   if(rocketMatch&&rocketMatch[2]!==undefined)kind="rocket-"+rocketMatch[1];
+  if(remaster.sprites.has(kind))return remaster.sprites.get(kind);
   const a=document.createElement("canvas");a.width=a.height=96;const c=a.getContext("2d");
   if(!c)return a;
   const meat=artGradient(c,48,45,42,"#ffd0b2","#c94337","#601923");
