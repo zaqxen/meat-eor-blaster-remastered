@@ -5418,7 +5418,7 @@ window.openShop = openShop;
 
 /* Original procedural 2.5D art and Canvas renderer, no external dependencies.
    V1 simulation and hit nodes remain authoritative. Rendering is independently capped. */
-const remaster = {ctx:null,canvas:null,world:null,worldKey:"",hud:null,pixelScale:0,last:0,frameCost:0,quality:1,trail:[],blasts:[],sprites:new Map(),spriteUrls:new Map(),fx:new Map(),approved:null,launchAt:-Infinity,launchAngle:-Math.PI/2,fps:30,skin:"classic",adaptive:true,discoveries:{},rng:42};
+const remaster = {ctx:null,canvas:null,world:null,worldKey:"",hud:null,pixelScale:0,last:0,frameCost:0,quality:1,trail:[],blasts:[],sprites:new Map(),spriteUrls:new Map(),fx:new Map(),approved:null,worldArt:null,launchAt:-Infinity,launchAngle:-Math.PI/2,fps:30,skin:"classic",adaptive:true,discoveries:{},rng:42};
 const remasterNames={ufo:"Bonus UFO",steak:"Beef steak",meatball:"Meatball",bacon:"Bacon",ham:"Ham",chicken:"Chicken drumstick",sausage:"Sausage"};
 const skinColors={classic:["#e5edf5","#e74645"],chrome:["#f6faff","#8497b1"],gold:["#ffe9a0","#b66e17"],military:["#a8c994","#456044"],neon:["#c0fcff","#3266d9"],retro:["#ffdfb6","#9f3655"]};
 function remasterHas(object,key){return Object.prototype.hasOwnProperty.call(object,key)}
@@ -5430,7 +5430,7 @@ function initRemaster(){
   const saved=remasterRead("encyclopedia",{}); if(saved&&typeof saved==="object")for(const k of Object.keys(remasterNames))if(Number.isFinite(saved[k]))remaster.discoveries[k]=Math.max(0,Math.floor(saved[k]));
   remaster.canvas=document.getElementById("remasterCanvas");
   try{remaster.ctx=remaster.canvas.getContext("2d",{alpha:true});}catch{}
-  if(remaster.ctx){game.classList.add("remaster-active");try{remaster.world=document.getElementById("worldCanvas").getContext("2d")}catch{}if(remaster.world)game.classList.add("remaster-world");try{remaster.hud=document.getElementById("hudCanvas").getContext("2d")}catch{}if(remaster.hud)game.classList.add("remaster-hud");loadApprovedSprites();}
+  if(remaster.ctx){game.classList.add("remaster-active");try{remaster.world=document.getElementById("worldCanvas").getContext("2d")}catch{}if(remaster.world)game.classList.add("remaster-world");try{remaster.hud=document.getElementById("hudCanvas").getContext("2d")}catch{}if(remaster.hud)game.classList.add("remaster-hud");loadApprovedSprites();loadWorldArt();}
 }
 function saveRemasterGraphics(){remasterWrite("graphics",{fps:remaster.fps,skin:remaster.skin,adaptive:remaster.adaptive})}
 function remasterSkinOptions(){return Object.keys(skinColors).map(k=>'<option value="'+k+'" '+(k===remaster.skin?'selected':'')+'>'+k[0].toUpperCase()+k.slice(1)+'</option>').join("")}
@@ -5482,7 +5482,7 @@ function syncRemasterResolution(){
   if(remaster.pixelScale===scale)return;
   remaster.pixelScale=scale;
   resizeLogicalCanvas(remaster.ctx,360,640,scale);
-  resizeLogicalCanvas(remaster.world,360,640,Math.max(scale,Math.min(3,scale)));
+  resizeLogicalCanvas(remaster.world,360,640,scale);
   resizeLogicalCanvas(remaster.hud,360,54,scale);
   remaster.worldKey="";
   renderRemasterWorld();renderRemasterHud();
@@ -5507,7 +5507,7 @@ function handleRemasterHudTap(x,y){
 }
 function renderRemasterWorld(){
   const c=remaster.world;if(!c)return;
-  const index=(Math.max(1,state.cycle)-1)%6,lives=Math.max(0,state.lives||0),key=index+":"+lives+":"+state.hardMode+":"+!!remaster.approved;
+  const index=(Math.max(1,state.cycle)-1)%6,lives=Math.max(0,state.lives||0),key=index+":"+lives+":"+state.hardMode+":"+!!remaster.approved+":"+!!remaster.worldArt;
   if(remaster.worldKey===key)return;
   remaster.worldKey=key;
   const w=360,h=640,y=h-ground.offsetHeight,p=remasterPlanets[index],ratio=Math.max(0,Math.min(1,(lives-1)/11));
@@ -5529,8 +5529,32 @@ function renderRemasterWorld(){
     c.lineTo(w,y);c.closePath();c.fillStyle=layer===0?p[3]+"66":p[2];c.fill();
   }
   const surface=c.createLinearGradient(0,y,0,h);surface.addColorStop(0,lerpColor("#5a0c0c",palette[0],ratio));surface.addColorStop(.42,lerpColor("#751313",palette[1],ratio));surface.addColorStop(1,lerpColor("#2a0505",palette[2],ratio));c.fillStyle=surface;c.fillRect(0,y,w,h-y);
-  c.strokeStyle=lerpColor("#ff2d22",palette[3],ratio);c.lineWidth=2;c.beginPath();c.moveTo(0,y+1);c.lineTo(w,y+1);c.stroke();
-  c.globalAlpha=.23;for(let i=0;i<28;i++){const x=random()*w,sy=y+5+random()*(h-y-8);artEllipse(c,x,sy,3+random()*13,1+random()*4,i%2?palette[3]:palette[2])}c.globalAlpha=1;
+  if(remaster.worldArt){
+    // Foreground scenery is decorative: the logical ground collision stays at y.
+    const r=WORLD_ART_RECTS[index],naturalHeight=w*r[3]/r[2];
+    const terrainHeight=Math.min(118,Math.max(92,naturalHeight));
+    drawWorldArt(c,index,-1,h-terrainHeight,w+2,terrainHeight+1);
+    c.save();c.beginPath();c.rect(0,y,w,h-y);c.clip();
+    const damage=1-ratio;
+    if(damage>.1){c.fillStyle="rgba(119,15,25,"+(damage*.22)+")";c.fillRect(0,y,w,h-y);}
+    if(ratio>.75){c.fillStyle="rgba(89,190,95,"+((ratio-.75)*.24)+")";c.fillRect(0,y,w,h-y);}
+    c.restore();
+    // Warm contact shadows make the turret feel anchored to the terrain.
+    const shadow=c.createRadialGradient(w/2,h-26,3,w/2,h-26,52);
+    shadow.addColorStop(0,"rgba(5,3,16,.68)");shadow.addColorStop(1,"rgba(5,3,16,0)");
+    c.save();c.translate(w/2,h-26);c.scale(1,.28);c.translate(-w/2,-(h-26));c.fillStyle=shadow;c.fillRect(w/2-55,h-81,110,110);c.restore();
+  }else{
+    // Detailed shaded rock fallback; no stretched partial atlas images.
+    for(let i=0;i<33;i++){
+      const x=random()*w,sy=y+6+random()*(h-y-9),d=(4+random()*13)*(0.65+(sy-y)/(h-y));
+      artEllipse(c,x+2,sy+3,d*1.15,d*.35,"rgba(12,8,22,.35)");
+      const points=[[x-d,sy],[x-d*.56,sy-d*.62],[x+d*.1,sy-d*.82],[x+d*.68,sy-d*.4],[x+d,sy],[x+d*.4,sy+d*.3],[x-d*.5,sy+d*.35]];
+      artPath(c,points,lerpColor(palette[1],palette[0],.45));
+      artPath(c,[points[0],points[1],points[2],[x,sy-d*.05]],palette[0]);
+      artPath(c,[[x,sy-d*.05],points[2],points[3],points[4],points[5]],palette[1]);
+    }
+  }
+  c.strokeStyle=lerpColor("#ff6654",palette[3],ratio);c.globalAlpha=.65;c.lineWidth=1;c.beginPath();c.moveTo(0,y+1);c.lineTo(w,y+1);c.stroke();c.globalAlpha=1;
   ground.querySelectorAll(".ground-plant").forEach(plant=>{
     const x=parseFloat(plant.style.left)/100*w,sy=h-parseFloat(plant.style.bottom||"0"),d=parseFloat(plant.style.fontSize||"20")*1.35;
     c.save();if(index!==0&&"filter" in c)c.filter="hue-rotate("+[0,25,165,325,240,0][index]+"deg)";
@@ -5650,6 +5674,29 @@ function remasterFxSprite(family,style,frame){
   }
   remaster.fx.set(key,a);return a;
 }
+/* Original illustrated 2 x 4 atlas: terrain (0-5), base (6), full right-facing barrel (7).
+   Each 512 x 256 cell is bottom-aligned with transparent gutters. */
+const WORLD_ART_RECTS=[
+  [4,72,504,180],[4,71,504,181],[4,54,504,198],[4,51,504,201],
+  [4,7,504,245],[4,49,504,203],[12,4,487,248],[11,44,490,208]
+];
+function loadWorldArt(){
+  const image=new Image();
+  image.onload=()=>{
+    if(image.naturalWidth!==1024||image.naturalHeight!==1024){console.warn("World atlas dimensions must be 1024 x 1024");return;}
+    remaster.worldArt=image;remaster.worldKey="";
+    game.classList.add("approved-art-ready");
+    renderRemasterWorld();
+  };
+  image.onerror=()=>console.warn("Illustrated world atlas not installed; using complete fallback artwork");
+  image.src="./world-launcher.webp";
+}
+function drawWorldArt(c,cell,x,y,w,h){
+  if(!remaster.worldArt)return false;
+  const r=WORLD_ART_RECTS[cell];
+  c.drawImage(remaster.worldArt,(cell%2)*512+r[0],Math.floor(cell/2)*256+r[1],r[2],r[3],x,y,w,h);
+  return true;
+}
 function fullLauncherBarrel(){
   const key="full-launcher-barrel";
   if(remaster.fx.has(key))return remaster.fx.get(key);
@@ -5659,8 +5706,9 @@ function fullLauncherBarrel(){
   artCapsule(c,13,25,69,47,metal,"#452b42");
   artEllipse(c,19,48,12,23,artGradient(c,19,48,25,"#c1cad8","#68778d","#273349"),"#20283a");
   artCapsule(c,29,24,12,49,artGradient(c,35,46,29,"#ffffff","#8c9aae","#333b52"),"#263044");
-  if(remaster.approved)c.drawImage(artSprite("launcher"),34,-5,126,106);
-  else{artCapsule(c,46,25,89,46,metal,"#452b42");artEllipse(c,136,48,13,24,"#b5c2d2","#4b5267");artEllipse(c,137,48,8,17,"#0b1220")}
+  artCapsule(c,46,25,89,46,metal,"#452b42");
+  artCapsule(c,75,28,8,40,"#9ca6bd","#3b4459");
+  artEllipse(c,136,48,13,24,"#b5c2d2","#4b5267");artEllipse(c,137,48,8,17,"#0b1220");
   remaster.fx.set(key,a);return a;
 }
 function emitRemasterTrail(x,y,bx,by,core){
@@ -5674,16 +5722,22 @@ function emitRemasterExplosion(x,y,scale,effect){
   if(remaster.blasts.length>=40)remaster.blasts.shift();
   remaster.blasts.push({x,y,r:blastRadius()*scale,t:performance.now(),life:Math.max(100,effect.life*scale),colors:effect.colors,style:effect.id,ring:effect.radiusOnly||state.liteMode,count:Math.min(40,Math.floor(effect.particles*scale*remaster.quality)),twist:effect.id==="spiral"||effect.id==="ultimate"});
 }
+function launcherGeometry(w,h){
+  // Base socket and barrel pivot use a shared logical origin.
+  return {x:w/2,y:h-68,baseX:w/2-47,baseY:h-77,baseW:94,baseH:48,barrelW:67,barrelH:28,muzzle:51};
+}
 function renderApprovedLauncher(c,now,w,h){
-  if(!remaster.approved)return;
-  const x=w/2,y=h-45,pivotY=h-69;
-  const age=now-remaster.launchAt;
-  const aim=age<160?remaster.launchAngle:Math.atan2((state.pointerY??h/2)-(h-74),(state.pointerX??w/2)-x);
+  if(!remaster.approved&&!remaster.worldArt)return;
+  const g=launcherGeometry(w,h),age=now-remaster.launchAt;
+  const aim=age<160?remaster.launchAngle:Math.atan2((state.pointerY??h/2)-(h-74),(state.pointerX??w/2)-g.x);
   const recoil=age>=0&&age<145?Math.sin(Math.PI*Math.min(1,age/145))*4:0;
-  c.save();c.translate(x,pivotY);c.rotate(aim);c.drawImage(fullLauncherBarrel(),-26-recoil,-24,80,48);c.restore();
-  c.drawImage(artSprite("launcherbase"),x-40,y-41,80,80);
+  // Full base first, then a complete barrel pivoted at its breech (no cropped barrel).
+  if(!drawWorldArt(c,6,g.baseX,g.baseY,g.baseW,g.baseH))c.drawImage(artSprite("launcherbase"),g.x-40,h-86,80,80);
+  c.save();c.translate(g.x,g.y);c.rotate(aim);
+  if(!drawWorldArt(c,7,-16-recoil,-g.barrelH/2,g.barrelW,g.barrelH))c.drawImage(fullLauncherBarrel(),-16-recoil,-21,67,42);
+  c.restore();
   if(age>=0&&age<110){
-    const alpha=1-age/110,mx=x+Math.cos(aim)*48,my=pivotY+Math.sin(aim)*48;
+    const alpha=1-age/110,mx=g.x+Math.cos(aim)*(g.muzzle-recoil),my=g.y+Math.sin(aim)*(g.muzzle-recoil);
     c.save();c.globalAlpha=alpha;c.translate(mx,my);c.rotate(aim);
     artPath(c,[[0,-7],[19,0],[0,7],[-4,0]],"#ff9a31");
     artPath(c,[[0,-3],[11,0],[0,3],[-2,0]],"#fff7c0");c.restore();
@@ -5707,8 +5761,8 @@ function renderRemaster(now){
   c.globalAlpha=1;
   for(const r of state.rockets){if(!r.el.isConnected)continue;const size=parseFloat(r.el.style.fontSize)||rocketFontSize();c.save();const angle=Math.atan2(r.ty-r.y,r.tx-r.x),age=Math.max(0,now-(r.launchedAt||now)),frame=Math.floor(age/75)%3;
     // Only presentation eases from the muzzle; physics still uses V1 x/y.
-    const blend=remaster.approved?Math.min(1,age/90):1;
-    const muzzleX=w/2+Math.cos(angle)*48,muzzleY=h-69+Math.sin(angle)*48;
+    const blend=(remaster.approved||remaster.worldArt)?Math.min(1,age/90):1;
+    const g=launcherGeometry(w,h),muzzleX=g.x+Math.cos(angle)*g.muzzle,muzzleY=g.y+Math.sin(angle)*g.muzzle;
     c.translate(muzzleX*(1-blend)+r.x*blend,muzzleY*(1-blend)+r.y*blend);c.rotate(angle);
     const visualSize=size*1.55;const tier=state.upgrades.rocketSize;c.scale(1+tier*.025,1+tier*.035);c.drawImage(artSprite("rocket-"+remaster.skin+"-"+frame),-visualSize*.58,-visualSize*.5,visualSize,visualSize);c.restore()}
   for(const u of state.ufos){if(!u.el.isConnected)continue;c.drawImage(artSprite("ufo"),u.x+7,u.y-8,82,76);if(u.shields>0){c.strokeStyle="#62d9ff";c.globalAlpha=.45;c.lineWidth=2;c.beginPath();c.ellipse(u.x+48,u.y+30,46,32,0,0,Math.PI*2);c.stroke();c.globalAlpha=1}if(now-u.lastTapAt<220){c.strokeStyle="#e5fcff";c.lineWidth=3;c.beginPath();c.ellipse(u.x+48,u.y+30,48,35,0,0,Math.PI*2);c.stroke();if(remaster.approved&&!state.liteMode){c.save();c.globalAlpha=1-(now-u.lastTapAt)/220;c.drawImage(artSprite("shockwave"),u.x-12,u.y-30,120,120);c.restore()}}}
