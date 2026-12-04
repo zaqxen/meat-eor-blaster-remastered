@@ -1749,6 +1749,20 @@ html,body{width:100%;height:100%;overflow:hidden}
 .shop-unlock-tag { display:block;width:100%;box-sizing:border-box;padding:5px 6px;border:1px solid #9f784b80;border-radius:6px;background:#48321f;color:#ffe1af;font-size:10px;line-height:1.3;text-align:left;font-weight:600; }
 .shop-preview-card .item-action {margin-top:auto!important;}
 #game:not(.remaster-active) .falling.meat::before {content:'';position:absolute;left:50%;top:calc(50% - var(--meteor-tail-length,60px));height:var(--meteor-tail-length,60px);width:24px;z-index:-1;pointer-events:none;transform-origin:50% 100%;transform:translateX(-50%) rotate(var(--meteor-tail-tilt,0rad));clip-path:polygon(50% 0,100% 100%,0 100%);background:linear-gradient(to top,#ffbc73aa,#9c677754,transparent);}
+/* Shared cyan flight-deck skin; content, active states and control geometry stay intact. */
+:root {--panel:rgba(3,14,28,.97);--muted:#b9d4e1;--text:#effbff;}
+.card {background:linear-gradient(155deg,#153447ee 0%,#071829f7 20%,#020c1bf7 72%,#123044f7);border-color:#27dcef;border-radius:7px 18px 7px 18px;box-shadow:inset 0 0 0 3px #0b2034,inset 0 0 0 4px #3d8ca266,0 0 18px #0acde62b,0 15px 45px #000b;}
+.card h1,.card h2 {color:#e9fcff;text-shadow:0 2px 0 #153449,0 0 12px #28d8f54d;}
+.card h1 {font-style:italic;letter-spacing:.5px;}
+.card>.button-row>button,.shop-bar button,#hud button {position:relative;isolation:isolate;border:1px solid #60efff;border-radius:4px 10px 4px 10px;color:#e9fdff;background:linear-gradient(180deg,#1a5065,#061a2a 45%,#03121f 75%,#133d4c);box-shadow:inset 0 0 0 2px #071522,inset 0 0 0 3px #29c9de60,0 0 9px #12e8ff24;text-shadow:0 1px 2px #000;}
+.card>.button-row>button::before,.shop-bar button::before {content:'';position:absolute;left:10px;right:10px;top:3px;height:1px;background:linear-gradient(90deg,transparent,#c6ffffa3,transparent);pointer-events:none;}
+.card>.button-row>button[onclick="startGame(true)"] {border-color:#ffbc44;color:#fff0c7;background:linear-gradient(180deg,#82441f,#321b14 45%,#1d1110 75%,#643018);box-shadow:inset 0 0 0 2px #231913,inset 0 0 0 3px #ee862f70,0 0 10px #ff821f38;}
+.card>.button-row>button:focus-visible,.shop-bar button:focus-visible,#hud button:focus-visible {outline:2px solid #ffe18a;outline-offset:2px;}
+.card>.button-row>button:enabled:hover,.shop-bar button:enabled:hover {filter:brightness(1.17);}
+.shop-bar {background:linear-gradient(180deg,#0e293afc,#061422f5);border-bottom-color:#2addec66;}
+#hud .hud-combo {background:linear-gradient(180deg,#103349f2,#030d1bf5);border-color:#32dfef;border-radius:5px 12px 5px 12px;box-shadow:inset 0 0 0 2px #0b2035,0 0 8px #13d5ed26;}
+#message {border-color:#31daee80;background:#031321ed;color:#e5fcff;}
+
 </style>
 </head>
 
@@ -5417,32 +5431,46 @@ function syncRemasterResolution(){
   renderRemasterWorld();renderRemasterHud();
 }
 function renderRemasterHud(){
-  const c=remaster.hud;if(!c)return;c.clearRect(0,0,360,54);
-  c.save();
-  const bg=c.createLinearGradient(0,3,0,51);bg.addColorStop(0,'#253151f5');bg.addColorStop(.45,'#101b34fa');bg.addColorStop(1,'#080f20fa');
-  artCapsule(c,3,3,354,47,bg,state.hardMode?'#a85c70':'#677eac');
-  c.strokeStyle='#adc9ff44';c.beginPath();c.moveTo(23,6);c.lineTo(337,6);c.stroke();
-  // Mission badge, life support, wallet, objective progress, then controls.
-  artCapsule(c,8,7,40,37,'#352d25','#c9a55b');
-  c.textAlign='center';c.textBaseline='middle';c.fillStyle='#dac58f';c.font='bold 6px system-ui';c.fillText('LEVEL',28,13);
-  c.font='bold 15px system-ui';c.fillStyle='#fff2bb';c.fillText(formatCompactNumber(state.level),28,25,34);
-  c.font='bold 6px system-ui';c.fillStyle='#c4d0e5';c.fillText('RUN '+formatCompactNumber(state.cycle),28,38,35);
-  const label=(text,x)=>{c.font='bold 6.5px system-ui';c.fillStyle='#9eb4d6';c.fillText(text,x,13)};
-  label('LIFE SUPPORT',81);label('CREDITS',148);label('TARGETS',221);
-  c.save();c.translate(63,28);c.scale(.7,.7);c.fillStyle=state.lives<=2?'#ff626e':'#f28295';c.beginPath();c.moveTo(0,6);c.bezierCurveTo(-16,-3,-7,-14,0,-7);c.bezierCurveTo(7,-14,16,-3,0,6);c.fill();c.restore();
-  c.font='bold 15px system-ui';c.fillStyle=state.lives<=2?'#ff9299':'#ffe5eb';c.fillText(formatCompactNumber(state.lives),88,29,30);
-  c.fillStyle='#ffd26e';c.font='bold 12px system-ui';c.fillText(formatCompactNumber(state.coins),148,29,66);
-  c.font='bold 10px system-ui';c.fillStyle='#eef7ff';c.fillText(formatCompactPair(state.cleared,state.total),221,27,62);
-  artCapsule(c,192,37,59,4,'#050b18');if(state.cleared>0)artCapsule(c,192,37,Math.max(2,59*Math.min(1,state.cleared/Math.max(1,state.total))),4,'#65d9c5');
+  const c=remaster.hud;if(!c)return;c.clearRect(0,0,360,54);c.save();
+  // Reference-inspired cut metal and cyan glass; retain the 54px HUD and tap map.
+  const panel=(x,y,w,h,edge='#27def1',cut=5)=>{
+    const path=()=>{c.beginPath();c.moveTo(x+cut,y);c.lineTo(x+w-cut,y);c.lineTo(x+w,y+cut);c.lineTo(x+w,y+h-cut);c.lineTo(x+w-cut,y+h);c.lineTo(x+cut,y+h);c.lineTo(x,y+h-cut);c.lineTo(x,y+cut);c.closePath()};
+    const glass=c.createLinearGradient(0,y,0,y+h);glass.addColorStop(0,'#123448');glass.addColorStop(.26,'#071e30');glass.addColorStop(.72,'#020c18');glass.addColorStop(1,'#0b2b3b');
+    path();c.fillStyle=glass;c.fill();c.strokeStyle=edge;c.lineWidth=1;c.shadowColor=edge;c.shadowBlur=3;c.stroke();c.shadowBlur=0;
+    c.strokeStyle='#d7fdff72';c.lineWidth=.5;c.beginPath();c.moveTo(x+cut+2,y+2);c.lineTo(x+w-cut-2,y+2);c.stroke();
+  };
+  panel(2,2,356,49,'#2bcfe3',9);
+  c.fillStyle='#203b50';c.fillRect(15,3,330,2);
+  for(const x of [12,18,336,342]){c.fillStyle=state.hardMode?'#ff782f':'#ffbc36';c.beginPath();c.moveTo(x,3);c.lineTo(x+4,3);c.lineTo(x+2,5);c.lineTo(x-2,5);c.closePath();c.fill()}
+  for(const [x,w] of [[6,29],[38,29],[70,47],[120,66],[189,71]])panel(x,8,w,37);
+  c.textAlign='center';c.textBaseline='middle';
+  const label=(text,x)=>{c.font='800 5.5px system-ui,sans-serif';c.fillStyle='#e8f6ff';c.fillText(text,x,15)};
+  label('LEVEL',20.5);label('RUN',52.5);label('LIFE SUPPORT',93.5);label('CREDITS',153);label('TARGETS',224.5);
+  const ice=c.createLinearGradient(0,20,0,39);ice.addColorStop(0,'#ffffff');ice.addColorStop(.4,'#d5fcff');ice.addColorStop(1,'#35dff1');
+  const number=(text,x,y,width,size=14)=>{c.font='italic 900 '+size+'px system-ui,sans-serif';c.fillStyle=ice;c.fillText(text,x,y,width)};
+  number(formatCompactNumber(state.level),20.5,31,23);number(formatCompactNumber(state.cycle),52.5,31,23);
+  c.save();c.translate(81,30);c.scale(.58,.58);
+  const heart=c.createLinearGradient(0,-10,0,7);heart.addColorStop(0,'#ffe6df');heart.addColorStop(.25,'#ff4947');heart.addColorStop(1,'#bc102b');
+  c.fillStyle=heart;c.strokeStyle='#ff6d69';c.lineWidth=1;c.shadowColor='#fc3f43';c.shadowBlur=state.lives<=2?7:3;
+  c.beginPath();c.moveTo(0,7);c.bezierCurveTo(-17,-4,-7,-16,0,-8);c.bezierCurveTo(7,-16,17,-4,0,7);c.fill();c.stroke();c.restore();
+  number(formatCompactNumber(state.lives),101,31,24);
+  // Wallet coin is decorative; the exact balance remains in the Workshop.
+  const gold=c.createRadialGradient(130,27,0,132,30,6);gold.addColorStop(0,'#ffeaaa');gold.addColorStop(.65,'#ffbc27');gold.addColorStop(1,'#ba6617');
+  c.fillStyle=gold;c.strokeStyle='#ffdf72';c.lineWidth=.7;c.beginPath();c.arc(132,30,5.5,0,Math.PI*2);c.fill();c.stroke();
+  c.fillStyle='#fff3a5';c.font='900 7px system-ui';c.fillText('★',132,30);
+  number(formatCompactNumber(state.coins),160,31,43,12);
+  number(formatCompactPair(state.cleared,state.total),224.5,29,60,11);
+  c.fillStyle='#030b15';c.fillRect(198,38,53,2);if(state.cleared>0){c.fillStyle='#40e5ee';c.fillRect(198,38,53*Math.min(1,state.cleared/Math.max(1,state.total)),2)}
   const available=canBuyAnything();
-  for(const [x,width,color] of [[264,24,'#7f9bc3'],[289,32,available?'#e4b95d':'#7f9bc3'],[322,30,'#7f9bc3']]){
-    artCapsule(c,x,9,width,34,'#172742',color);c.strokeStyle='#d8e8ff22';c.beginPath();c.moveTo(x+7,12);c.lineTo(x+width-7,12);c.stroke();
-  }
-  c.font='bold 14px system-ui';c.fillStyle='#e5f2ff';c.fillText('?',276,26);
-  c.strokeStyle='#ffe0a0';c.lineWidth=1.4;c.strokeRect(299,19,12,11);c.beginPath();c.arc(305,19,3,Math.PI,0);c.stroke();
-  c.font='bold 5.5px system-ui';c.fillText('SHOP',305,37);
-  if(available){c.fillStyle='#80f0b0';c.beginPath();c.arc(315,14,2,0,Math.PI*2);c.fill();}
-  c.fillStyle='#f4deb1';c.fillRect(332,20,3,12);c.fillRect(339,20,3,12);
+  panel(264,8,24,37);panel(291,8,29,37,available?'#ffd26a':'#27def1');panel(323,8,31,37);
+  c.font='900 14px system-ui';c.fillStyle='#d5fcff';c.fillText('?',276,25);
+  c.font='800 5px system-ui';c.fillText('HELP',276,38);
+  c.strokeStyle='#b5fbff';c.lineWidth=1.2;c.beginPath();c.moveTo(297,19);c.lineTo(300,19);c.lineTo(302,29);c.lineTo(313,29);c.lineTo(315,22);c.lineTo(301,22);c.stroke();
+  for(const x of [304,311]){c.beginPath();c.arc(x,32,1,0,Math.PI*2);c.stroke()}
+  c.font='800 5px system-ui';c.fillStyle='#d5fcff';c.fillText('SHOP',305.5,38);
+  if(available){c.fillStyle='#80f0b0';c.beginPath();c.arc(315,13,1.5,0,Math.PI*2);c.fill()}
+  c.fillStyle='#bafaff';c.fillRect(333,19,3,12);c.fillRect(340,19,3,12);
+  c.font='800 4.5px system-ui';c.fillText('PAUSE',338.5,38);
   c.restore();
 }
 

@@ -61,6 +61,12 @@ A modern 2.5D, low-spec-first remaster of [Meat-eor Blaster V1](https://github.c
 - The Canvas dashboard now has a level/run badge, life-support and credit panels, a target progress bar, and game-style Help, Shop and Pause controls. Their existing tap areas and compact number formatting are retained. A small Shop indicator shows when an upgrade or style is affordable.
 - Validation: all 444 source checks, the expanded upgrade checks and `node tests/enemy-flight-checks.mjs` pass. The new local browser fixture passes 123 checks covering readable requirements, purchases, real angled spawns, hit testing, two-axis locking, ground penalties, speed-based tails, UFO wake history and dashboard actions. Visual review covers the dashboard, trails and locked Workshop cards. Physical-device performance and real offline behavior remain unverified.
 
+## Cyan flight-deck HUD styling
+
+- The reference-inspired HUD uses cut-corner cyan frames, dark metallic glass, icy numeric displays, a red heart and amber accents. Level and run each have their own panel. Lives, credits, target progress, Help, Shop, Pause and the affordability indicator are all retained.
+- The logical 360 × 54 HUD size, control hit areas, compact number formatting and gameplay behavior are unchanged. Existing menu panels and controls use matching colors; Hard Mode retains an amber treatment and active Workshop cards retain their yellow border.
+- Verified that all JavaScript outside HUD painting and all existing control markup are unchanged. All 444 source checks and the upgrade/flight checks pass. Local browser checks passed: 87 responsive HUD checks at 320/360/430px, 123 control/flight checks and 257 Workshop checks. Large values and Hard Mode were included. Physical-device performance remains unmeasured. This is a visual update only.
+
 ## High-DPI and world artwork update
 
 - Logical playfield remains 360 × 640; backing-store resolution now follows display scale × device pixel ratio, capped at 3×. Lite Mode renders at 1×, and adaptive quality reduces resolution under sustained rendering load.
