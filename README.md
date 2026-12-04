@@ -30,7 +30,7 @@ A modern 2.5D, low-spec-first remaster of [Meat-eor Blaster V1](https://github.c
 
 ## Preview Workshop, trails and effects
 
-- The Workshop uses live preview cards, tier numbers, prices and action buttons. Active choices have yellow borders. Descriptive paragraphs and item detail text are removed; accessible labels and compact lock badges preserve names and requirements.
+- The Workshop uses live preview cards, tier numbers, prices and action buttons. Active choices have yellow borders. Descriptive paragraphs and item detail text are removed; accessible labels preserve item names, and readable tags show unmet requirements directly on each card.
 - Effects and trail styles use Buy → Active, and previously purchased inactive styles use Use. Using an owned style does not charge credits. Rocket Size, Trail Length, Multi-Missile and Target Crosshair use sequential Upgrade buttons: only the next tier can be purchased, and earlier tiers cannot be selected or downgraded from the shop. Maximum purchases remain in the Workshop with the new active card visible.
 - All 34 cards use 384 × 288 live Canvas previews, with only visible cards animated at 30 FPS. Previews share the actual effect and trail renderers; long low-resolution preview strips are no longer generated.
 - Explosion outline rings and decorative shockwaves are removed in full graphics, Lite Mode and the fallback presentation. The artwork remains clipped to the actual circular damage radius and scales with Rocket Size, including smaller secondary blasts. White Smoke Pop stays a quick 280ms puff; Ultimate remains a 3.6-second circular nova with a hot core, plasma corona and embers. The source WebP sheets and existing economy are unchanged.
@@ -52,6 +52,15 @@ A modern 2.5D, low-spec-first remaster of [Meat-eor Blaster V1](https://github.c
 - DOM reward blasts, bomb flashes and fallback explosions are below live threats too. Their decorative nodes do not intercept input. Target positions, hit testing and damage logic are unchanged.
 - Validation: 444 existing source checks and the expanded upgrade/dynamics tests pass. Local Chrome passed 150 trail/visibility checks, 177 explosion checks across all 107 frames, and the 257 shop/trail checks. Verified draw order under three overlapping Ultimate blasts, bomb hit testing, DOM/fallback stacking, drift/shrink/fade, deterministic randomness, bounded history and the saved shop behavior. An actual-Canvas animated comparison was exported and verified. Physical-phone performance remains unmeasured.
 
+## Unlock tags, enemy trails and flight dashboard
+
+- Locked Workshop cards list unmet prerequisites in words: for example, `Unlock: Trail Length 3`, `Unlock: Rocket Size 4`, `Unlock: Level 8` and the missing credit amount. Permanent upgrades also explain which earlier tier must be upgraded first. Requirements disappear as they are met; Buy, Use, Active and sequential Upgrade behavior is retained.
+- Every falling meat-eor has a tapered amber/smoke trail with warm moving fragments. Its length follows actual flight speed, up to a bounded maximum. Locked targets keep a shorter, dimmer tail. Lite Mode keeps the tapered tail with fewer details, and the DOM fallback has a simple trail.
+- Levels 1–3 keep vertical flight. From Level 4, meat-eors travel at progressively stronger angles, constrained to land inside the playfield. Horizontal motion updates both the visible target and its hit area. Lock-on freezes both axes. Vertical fall timing, bomb trajectories, rewards and ground-impact accounting are preserved.
+- UFOs leave a short, fading, desaturated teal wake from their recent flight path. It is deliberately quieter than player rocket exhaust. Wake history is bounded, and enemy decoration uses no gameplay random draws.
+- The Canvas dashboard now has a level/run badge, life-support and credit panels, a target progress bar, and game-style Help, Shop and Pause controls. Their existing tap areas and compact number formatting are retained. A small Shop indicator shows when an upgrade or style is affordable.
+- Validation: all 444 source checks, the expanded upgrade checks and `node tests/enemy-flight-checks.mjs` pass. The new local browser fixture passes 123 checks covering readable requirements, purchases, real angled spawns, hit testing, two-axis locking, ground penalties, speed-based tails, UFO wake history and dashboard actions. Visual review covers the dashboard, trails and locked Workshop cards. Physical-device performance and real offline behavior remain unverified.
+
 ## High-DPI and world artwork update
 
 - Logical playfield remains 360 × 640; backing-store resolution now follows display scale × device pixel ratio, capped at 3×. Lite Mode renders at 1×, and adaptive quality reduces resolution under sustained rendering load.
@@ -62,7 +71,7 @@ A modern 2.5D, low-spec-first remaster of [Meat-eor Blaster V1](https://github.c
 
 ## Validation status
 
-The source and original asset hashes have been checked, and the first implementation is committed. The approved WebP atlas is present in the repository and wired into the renderer. Full Canvas migration, browser regression testing, offline testing, live deployment verification and device performance measurement remain outstanding. The original game rules below document the baseline, not a verified parity result.
+The approved WebP artwork is present and wired into the renderer. Source checks and focused local browser regressions have passed as recorded above. Full Canvas migration, comprehensive parity testing, real offline testing, live deployment verification and physical-device performance measurement remain outstanding. The original game rules below document the baseline, not a verified parity result.
 
 ---
 
@@ -262,7 +271,7 @@ The ground color reflects remaining lives:
 
 ## HUD and Pause Screen
 
-During gameplay, the HUD uses smaller compact icons and compact number formatting:
+During remastered gameplay, the dashboard groups level/run, life support, credits and target progress into a compact illustrated panel. Help, Shop and Pause remain available on the right. The DOM fallback retains compact icons:
 
 - ⭐ Level
 - 🔁 Run cycle

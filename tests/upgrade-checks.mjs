@@ -51,7 +51,7 @@ for(const id of ['starter',...styles])assert.equal(api.explosionVisualPlan(id).r
 const items=html.slice(html.indexOf('const upgradeItems ='),html.indexOf('const state ='));
 const shopState=html.slice(html.indexOf('function shopUpgradeState('),html.indexOf('function shopPreviewCanvas('));
 const player={level:12,coins:1000,upgrades:{rocketSize:2,trailLength:2,missiles:2,crosshair:2}};
-const getCard=new Function('state','crosshairTier',`const MAX_ROCKET_SIZE=6;${items}${shopState};return shopUpgradeState`)(player,()=>player.upgrades.crosshair);
+const getCard=new Function('state','crosshairTier',`const MAX_ROCKET_SIZE=6;const formatExactNumber=String;${items}${shopState};return shopUpgradeState`)(player,()=>player.upgrades.crosshair);
 for(const key of ['rocketSize','trailLength','missiles','crosshair']){
  assert(getCard(key,2).active);
  assert(getCard(key,1).past&&!getCard(key,1).enabled,'Earlier upgrade cannot be equipped');
