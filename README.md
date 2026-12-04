@@ -67,6 +67,10 @@ A modern 2.5D, low-spec-first remaster of [Meat-eor Blaster V1](https://github.c
 - The logical 360 × 54 HUD size, control hit areas, compact number formatting and gameplay behavior are unchanged. Existing menu panels and controls use matching colors; Hard Mode retains an amber treatment and active Workshop cards retain their yellow border.
 - Verified that all JavaScript outside HUD painting and all existing control markup are unchanged. All 444 source checks and the upgrade/flight checks pass. Local browser checks passed: 87 responsive HUD checks at 320/360/430px, 123 control/flight checks and 257 Workshop checks. Large values and Hard Mode were included. Physical-device performance remains unmeasured. This is a visual update only.
 
+## Footless bouncing update
+
+The latest creatures are smooth, unspotted, footless blobs using `scavenger-blobs.webp` (1261 × 1247, 4 × 4 poses). They rest on one bottom baseline, overlap and pass each other, and bounce faster toward distant food. Idle choices include random jumps and full twenty-second naps; grabbing wakes them. Eating begins with lifting and shoving food into the mouth, then chewing, swallowing and poop. Food, poop and truck cleanup are retained. Older walking/spacing notes below describe the previous version. Current checks cover bottom placement, overlap, naps, jumps, faster chases, meals and cleanup.
+
 ## Scavenger ground crew and fast cleanup
 
 - Cute shaded frog-like scavengers replace the growing plants. Their population reflects remaining lives: four normally, two at low life, one at critical life; Lite Mode caps the crew at two. The launcher stays clear, and creatures maintain at least 46 logical pixels of horizontal separation so front-facing characters cannot overlap.
@@ -98,7 +102,7 @@ All six WebP atlases total approximately 2.62 MB. The versioned service worker c
 
 - `node tests/source-checks.mjs`: 444 checks pass.
 - `node tests/upgrade-checks.mjs` and `node tests/enemy-flight-checks.mjs`: pass.
-- `node tests/habitat-checks.mjs`: 70 checks pass, including meals, swallow-before-poop, rot, fast cleanup, honest smiles, two-truck assignments, hidden time, separation, dragging, 12-frame reachability and gait measured against ground travel at different speeds.
+- `node tests/habitat-checks.mjs`: 12 current blob checks pass; older coverage included meals, swallow-before-poop, rot, fast cleanup, honest smiles, two-truck assignments, hidden time, separation, dragging, 12-frame reachability and gait measured against ground travel at different speeds.
 - `node tests/habitat-offline-checks.mjs`: all seven habitat code/art assets install and serve byte-identical cached responses with the network unavailable; activation preserves unrelated cache data.
 - Local browser: 112 habitat checks, 35 checks at 320/360/430px and the existing 257 Workshop checks pass. Actual normal rockets, unlocked targets, spawning and level time stayed frozen during Pause while the habitat clock advanced. All twelve walking, crying, chewing and swallow/relief frames rendered distinctly; stopping retained its walking sprite. Mouse dragging and keyboard play were observed.
 - All six files were verified as real transparent WebP with original dimensions and exact alpha preservation. Physical-phone touch behavior, device performance and a hosted offline session remain unverified. The in-app browser does not support touch-event emulation.
