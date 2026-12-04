@@ -67,6 +67,10 @@ A modern 2.5D, low-spec-first remaster of [Meat-eor Blaster V1](https://github.c
 - The logical 360 × 54 HUD size, control hit areas, compact number formatting and gameplay behavior are unchanged. Existing menu panels and controls use matching colors; Hard Mode retains an amber treatment and active Workshop cards retain their yellow border.
 - Verified that all JavaScript outside HUD painting and all existing control markup are unchanged. All 444 source checks and the upgrade/flight checks pass. Local browser checks passed: 87 responsive HUD checks at 320/360/430px, 123 control/flight checks and 257 Workshop checks. Large values and Hard Mode were included. Physical-device performance remains unmeasured. This is a visual update only.
 
+## Fountain crying, sleep and bounce loops
+
+Current presentation: twelve fountain-cry frames with a wide wailing mouth, eight sleeping frames and eighteen body-bounce movement frames. Hands have small thumbs. The existing eating sequence is retained. Food chunks and poop are 1.8× larger. A foreground launcher pass keeps the ground crew behind the launcher during Pause as well as active gameplay. The new transparent atlases are `blob-fountain.webp` (4×3), `blob-sleep.webp` (4×2) and `blob-bounce.webp` (6×3); all are cached offline.
+
 ## Footless bouncing update
 
 The latest creatures are smooth, unspotted, footless blobs using `scavenger-blobs.webp` (1261 × 1247, 4 × 4 poses). They rest on one bottom baseline, overlap and pass each other, and bounce faster toward distant food. Idle choices include random jumps and full twenty-second naps; grabbing wakes them. Eating begins with lifting and shoving food into the mouth, then chewing, swallowing and poop. Food, poop and truck cleanup are retained. Older walking/spacing notes below describe the previous version. Current checks cover bottom placement, overlap, naps, jumps, faster chases, meals and cleanup.

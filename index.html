@@ -6194,7 +6194,7 @@ function renderRemaster(now){
 }
 
 initRemaster();
-const scavengers=typeof MeatHabitat==='undefined'?{sync(){},reset(){},emit(){},cancel(){}}:MeatHabitat.attach({game,state,ground,fps:()=>remaster.fps});
+const scavengers=typeof MeatHabitat==='undefined'?{sync(){},reset(){},emit(){},cancel(){}}:MeatHabitat.attach({game,state,ground,fps:()=>remaster.fps,paintLauncher:(c,now)=>renderApprovedLauncher(c,now,360,640)});
 updateViewportSizeVars();
 initStarfield();
 resizeGameOverCanvas();

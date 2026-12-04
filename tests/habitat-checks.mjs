@@ -9,3 +9,5 @@ function chase(distance){const h=H.makeState();H.sync(h,1);h.pets[0].x=50;h.scra
 h=H.makeState();H.sync(h);h.pets.forEach(p=>p.nextActivity=Infinity);h.scraps=[food(90,h.pets[0].x)];step(h,2.8);check(h.pets[0].chew>0&&h.eaten===0,'Food shove and chewing take time');step(h,.3);check(h.eaten===1&&h.pooped===0,'Swallow before poop');step(h,.6);check(h.pooped===1,'Meal ends with poop');step(h,3);check(h.poopCleaned===1,'Truck still cleans poop');
 const before=h.time;H.tick(h,20,{visible:false});check(h.time===before,'No hidden-time accumulation');
 console.log('PASS '+checks+' blob checks');
+
+for(const [kind,count,fps] of [['fountain',12,10],['sleep',8,4],['bounce',18,18]]){assert.equal(new Set(Array.from({length:count},(_,i)=>H.loopFrame(kind,(i+.2)/fps))).size,count);assert.equal(H.loopFrame(kind,count/fps),0);}console.log('PASS: 12 fountain, 8 sleep and 18 bounce frames, all looping');
