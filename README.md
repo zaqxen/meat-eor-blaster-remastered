@@ -12,7 +12,7 @@ A modern 2.5D, low-spec-first remaster of [Meat-eor Blaster V1](https://github.c
 
 - Fixed logical 360 × 640 portrait playfield with uniform scaling and coordinate-based hit detection.
 - Six approved meat-eor variants only. The V1 68% three-credit / 32% five-credit target split is preserved; bacon and ham are premium targets. The legacy meteor save counter records the premium category.
-- Canvas background, terrain, life-dependent vegetation and HUD. The original DOM lifecycle and menu/Workshop/result templates remain transitional.
+- Canvas background, terrain, life-dependent terrain and scavenger population and HUD. The original DOM lifecycle and menu/Workshop/result templates remain transitional.
 - Complete launcher rendering: a new original, illustrated base and full independent barrel use a shared pivot and muzzle, with a complete shaded fallback until the new world atlas is installed. Rocket Size also scales visual dimensions.
 - Trail and explosion sprite frames are cached from approved art and rendered by style. Trail Length retains its original lifetime/length behavior and maximum of 7. Planet changes every 12 levels.
 - Source checks: run `node tests/source-checks.mjs` from the repository root. The checks exercise inline script parsing, coordinate mapping, target priority, variant reachability, reward mapping and source invariants. Browser/device regression testing is still required.
@@ -23,7 +23,7 @@ A modern 2.5D, low-spec-first remaster of [Meat-eor Blaster V1](https://github.c
 - Animated rocket launch code: target aiming, recoil, muzzle flash, three exhaust frames and visual transition from the launcher to the existing V1 rocket trajectory. The exhaust frames use the installed approved atlas. The new independent barrel and base use the optional world atlas.
 - V1 simulation and rocket-only attacks retained. DOM-based lifecycle elements and menus are transitional, not the final architecture; the gameplay pointer path now uses logical coordinate hit detection. The requested final build uses Canvas-rendered gameplay, HUD, menus, Workshop, encyclopedia, results and coordinate hit detection, with native text input where necessary.
 - Graphics menu: default 30 FPS, optional 60 FPS and adaptive effects. Existing Lite Mode remains in the Rocket Workshop.
-- Six rocket appearances tied to Rocket Size, remastered trails and blasts, animated target lock, UFO shield feedback, life-dependent vegetation, local encyclopedia and rotating planet themes.
+- Six rocket appearances tied to Rocket Size, remastered trails and blasts, animated target lock, UFO shield feedback, life-dependent terrain and scavenger population, local encyclopedia and rotating planet themes.
 - Separate checkpoint and graphics storage namespace.
 - Scoped HTTPS service worker for offline caching of the page, approved artwork and original audio.
 - Canvas renderer fallback to V1 presentation if rendering fails.
@@ -66,6 +66,42 @@ A modern 2.5D, low-spec-first remaster of [Meat-eor Blaster V1](https://github.c
 - The reference-inspired HUD uses cut-corner cyan frames, dark metallic glass, icy numeric displays, a red heart and amber accents. Level and run each have their own panel. Lives, credits, target progress, Help, Shop, Pause and the affordability indicator are all retained.
 - The logical 360 × 54 HUD size, control hit areas, compact number formatting and gameplay behavior are unchanged. Existing menu panels and controls use matching colors; Hard Mode retains an amber treatment and active Workshop cards retain their yellow border.
 - Verified that all JavaScript outside HUD painting and all existing control markup are unchanged. All 444 source checks and the upgrade/flight checks pass. Local browser checks passed: 87 responsive HUD checks at 320/360/430px, 123 control/flight checks and 257 Workshop checks. Large values and Hard Mode were included. Physical-device performance remains unmeasured. This is a visual update only.
+
+## Scavenger ground crew and fast cleanup
+
+- Cute shaded frog-like scavengers replace the growing plants. Their population reflects remaining lives: four normally, two at low life, one at critical life; Lite Mode caps the crew at two. The launcher stays clear, and creatures maintain at least 46 logical pixels of horizontal separation so front-facing characters cannot overlap.
+- Confirmed meat-eor destruction drops edible scraps. Bombs and UFOs never become food. Ground scraps rot after eight visible seconds; fresh food remains for the creatures. The habitat changes no rewards, damage, difficulty, credits, lives, upgrade prices or signed-save schema.
+- Walking uses a 12-frame sprite cycle driven by actual horizontal travel: one cycle per 24 logical pixels. Faster movement advances the gait faster, turns preserve the step phase, and stopping holds the current walking pose. Being carried does not advance footsteps. Idle breathing scales around the feet rather than lifting the whole body.
+- A meal lasts 3.6 seconds: two cycles of twelve chewing poses, then twelve swallowing/relief poses. Hunger resets at the swallow, and a small cartoon poop appears afterward. Picking up an eating creature suspends its meal; releasing it resumes the same meal without duplicate food or poop.
+- Creatures ask for food after 45 visible run seconds without a meal. At 90 seconds they stop walking and face forward, using twelve crying frames with outward tears and live pointer-following pupils. Fresh food ends the crying and starts food-seeking. Hunger does not accumulate while the page is hidden or closed, or on title/end screens.
+- Garbage trucks collect both rotten scraps and poop. A tiny brush and a 0.2-second curved pickup show waste being scooped into the bin. Heavy buildup dispatches two trucks from opposite sides with separate assignments. A cleanup pass finishes in about two seconds. The big all-clean smile requires no fresh scraps, rotten scraps, poop or pending pickup animation on the ground.
+- The habitat has its own visible-time animation clock and keeps moving during Pause while combat positions, rockets, spawning and level timers remain frozen. The Pause panel leaves the bottom habitat visible for pointer dragging and keyboard play. Capture is canceled on release, cancellation, focus loss, resume or leaving the Pause panel. Scenery/crosshair animation settings remain separate; Lite Mode reduces habitat detail and population.
+- Work is bounded to four creatures, eight food scraps, four poop piles, two trucks and twelve short pickup flecks. New food is skipped at capacity, existing food rots and is collected, and a creature can defer its poop until a waste slot is free. Cosmetic movement does not consume gameplay randomness. Habitat state is reset for a new/saved run and is not added to signed checkpoints.
+- Every existing button now shares the compact cyan cut-corner frame, including Back, Copy, Graphics and Workshop actions. Active cards/buttons remain yellow and Hard Mode remains amber; action handlers and upgrade/equip behavior are retained.
+
+### Transparent habitat artwork
+
+The original generated artwork is installed at the repository root. `habitat.js` uses fixed cell grids and foot anchors; cached poses are rendered at up to 3× resolution. Files preserve the generated PNG dimensions and alpha exactly.
+
+| File | Dimensions | Grid / frames |
+| --- | --- | --- |
+| `scavenger-creatures.webp` | 1269 × 1240 | 4 × 4, sixteen base/expression poses |
+| `scavenger-walk.webp` | 1448 × 1086 | 4 × 3, twelve walking frames |
+| `scavenger-cry.webp` | 1448 × 1086 | 4 × 3, twelve front-facing crying frames |
+| `scavenger-chew.webp` | 1448 × 1086 | 4 × 3, twelve chewing frames |
+| `scavenger-digest.webp` | 1448 × 1086 | 4 × 3, twelve swallow/relief frames |
+| `cleanup-trucks.webp` | 1254 × 1254 | 2 × 2, driving and all-clean faces |
+
+All six WebP atlases total approximately 2.62 MB. The versioned service worker caches the habitat code and every atlas. Procedural creature/truck art remains a loading/error fallback; loss of Canvas does not stop the existing gameplay fallback.
+
+### Habitat validation
+
+- `node tests/source-checks.mjs`: 444 checks pass.
+- `node tests/upgrade-checks.mjs` and `node tests/enemy-flight-checks.mjs`: pass.
+- `node tests/habitat-checks.mjs`: 70 checks pass, including meals, swallow-before-poop, rot, fast cleanup, honest smiles, two-truck assignments, hidden time, separation, dragging, 12-frame reachability and gait measured against ground travel at different speeds.
+- `node tests/habitat-offline-checks.mjs`: all seven habitat code/art assets install and serve byte-identical cached responses with the network unavailable; activation preserves unrelated cache data.
+- Local browser: 112 habitat checks, 35 checks at 320/360/430px and the existing 257 Workshop checks pass. Actual normal rockets, unlocked targets, spawning and level time stayed frozen during Pause while the habitat clock advanced. All twelve walking, crying, chewing and swallow/relief frames rendered distinctly; stopping retained its walking sprite. Mouse dragging and keyboard play were observed.
+- All six files were verified as real transparent WebP with original dimensions and exact alpha preservation. Physical-phone touch behavior, device performance and a hosted offline session remain unverified. The in-app browser does not support touch-event emulation.
 
 ## High-DPI and world artwork update
 
@@ -267,6 +303,8 @@ The player starts with a default starter explosion effect:
 - At level clear, the game highlights the strongest affordable upgrade or cosmetic when one is available.
 
 ## Ground and Lives
+
+In the remaster, the scavenger ground crew above replaces the baseline plant presentation described below.
 
 The ground color reflects remaining lives:
 

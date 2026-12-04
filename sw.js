@@ -1,7 +1,7 @@
 /* Offline cache scoped to this GitHub Pages project. */
 const PREFIX = "meat-eor-remastered-";
-const CACHE = PREFIX + "cyan-flight-deck-20261204-12";
-const FILES = ["./index.html", "./approved-sprites.webp", "./rocket-upgrades.webp", "./explosion-effects.webp", "./BOMB_dragon-studio-cinematic-boom-405463.mp3", "./EXPLODE_freesound_community-explosion-sfx-43814.mp3", "./UFO_universfield-cinematic-impact-boom-03-294435.mp3"];
+const CACHE = PREFIX + "scavenger-habitat-20261204-13";
+const FILES = ["./index.html", "./habitat.js", "./scavenger-creatures.webp", "./scavenger-walk.webp", "./scavenger-cry.webp", "./scavenger-chew.webp", "./scavenger-digest.webp", "./cleanup-trucks.webp", "./approved-sprites.webp", "./rocket-upgrades.webp", "./explosion-effects.webp", "./BOMB_dragon-studio-cinematic-boom-405463.mp3", "./EXPLODE_freesound_community-explosion-sfx-43814.mp3", "./UFO_universfield-cinematic-impact-boom-03-294435.mp3"];
 self.addEventListener("install", event => {
   event.waitUntil(caches.open(CACHE).then(async cache => { await cache.addAll(FILES); try { await cache.add("./world-launcher.webp"); } catch { /* Optional until the new atlas is installed. */ } }).then(() => self.skipWaiting()));
 });

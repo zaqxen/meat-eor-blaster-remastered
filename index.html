@@ -1763,6 +1763,34 @@ html,body{width:100%;height:100%;overflow:hidden}
 #hud .hud-combo {background:linear-gradient(180deg,#103349f2,#030d1bf5);border-color:#32dfef;border-radius:5px 12px 5px 12px;box-shadow:inset 0 0 0 2px #0b2035,0 0 8px #13d5ed26;}
 #message {border-color:#31daee80;background:#031321ed;color:#e5fcff;}
 
+/* Compact cut-corner controls share one frame, including direct Back/Copy/Use actions. */
+#game button:not(.scavenger-handle) {
+  --button-edge:#43e3f2;--button-glass:linear-gradient(180deg,#184c61,#061c2d 45%,#04121e 78%,#123c4a);
+  position:relative;isolation:isolate;border:1px solid transparent;border-radius:0;
+  background:var(--button-edge);color:#ebfdff;box-shadow:none;text-shadow:0 1px 2px #000;
+  clip-path:polygon(7px 0,calc(100% - 7px) 0,100% 7px,100% calc(100% - 7px),calc(100% - 7px) 100%,7px 100%,0 calc(100% - 7px),0 7px);
+}
+#game button:not(.scavenger-handle)::before {
+  content:'';position:absolute;inset:1px;height:auto;z-index:-1;pointer-events:none;
+  clip-path:polygon(6px 0,calc(100% - 6px) 0,100% 6px,100% calc(100% - 6px),calc(100% - 6px) 100%,6px 100%,0 calc(100% - 6px),0 6px);
+  background:var(--button-glass);box-shadow:inset 0 2px 0 #c5ffff55,inset 0 -2px 0 #21b7ce77;
+}
+#game .shop-preview-card.is-active .item-action {--button-edge:#ffd66b;--button-glass:linear-gradient(180deg,#6c5528,#302514);color:#ffe49c;opacity:1;}
+#game button[onclick="startGame(true)"],#game button.bomb-warning {--button-edge:#ffad43;--button-glass:linear-gradient(180deg,#82441f,#321b14 45%,#1d1110 75%,#643018);color:#fff0c7;}
+#game button:not(.scavenger-handle):focus-visible {--button-edge:#ffe18a;outline:none;filter:brightness(1.2);}
+#game button:not(.scavenger-handle):enabled:hover {filter:brightness(1.14);}
+#habitatCanvas {position:absolute;inset:0;width:360px;height:640px;z-index:10;pointer-events:none;}
+#habitatHandles {position:absolute;inset:0;z-index:42;pointer-events:none;}
+#game .scavenger-handle {position:absolute;display:block;width:34px;height:34px;padding:0;border:0;border-radius:8px;background:transparent;box-shadow:none;pointer-events:auto;touch-action:none;cursor:grab;}
+#game .scavenger-handle[hidden] {display:none;}
+#game .scavenger-handle:active {cursor:grabbing;}
+#game .scavenger-handle:focus-visible {outline:1px dashed #a4f8ff;outline-offset:1px;}
+#game.habitat-play #habitatCanvas {z-index:41;clip-path:inset(554px 0 0 0);}
+#game.habitat-play #habitatHandles {clip-path:inset(554px 0 0 0);}
+#game.habitat-play #overlay {bottom:86px;}
+#game.habitat-play #overlay>.card {max-height:510px;}
+.habitat-tip {font-size:11px;line-height:1.4;color:#b9e9f1;margin:9px 0 0;}
+
 </style>
 </head>
 
@@ -1771,6 +1799,8 @@ html,body{width:100%;height:100%;overflow:hidden}
   <div id="starfield"></div>
   <canvas id="worldCanvas" width="360" height="640" aria-hidden="true"></canvas>
   <canvas id="remasterCanvas" aria-hidden="true"></canvas>
+  <canvas id="habitatCanvas" width="360" height="640" aria-hidden="true"></canvas>
+  <div id="habitatHandles" role="group" aria-label="Paused scavenger play area"></div>
   <canvas id="hudCanvas" width="360" height="54" aria-hidden="true"></canvas>
 
   <div id="hud">
@@ -1818,6 +1848,7 @@ html,body{width:100%;height:100%;overflow:hidden}
   </div>
 </div>
 
+<script src="./habitat.js"></script>
 <script>
 const game = document.getElementById("game");
 const overlay = document.getElementById("overlay");
@@ -2794,6 +2825,7 @@ window.continueSavedGame = function() {
     selectedTrail: payload.selectedTrail
   });
 
+  scavengers.reset();
   prepareUfoForLevel();
   setNextButtonVisible(false);
   setPauseButtonNormal();
@@ -2866,40 +2898,11 @@ function updateGroundVisual() {
 }
 
 function renderGroundPlants(lives) {
-  if (!ground) return;
-
-  let desired = 0;
-  if (lives >= 8) desired = Math.min(6, lives - 6);
-  if (lives >= 12) desired = Math.min(16, 6 + Math.floor((lives - 11) * 1.4));
-  if (lives >= 20) desired = Math.min(28, 18 + Math.floor((lives - 20) * 0.7));
-
-  const current = Number(ground.dataset.plantCount || 0);
-  if (current === desired) return;
-
-  ground.querySelectorAll(".ground-plant").forEach(el => el.remove());
-  ground.dataset.plantCount = String(desired);
-
-  if (desired <= 0) return;
-
-  const flowers = ["🌱", "🌷", "🌼", "🌻", "🌸"];
-  const trees = ["🌳", "🌲", "🌴"];
-  const plants = lives >= 14 ? flowers.concat(trees) : flowers;
-
-  for (let i = 0; i < desired; i++) {
-    const plant = document.createElement("span");
-    plant.className = "ground-plant";
-    const useTree = lives >= 14 && Math.random() < Math.min(0.5, (lives - 12) / 18);
-    plant.textContent = useTree ? trees[Math.floor(Math.random() * trees.length)] : flowers[Math.floor(Math.random() * flowers.length)];
-    plant.style.left = (2 + Math.random() * 96).toFixed(2) + "%";
-    plant.style.bottom = (10 + Math.random() * 42).toFixed(1) + "px";
-    plant.style.fontSize = (useTree ? 24 + Math.random() * 18 : 15 + Math.random() * 13).toFixed(1) + "px";
-    plant.style.animationDelay = (Math.random() * 220).toFixed(0) + "ms";
-    ground.appendChild(plant);
-    if(remaster.ctx){const kind=useTree?"tree":"plant";plant.style.backgroundImage="url("+remasterSpriteUrl(kind)+")";plant.dataset.artKind=kind;plant.classList.add("remaster-plant");}
-  }
+  // Kept as the life-feedback hook; the cosmetic habitat replaces vegetation.
+  ground.querySelectorAll('.ground-plant').forEach(el=>el.remove());
+  ground.dataset.plantCount='0';
+  scavengers.sync();
 }
-
-
 
 function bombImmunityCount() {
   /*
@@ -3171,10 +3174,11 @@ window.showHelp = function(source = "title") {
         <div><strong>💾 Local Save</strong><br>The browser saves your checkpoint locally. Continue starts cleanly without live falling objects. Credits, score, lives, upgrades, missed targets, and missed UFOs already recorded are kept and do not roll back. Edited saves are blocked by an integrity check. The final result also shows how many times a saved run was continued, including danger continues when the last saved falling target was close to the ground.</div>
         <div><strong>🔊 Sound Effects</strong><br>Place the three MP3 files in the same folder as this HTML. The game uses cached explosion sounds for normal meat-eor blasts, the UFO reward explosion, and bomb game-over explosions. Normal blasts are throttled so Multi-Missile does not spam audio.</div>
         <div><strong>Multi-Missile Tap</strong><br>For meat-eors: lets you tap the same locked target multiple times, launching more rockets. For UFOs: each tap removes shields equal to your Multi-Missile level. Mobile multi-touch is allowed, so be careful near bombs.</div>
-        <div><strong>Starter Explosion</strong><br>Your starter pack includes a white expanding circle so you can see the current blast radius.</div>
+        <div><strong>Starter Explosion</strong><br>Your starter pack includes a quick white smoke pop. Explosion effects stay circular and follow the current blast radius.</div>
         <div><strong>Rocket Size</strong><br>Changes rocket appearance and increases blast radius. Every explosion is circular and its size follows the actual damage radius.</div>
         <div><strong>Trail Length</strong><br>Makes rocket trail particles fade slower, creating longer visible trails and unlocking stronger trail styles.</div>
         <div><strong>Target Crosshair</strong><br>Buy six target-lock designs in the Workshop. The first four stay still; Orbit Scanner and Nova Lock animate. This visual upgrade does not change damage. Lite Mode or the Graphics animation setting can keep it still.</div>
+        <div><strong>Ground Crew</strong><br>Exploded meat feeds the little scavengers. They chew, swallow, and leave small poops. Garbage trucks scoop up rotten scraps and poop, then smile when the ground is clean. This does not change credits, lives, or damage. During Pause, you can gently drag scavengers below the menu, or focus one and use the arrow keys. Hungry scavengers ask for food, then face forward and cry; fresh meat gets them moving again. Lite Mode keeps a smaller crew.</div>
       </div>
       <div class="button-row">
         ${actionButtons}
@@ -3241,6 +3245,7 @@ function startGame(hardMode = false) {
     missedUfos: 0
   });
 
+  scavengers.reset();
   prepareUfoForLevel();
   setNextButtonVisible(false);
   setPauseButtonNormal();
@@ -3604,6 +3609,7 @@ function updateRockets(dt, onlySpecial = false) {
 function destroyObject(obj, reward) {
   if (!obj || obj.counted) return;
   obj.counted = true;
+  if(reward)scavengers.emit(obj);
   if (obj.crosshair) obj.crosshair.remove();
   if (obj.el && document.body.contains(obj.el)) obj.el.remove();
   state.objects = state.objects.filter(o => o !== obj);
@@ -5032,7 +5038,7 @@ function showPauseLegend() {
   overlay.style.background = "rgba(0,0,0,.58)";
   overlay.style.display = "grid";
   overlay.innerHTML = `
-    <div class="card">
+    <div class="card" data-habitat-pause>
       <h1>Paused</h1>
       <p>Here is what the top icons mean during gameplay. Tap the small ? button here anytime to reopen the full Help & Instructions.</p>
       <div class="pause-stat-grid">
@@ -5052,6 +5058,7 @@ function showPauseLegend() {
         <button onclick="showRemasterSettings(true)">Graphics</button>
         <button class="small-help-btn" title="Help & Instructions" onclick="showHelp('pause')">?</button>
       </div>
+      <p class="habitat-tip">Your scavengers keep playing below. Drag one gently, or focus it and use the arrow keys.</p>
     </div>
   `;
 }
@@ -5544,11 +5551,7 @@ function renderRemasterWorld(){
     }
   }
   c.strokeStyle=lerpColor("#ff6654",palette[3],ratio);c.globalAlpha=.65;c.lineWidth=1;c.beginPath();c.moveTo(0,y+1);c.lineTo(w,y+1);c.stroke();c.globalAlpha=1;
-  ground.querySelectorAll(".ground-plant").forEach(plant=>{
-    const x=parseFloat(plant.style.left)/100*w,sy=h-parseFloat(plant.style.bottom||"0"),d=parseFloat(plant.style.fontSize||"20")*1.35;
-    c.save();if(index!==0&&"filter" in c)c.filter="hue-rotate("+[0,25,165,325,240,0][index]+"deg)";
-    c.drawImage(artSprite(plant.dataset.artKind||"plant"),x-d/2,sy-d,d,d);c.restore();
-  });
+
 }
 function resetRemasterEffects(){remaster.launchAt=-Infinity;remaster.trail.length=0;remaster.blasts.length=0;if(remaster.ctx)remaster.ctx.clearRect(0,0,360,640)}
 function artEllipse(c,x,y,rx,ry,fill,stroke){c.beginPath();c.ellipse(x,y,rx,ry,0,0,Math.PI*2);c.fillStyle=fill;c.fill();if(stroke){c.strokeStyle=stroke;c.lineWidth=2;c.stroke()}}
@@ -5753,9 +5756,8 @@ function renderTerrainLife(c,time){
     const x=12+i*37;if(x>139&&x<221)continue;
     const y=604+Math.sin(i*2.3)*16,phase=t*(.7+(i%3)*.2)+i*1.7;
     if(index===0){
-      c.save();c.translate(x,y);c.rotate(Math.sin(phase)*.075);c.globalAlpha=.82;
-      c.drawImage(artSprite(i%3?'plant':'tree'),-11,-30,22,32);c.restore();
-      c.globalAlpha=.25+.25*Math.sin(phase)**2;c.fillStyle="#ffed97";c.beginPath();c.arc(x+Math.sin(phase)*8,y-16-((t*7+i*9)%30),1.2,0,Math.PI*2);c.fill();
+      c.globalAlpha=.13+.12*Math.sin(phase)**2;c.fillStyle='#d9dcaf';
+      c.beginPath();c.arc(x+Math.sin(phase)*7,y-7-((t*5+i*9)%22),.8,0,Math.PI*2);c.fill();
     }else if(index===1||index===5){
       c.globalAlpha=.08+.08*Math.sin(phase)**2;c.strokeStyle=index===1?'#ffd4a0':'#c7dcf4';c.lineWidth=2;
       c.beginPath();c.ellipse(x+Math.sin(phase)*7,y-((t*4+i*5)%14),12+Math.sin(phase)*3,2,Math.sin(phase)*.12,0,Math.PI*2);c.stroke();
@@ -6192,6 +6194,7 @@ function renderRemaster(now){
 }
 
 initRemaster();
+const scavengers=typeof MeatHabitat==='undefined'?{sync(){},reset(){},emit(){},cancel(){}}:MeatHabitat.attach({game,state,ground,fps:()=>remaster.fps});
 updateViewportSizeVars();
 initStarfield();
 resizeGameOverCanvas();
