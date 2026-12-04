@@ -1784,7 +1784,7 @@ html,body{width:100%;height:100%;overflow:hidden}
 #game .scavenger-handle {position:absolute;display:block;width:34px;height:34px;padding:0;border:0;border-radius:8px;background:transparent;box-shadow:none;pointer-events:auto;touch-action:none;cursor:grab;}
 #game .scavenger-handle[hidden] {display:none;}
 #game .scavenger-handle:active {cursor:grabbing;}
-#game .scavenger-handle:focus-visible {outline:1px dashed #a4f8ff;outline-offset:1px;}
+#game .scavenger-handle:focus-visible {outline:none;box-shadow:none;}
 #game.habitat-play #habitatCanvas {z-index:41;clip-path:inset(554px 0 0 0);}
 #game.habitat-play #habitatHandles {clip-path:inset(554px 0 0 0);}
 #game.habitat-play #overlay {bottom:86px;}
@@ -1800,7 +1800,7 @@ html,body{width:100%;height:100%;overflow:hidden}
   <canvas id="worldCanvas" width="360" height="640" aria-hidden="true"></canvas>
   <canvas id="remasterCanvas" aria-hidden="true"></canvas>
   <canvas id="habitatCanvas" width="360" height="640" aria-hidden="true"></canvas>
-  <div id="habitatHandles" role="group" aria-label="Paused scavenger play area"></div>
+  <div id="habitatHandles" role="group" aria-label="Paused Paopao play area"></div>
   <canvas id="hudCanvas" width="360" height="54" aria-hidden="true"></canvas>
 
   <div id="hud">
@@ -3178,7 +3178,7 @@ window.showHelp = function(source = "title") {
         <div><strong>Rocket Size</strong><br>Changes rocket appearance and increases blast radius. Every explosion is circular and its size follows the actual damage radius.</div>
         <div><strong>Trail Length</strong><br>Makes rocket trail particles fade slower, creating longer visible trails and unlocking stronger trail styles.</div>
         <div><strong>Target Crosshair</strong><br>Buy six target-lock designs in the Workshop. The first four stay still; Orbit Scanner and Nova Lock animate. This visual upgrade does not change damage. Lite Mode or the Graphics animation setting can keep it still.</div>
-        <div><strong>Ground Crew</strong><br>Exploded meat feeds the little scavengers. They chew, swallow, and leave small poops. Garbage trucks scoop up rotten scraps and poop, then smile when the ground is clean. This does not change credits, lives, or damage. During Pause, you can gently drag scavengers below the menu, or focus one and use the arrow keys. Hungry scavengers ask for food, then face forward and cry; fresh meat gets them moving again. Lite Mode keeps a smaller crew.</div>
+        <div><strong>Ground Crew</strong><br>Exploded meat feeds the little Paopao. They chew, swallow, and leave small poops. Garbage trucks scoop up rotten scraps and poop, then smile when the ground is clean. This does not change credits, lives, or damage. During Pause, you can gently drag Paopao below the menu, or focus one and use the arrow keys. Hungry Paopao ask for food, then face forward and cry; fresh meat gets them moving again. Lite Mode keeps a smaller crew.</div>
       </div>
       <div class="button-row">
         ${actionButtons}
@@ -5058,7 +5058,7 @@ function showPauseLegend() {
         <button onclick="showRemasterSettings(true)">Graphics</button>
         <button class="small-help-btn" title="Help & Instructions" onclick="showHelp('pause')">?</button>
       </div>
-      <p class="habitat-tip">Your scavengers keep playing below. Drag one gently, or focus it and use the arrow keys.</p>
+      <p class="habitat-tip">Your Paopao keep playing below. Drag one gently, or focus it and use the arrow keys.</p>
     </div>
   `;
 }
@@ -5552,6 +5552,7 @@ function renderRemasterWorld(){
   }
   c.strokeStyle=lerpColor("#ff6654",palette[3],ratio);c.globalAlpha=.65;c.lineWidth=1;c.beginPath();c.moveTo(0,y+1);c.lineTo(w,y+1);c.stroke();c.globalAlpha=1;
 
+  renderLauncherBase(c,w,h);
 }
 function resetRemasterEffects(){remaster.launchAt=-Infinity;remaster.trail.length=0;remaster.blasts.length=0;if(remaster.ctx)remaster.ctx.clearRect(0,0,360,640)}
 function artEllipse(c,x,y,rx,ry,fill,stroke){c.beginPath();c.ellipse(x,y,rx,ry,0,0,Math.PI*2);c.fillStyle=fill;c.fill();if(stroke){c.strokeStyle=stroke;c.lineWidth=2;c.stroke()}}
@@ -6063,13 +6064,14 @@ function rocketVisualPosition(r,now,w,h){
   const g=launcherGeometry(w,h),muzzleX=g.x+Math.cos(angle)*g.muzzle,muzzleY=g.y+Math.sin(angle)*g.muzzle;
   return {x:muzzleX*(1-blend)+r.x*blend,y:muzzleY*(1-blend)+r.y*blend,angle,age};
 }
-function renderApprovedLauncher(c,now,w,h){
+function renderLauncherBase(c,w,h){if(!remaster.approved&&!remaster.worldArt)return;const g=launcherGeometry(w,h);if(!drawWorldArt(c,6,g.baseX,g.baseY,g.baseW,g.baseH))c.drawImage(artSprite("launcherbase"),g.x-40,h-86,80,80);}
+function renderApprovedLauncher(c,now,w,h,base=!remaster.world){
   if(!remaster.approved&&!remaster.worldArt)return;
   const g=launcherGeometry(w,h),age=now-remaster.launchAt;
   const aim=age<160?remaster.launchAngle:Math.atan2((state.pointerY??h/2)-(h-74),(state.pointerX??w/2)-g.x);
   const recoil=age>=0&&age<145?Math.sin(Math.PI*Math.min(1,age/145))*4:0;
   // Full base first, then a complete barrel pivoted at its breech (no cropped barrel).
-  if(!drawWorldArt(c,6,g.baseX,g.baseY,g.baseW,g.baseH))c.drawImage(artSprite("launcherbase"),g.x-40,h-86,80,80);
+  if(base)renderLauncherBase(c,w,h);
   c.save();c.translate(g.x,g.y);c.rotate(aim);
   if(!drawWorldArt(c,7,-16-recoil,-g.barrelH/2,g.barrelW,g.barrelH))c.drawImage(fullLauncherBarrel(),-16-recoil,-21,67,42);
   c.restore();
@@ -6194,7 +6196,7 @@ function renderRemaster(now){
 }
 
 initRemaster();
-const scavengers=typeof MeatHabitat==='undefined'?{sync(){},reset(){},emit(){},cancel(){}}:MeatHabitat.attach({game,state,ground,fps:()=>remaster.fps,paintLauncher:(c,now)=>renderApprovedLauncher(c,now,360,640)});
+const scavengers=typeof MeatHabitat==='undefined'?{sync(){},reset(){},emit(){},cancel(){}}:MeatHabitat.attach({game,state,ground,fps:()=>remaster.fps,paintBase:c=>renderLauncherBase(c,360,640),paintLauncher:(c,now)=>renderApprovedLauncher(c,now,360,640,false)});
 updateViewportSizeVars();
 initStarfield();
 resizeGameOverCanvas();

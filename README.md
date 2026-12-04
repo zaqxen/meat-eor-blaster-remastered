@@ -67,6 +67,12 @@ A modern 2.5D, low-spec-first remaster of [Meat-eor Blaster V1](https://github.c
 - The logical 360 × 54 HUD size, control hit areas, compact number formatting and gameplay behavior are unchanged. Existing menu panels and controls use matching colors; Hard Mode retains an amber treatment and active Workshop cards retain their yellow border.
 - Verified that all JavaScript outside HUD painting and all existing control markup are unchanged. All 444 source checks and the upgrade/flight checks pass. Local browser checks passed: 87 responsive HUD checks at 320/360/430px, 123 control/flight checks and 257 Workshop checks. Large values and Hard Mode were included. Physical-device performance remains unmeasured. This is a visual update only.
 
+Sleeping Paopao now lies flat face down on its belly, using eight prone poses in `blob-sleep-prone.webp`. Sleep poses now blend continuously over a slower 3.2-second breathing loop, including the last-to-first seam. A premultiplied-alpha blend avoids transparent flashing; the extra idle-breath scaling is disabled during sleep. The nap duration remains twenty seconds.
+
+## Paopao hop physics and launcher depth
+
+The ground crew is called **Paopao**. Hop poses now follow a physical takeoff/flight/landing state: compression and landing hold position, stretched airborne frames carry the character toward its destination. Crying and sleeping stay stationary. Paopao rests on the same bottom baseline and may pass through others. The launcher base is behind Paopao; its barrel stays above them, including during Pause. Invisible play handles no longer draw rectangular focus outlines. The eating sequence is retained.
+
 ## Fountain crying, sleep and bounce loops
 
 Current presentation: twelve fountain-cry frames with a wide wailing mouth, eight sleeping frames and eighteen body-bounce movement frames. Hands have small thumbs. The existing eating sequence is retained. Food chunks and poop are 1.8× larger. A foreground launcher pass keeps the ground crew behind the launcher during Pause as well as active gameplay. The new transparent atlases are `blob-fountain.webp` (4×3), `blob-sleep.webp` (4×2) and `blob-bounce.webp` (6×3); all are cached offline.
