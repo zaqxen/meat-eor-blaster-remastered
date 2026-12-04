@@ -1780,13 +1780,14 @@ html,body{width:100%;height:100%;overflow:hidden}
 #game button:not(.scavenger-handle):focus-visible {--button-edge:#ffe18a;outline:none;filter:brightness(1.2);}
 #game button:not(.scavenger-handle):enabled:hover {filter:brightness(1.14);}
 #habitatCanvas {position:absolute;inset:0;width:360px;height:640px;z-index:10;pointer-events:none;}
-#habitatHandles {position:absolute;inset:0;z-index:42;pointer-events:none;}
+#habitatHandles {position:absolute;inset:0;z-index:1001;pointer-events:none;}
+#paopaoAirCanvas {position:absolute;inset:0;width:360px;height:640px;z-index:1000;pointer-events:none;}
 #game .scavenger-handle {position:absolute;display:block;width:34px;height:34px;padding:0;border:0;border-radius:8px;background:transparent;box-shadow:none;pointer-events:auto;touch-action:none;cursor:grab;}
 #game .scavenger-handle[hidden] {display:none;}
 #game .scavenger-handle:active {cursor:grabbing;}
 #game .scavenger-handle:focus-visible {outline:none;box-shadow:none;}
 #game.habitat-play #habitatCanvas {z-index:41;clip-path:inset(554px 0 0 0);}
-#game.habitat-play #habitatHandles {clip-path:inset(554px 0 0 0);}
+#game.habitat-play #habitatHandles {clip-path:none;}
 #game.habitat-play #overlay {bottom:86px;}
 #game.habitat-play #overlay>.card {max-height:510px;}
 .habitat-tip {font-size:11px;line-height:1.4;color:#b9e9f1;margin:9px 0 0;}
@@ -3178,7 +3179,7 @@ window.showHelp = function(source = "title") {
         <div><strong>Rocket Size</strong><br>Changes rocket appearance and increases blast radius. Every explosion is circular and its size follows the actual damage radius.</div>
         <div><strong>Trail Length</strong><br>Makes rocket trail particles fade slower, creating longer visible trails and unlocking stronger trail styles.</div>
         <div><strong>Target Crosshair</strong><br>Buy six target-lock designs in the Workshop. The first four stay still; Orbit Scanner and Nova Lock animate. This visual upgrade does not change damage. Lite Mode or the Graphics animation setting can keep it still.</div>
-        <div><strong>Ground Crew</strong><br>Exploded meat feeds the little Paopao. They chew, swallow, and leave small poops. Garbage trucks scoop up rotten scraps and poop, then smile when the ground is clean. This does not change credits, lives, or damage. During Pause, you can gently drag Paopao below the menu, or focus one and use the arrow keys. Hungry Paopao ask for food, then face forward and cry; fresh meat gets them moving again. Lite Mode keeps a smaller crew.</div>
+        <div><strong>Ground Crew</strong><br>Exploded meat feeds the little Paopao. They chew, swallow, and leave small poops. Garbage trucks scoop up rotten scraps and poop, then smile when the ground is clean. This does not change credits, lives, or damage. During any pause or level break, tap Paopao for a “pao pao” bubble, or drag one all the way up and release for happy bounces above the menus. You can also focus one and use the arrow keys. Hungry Paopao ask for food, then face forward and cry; fresh meat gets them moving again. Lite Mode keeps a smaller crew.</div>
       </div>
       <div class="button-row">
         ${actionButtons}
@@ -5058,7 +5059,7 @@ function showPauseLegend() {
         <button onclick="showRemasterSettings(true)">Graphics</button>
         <button class="small-help-btn" title="Help & Instructions" onclick="showHelp('pause')">?</button>
       </div>
-      <p class="habitat-tip">Your Paopao keep playing below. Drag one gently, or focus it and use the arrow keys.</p>
+      <p class="habitat-tip">Play with Paopao during any pause, including between levels. Drag one up and release for happy bounces, or focus it and use the arrow keys.</p>
     </div>
   `;
 }

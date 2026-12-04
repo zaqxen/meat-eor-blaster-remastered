@@ -12,10 +12,14 @@ const MeatHabitat = (() => {
   }
   function startHop(p,destination,distant=false){if(p.hop)return;p.hop={start:p.x,end:laneX(destination),t:0,flight:distant?.3:.42,height:distant?13:9};p.hopFrame=0;p.airY=0;}
   function advanceHop(p,dt){const j=p.hop;j.t+=dt;const u=clamp((j.t-.14)/j.flight,0,1);p.x=j.start+(j.end-j.start)*u;p.airY=4*j.height*u*(1-u);p.hopFrame=j.t<.14?Math.min(3,Math.floor(j.t/.14*4)):j.t<.14+j.flight?4+Math.min(5,Math.floor(u*6)):10+Math.min(7,Math.floor((j.t-.14-j.flight)/.24*8));if(j.t>=.38+j.flight){p.hop=null;p.airY=0;p.hopFrame=0;}}
+  function fallStep(p,dt,time){
+    const f=p.fall;f.vy+=1500*dt;p.y=Math.min(632,p.y+f.vy*dt);p.hopFrame=f.vy<0?5:8;
+    if(p.y>=632){f.bounces++;p.hopFrame=15;if(f.bounces<=3)f.vy=-Math.min(900,Math.max(120,Math.abs(f.vy)*.5));else{p.fall=null;p.frontUntil=time+.7;p.playUntil=time+1.2;p.restUntil=time+1.2;}}
+  }
   function separate(h){} // Moving blobs may pass through one another.
   function makeState(){return {time:0,nextId:1,pets:[],scraps:[],waste:[],pickups:[],trucks:[],pointer:null,drag:null,cleanCount:0,poopCleaned:0,pooped:0,eaten:0,smiles:0,dispatches:0};}
   function sync(h,lives=5,lite=false){
-    const count=Math.min(lite?2:LIMITS.pets,lives<=1?1:lives<=3?2:4);
+    const natural=Math.min(lite?2:LIMITS.pets,lives<=1?1:lives<=3?2:4),count=Math.max(natural,...h.pets.filter(p=>p.lofted).map(p=>p.id+1));
     while(h.pets.length<count){const id=h.pets.length,side=id%2;h.pets.push({id,side,x:side?246+Math.floor(id/2)*64:38+Math.floor(id/2)*65,y:632,nextActivity:8+hash(id+4)*12,dir:side?-1:1,hunger:0,chew:0,target:null,playUntil:0});}
     if(h.pets.length>count){if(h.drag&&h.drag.pet>=count)h.drag=null;for(const s of h.scraps)if(s.claimed>=count)s.claimed=null;h.pets.length=count;}
     separate(h);
@@ -63,6 +67,8 @@ const MeatHabitat = (() => {
       if(running)p.hunger+=dt;
       if(p.poopPending)dropPoop(h,p);
       if(dragging(p.id))continue;
+      if(p.fall){fallStep(p,dt,h.time);continue;}
+      if(p.lofted){if(h.time<p.frontUntil)continue;p.lofted=false;}
       p.y=632;
       if(p.sleepUntil>h.time){p.hop=null;p.airY=0;p.hopFrame=0;p.moving=false;continue;}
       if(p.hop){advanceHop(p,dt);continue;}
@@ -104,11 +110,11 @@ const MeatHabitat = (() => {
   function grab(h,id,pointerId){
     const p=h.pets.find(p=>p.id===id);if(!p||h.drag)return false;
     if(p.target){const food=h.scraps.find(s=>s.id===p.target);if(food)food.claimed=null;}
-    p.hop=null;p.airY=0;p.hopFrame=0;p.sleepUntil=0;p.nextActivity=h.time+12;p.target=null;if(!p.meal)p.chew=0;h.drag={pet:id,pointerId,neighbors:h.pets.filter(o=>o.side===p.side&&o!==p).map(o=>({id:o.id,left:p.x<o.x}))};return true;
+    p.lofted=true;p.fall=null;p.hop=null;p.airY=0;p.hopFrame=0;p.sleepUntil=0;p.nextActivity=h.time+12;p.target=null;if(!p.meal)p.chew=0;h.drag={pet:id,pointerId,neighbors:h.pets.filter(o=>o.side===p.side&&o!==p).map(o=>({id:o.id,left:p.x<o.x}))};return true;
   }
-  function drag(h,x,y){const p=h.drag&&h.pets.find(p=>p.id===h.drag.pet);if(p){p.x=laneX(x);p.y=632;}}
-  function release(h){if(!h.drag)return;const p=h.pets.find(p=>p.id===h.drag.pet);if(p)p.playUntil=h.time+1;h.drag=null;}
-  function mood(h,p){return h.drag&&h.drag.pet===p.id?'held':p.sleepUntil>h.time?'sleeping':p.hop?'hopping':p.chew>0?'eating':p.playUntil>h.time?'happy':p.target!==null?'seeking':p.hunger>=LIMITS.crying?'crying':p.hunger>=LIMITS.hungry?'hungry':'idle';}
+  function drag(h,x,y){const p=h.drag&&h.pets.find(p=>p.id===h.drag.pet);if(p){p.x=laneX(x);p.y=clamp(y,40,632);}}
+  function release(h){if(!h.drag)return;const p=h.pets.find(p=>p.id===h.drag.pet);if(p){p.playUntil=h.time+10;p.lofted=true;p.fall={vy:0,bounces:0};}h.drag=null;}
+  function mood(h,p){return h.drag&&h.drag.pet===p.id?'held':p.fall||p.lofted?'happy':p.sleepUntil>h.time?'sleeping':p.hop?'hopping':p.chew>0?'eating':p.playUntil>h.time?'happy':p.target!==null?'seeking':p.hunger>=LIMITS.crying?'crying':p.hunger>=LIMITS.hungry?'hungry':'idle';}
 
   const palettes=[['#bef7c7','#5abca4','#277485'],['#ffd1e4','#e48bb1','#8d4f93'],['#ffe6a4','#d7af5a','#9c6b49'],['#cfceff','#9298e2','#525b9c']];
   const sprites=new Map();
@@ -162,7 +168,7 @@ const MeatHabitat = (() => {
     const phase=p.moving?(p.walkDistance||0)/24*Math.PI*2:h.time*7;
     const bounce=airborne?(p.airY||0):0;
     c.save();c.translate(0,-bounce);const squash=1;c.scale(1/squash,squash);
-    const loopKind=pose==='crying'?'fountain':pose==='sleeping'?'sleep':airborne&&p.hop?'bounce':null;
+    const loopKind=pose==='crying'?'fountain':pose==='sleeping'?'sleep':airborne&&(p.hop||p.fall)?'bounce':null;
     if(loopKind&&drawLoop(c,loopKind,h.time,loopKind==='bounce'?p.hopFrame:undefined)){}
     else if(blobArt){c.drawImage(blobArt,Math.round(frame%4*blobArt.width/4)+box[0],Math.round(Math.floor(frame/4)*blobArt.height/4)+box[1],box[2]-box[0],box[3]-box[1],-18,5-height,width,height);}
     else{ellipse(c,0,-10,17,15,'#a4c568');ellipse(c,-6,-17,3,4,'#182332');ellipse(c,6,-17,3,4,'#182332');}
@@ -270,37 +276,40 @@ const MeatHabitat = (() => {
       drawBlob(c,h,p,pose);
       if(pose==='held'||pose==='happy'){c.fillStyle='#ffb5d0';c.font='bold 9px system-ui';c.fillText('♥',-6,-28+Math.sin(h.time*5));}
       c.restore();
-      if((pose==='hungry'||pose==='crying')&&(h.time+p.id*1.2)%7<2.5){c.save();c.fillStyle='#071b2de8';rounded(c,clamp(p.x-21,2,316),p.y-43,42,14,4);c.fill();c.fillStyle='#e6faff';c.font='700 7px system-ui';c.textAlign='center';c.fillText('Feed me!',clamp(p.x,23,337),p.y-33);c.restore();}
+      if(p.sayUntil>h.time){c.save();c.fillStyle='#071b2df5';rounded(c,clamp(p.x-24,2,310),p.y-43,48,15,5);c.fill();c.fillStyle='#e6faff';c.font='700 9px system-ui';c.textAlign='center';c.fillText('pao pao',clamp(p.x,26,334),p.y-32);c.restore();}
+      if(!(p.sayUntil>h.time)&&(pose==='hungry'||pose==='crying')&&(h.time+p.id*1.2)%7<2.5){c.save();c.fillStyle='#071b2de8';rounded(c,clamp(p.x-21,2,316),p.y-43,42,14,4);c.fill();c.fillStyle='#e6faff';c.font='700 7px system-ui';c.textAlign='center';c.fillText('Feed me!',clamp(p.x,23,337),p.y-33);c.restore();}
     }
 
   }
   function attach({game,state,ground,fps=()=>30,paintLauncher,paintBase}){
     const canvas=document.getElementById('habitatCanvas'),handles=document.getElementById('habitatHandles');
+    const airCanvas=document.createElement('canvas');airCanvas.id='paopaoAirCanvas';airCanvas.setAttribute('aria-hidden','true');game.append(airCanvas);
     let h=makeState(),last=0,lastDraw=0,scale=0,capture=null,c=null;try{c=canvas.getContext('2d')}catch{}
+    const air=airCanvas.getContext('2d');
     if(!c){canvas.hidden=true;return {get model(){return h;},reset(){h=makeState()},sync(){},emit(){return 0},cancel(){}};}
-    const play=()=>state.running&&state.paused&&document.getElementById('overlay').style.display!=='none'&&!!document.querySelector('[data-habitat-pause]');
+    const play=()=>!!state.paused;
     const point=e=>{const r=game.getBoundingClientRect();return {x:(e.clientX-r.left)*360/r.width,y:(e.clientY-r.top)*640/r.height};};
     const finish=()=>{release(h);if(capture){const {el,id}=capture;capture=null;if(el.hasPointerCapture(id))el.releasePointerCapture(id);}};
     for(let id=0;id<LIMITS.pets;id++){
       const b=document.createElement('button');b.type='button';b.className='scavenger-handle';b.dataset.scavenger=id;b.setAttribute('aria-label','Play with Paopao '+(id+1)+'. Drag, or use arrow keys.');b.hidden=true;
-      b.addEventListener('pointerdown',e=>{if(!play()||!grab(h,id,e.pointerId))return;e.preventDefault();e.stopPropagation();b.focus({preventScroll:true});b.setPointerCapture(e.pointerId);capture={el:b,id:e.pointerId};});
+      b.addEventListener('pointerdown',e=>{if(!(play()||h.pets[id]?.lofted)||!grab(h,id,e.pointerId))return;const wasAir=!!h.pets[id].fall||h.pets[id].y<632;e.preventDefault();e.stopPropagation();b.focus({preventScroll:true});b.setPointerCapture(e.pointerId);capture={el:b,id:e.pointerId,start:point(e),moved:false,wasAir};});
       b.addEventListener('lostpointercapture',()=>{if(h.drag&&h.drag.pet===id)finish();});
-      b.addEventListener('keydown',e=>{if(!play())return;const p=h.pets.find(p=>p.id===id);if(!p)return;const moves={ArrowLeft:[-7,0],ArrowRight:[7,0],ArrowUp:[0,-5],ArrowDown:[0,5]};if(moves[e.key]){e.preventDefault();const from=h.pets.map(p=>p.x);p.sleepUntil=0;p.nextActivity=h.time+12;if(moves[e.key][0])p.dir=Math.sign(moves[e.key][0]);startHop(p,p.x+moves[e.key][0]);p.y=632;p.playUntil=h.time+1;separate(h);for(const actor of h.pets)recordWalk(actor,Math.abs(actor.x-from[actor.id]));}else if(e.key===' '||e.key==='Enter'){e.preventDefault();p.playUntil=h.time+1;}});
+      b.addEventListener('keydown',e=>{const p=h.pets.find(p=>p.id===id);if(!p||!(play()||p.lofted))return;const moves={ArrowLeft:[-7,0],ArrowRight:[7,0],ArrowUp:[0,-5],ArrowDown:[0,5]};if(moves[e.key]){e.preventDefault();if(p.lofted){p.x=laneX(p.x+moves[e.key][0]);p.y=clamp(p.y+moves[e.key][1],40,632);if(p.fall)p.fall.vy=0;p.playUntil=h.time+10;return;}const from=h.pets.map(p=>p.x);p.sleepUntil=0;p.nextActivity=h.time+12;if(moves[e.key][0])p.dir=Math.sign(moves[e.key][0]);startHop(p,p.x+moves[e.key][0]);p.y=632;p.playUntil=h.time+1;separate(h);for(const actor of h.pets)recordWalk(actor,Math.abs(actor.x-from[actor.id]));}else if(e.key===' '||e.key==='Enter'){e.preventDefault();p.playUntil=h.time+1;}});
       handles.append(b);
     }
-    game.addEventListener('pointermove',e=>{h.pointer=point(e);if(h.drag&&h.drag.pointerId===e.pointerId){if(!play()){finish();return;}drag(h,h.pointer.x,h.pointer.y);e.preventDefault();e.stopPropagation();}},{capture:true,passive:false});
-    for(const type of ['pointerup','pointercancel'])game.addEventListener(type,e=>{if(h.drag&&h.drag.pointerId===e.pointerId){finish();e.stopPropagation();}if(e.pointerType==='touch')h.pointer=null;},true);
+    game.addEventListener('pointermove',e=>{h.pointer=point(e);if(h.drag&&h.drag.pointerId===e.pointerId){if(capture&&Math.hypot(h.pointer.x-capture.start.x,h.pointer.y-capture.start.y)>5)capture.moved=true;drag(h,h.pointer.x,h.pointer.y);e.preventDefault();e.stopPropagation();}},{capture:true,passive:false});
+    for(const type of ['pointerup','pointercancel'])game.addEventListener(type,e=>{if(h.drag&&h.drag.pointerId===e.pointerId){const p=h.pets.find(p=>p.id===h.drag.pet),tap=type==='pointerup'&&capture&&!capture.moved,groundTap=tap&&!capture.wasAir;if(tap&&p)p.sayUntil=h.time+1.6;finish();if(groundTap&&p){p.fall=null;p.lofted=false;p.y=632;p.hopFrame=0;}e.stopPropagation();}if(e.pointerType==='touch')h.pointer=null;},true);
     game.addEventListener('pointerleave',()=>{if(!h.drag)h.pointer=null;});
     const suspend=()=>{last=0;h.pointer=null;finish();};window.addEventListener('blur',suspend);document.addEventListener('visibilitychange',suspend);
     const updateHandles=()=>{
-      const enabled=play();game.classList.toggle('habitat-play',enabled);if((!enabled&&h.drag)||(capture&&!h.drag))finish();
-      for(const b of handles.children){const p=h.pets[Number(b.dataset.scavenger)];b.hidden=!enabled||!p;if(p){b.style.left=(p.x-17)+'px';b.style.top=(p.y-27)+'px';}}
+      const enabled=play();game.classList.toggle('habitat-play',enabled);if(capture&&!h.drag)finish();
+      for(const b of handles.children){const p=h.pets[Number(b.dataset.scavenger)];b.hidden=!p||(!enabled&&!p.lofted);if(p){b.style.left=(p.x-17)+'px';b.style.top=(p.y-27)+'px';}}
     };
     function frame(now){
       const dt=last?Math.min(.05,Math.max(0,(now-last)/1000)):0;last=now;
       if(!document.hidden){
         tick(h,dt,{lives:state.lives,lite:state.liteMode,running:state.running});updateHandles();
-        if(c&&now-lastDraw>=1000/fps()-1){lastDraw=now;const wanted=state.liteMode?1:Math.min(3,Math.max(1,window.devicePixelRatio||1));if(wanted!==scale){scale=wanted;canvas.width=360*scale;canvas.height=640*scale;}render(c,h,{lite:state.liteMode,scale,paintGround:play()?paintBase:undefined});if(play()&&paintLauncher)paintLauncher(c,now);}
+        if(c&&now-lastDraw>=1000/fps()-1){lastDraw=now;const wanted=state.liteMode?1:Math.min(3,Math.max(1,window.devicePixelRatio||1));if(wanted!==scale){scale=wanted;canvas.width=360*scale;canvas.height=640*scale;airCanvas.width=360*scale;airCanvas.height=640*scale;}render(c,{...h,pets:h.pets.filter(p=>!p.lofted)},{lite:state.liteMode,scale,paintGround:play()?paintBase:undefined});if(play()&&paintLauncher)paintLauncher(c,now);if(air)render(air,{...h,pets:h.pets.filter(p=>p.lofted),scraps:[],waste:[],pickups:[],trucks:[]},{lite:state.liteMode,scale});}
       }
       requestAnimationFrame(frame);
     }

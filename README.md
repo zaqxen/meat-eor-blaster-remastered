@@ -69,6 +69,14 @@ A modern 2.5D, low-spec-first remaster of [Meat-eor Blaster V1](https://github.c
 
 Sleeping Paopao now lies flat face down on its belly, using eight prone poses in `blob-sleep-prone.webp`. Sleep poses now blend continuously over a slower 3.2-second breathing loop, including the last-to-first seam. A premultiplied-alpha blend avoids transparent flashing; the extra idle-breath scaling is disabled during sleep. The nap duration remains twenty seconds.
 
+## Full-screen Paopao play
+
+Tap a Paopao for a short “pao pao” speech bubble; dragging does not trigger the tap response.
+
+Paopao can be picked up in every paused state, including level-complete breaks, Shop, Help, Graphics, and automatic viewport pauses. Floating Paopao remain available to pick up again even after play resumes.
+
+During paused play, Paopao can be dragged up to the top of the logical screen. Release starts a gravity-driven happy fall with three diminishing rebounds. A separate transparent foreground canvas keeps held/falling Paopao above every in-game dialog and the launcher, without blocking other controls outside their small grab areas. Falling Paopao can be picked up again even after switching dialogs. Meals wait until they finish falling; hidden time does not advance the physics. Grounded Paopao retain their normal launcher depth after settling.
+
 ## Paopao hop physics and launcher depth
 
 The ground crew is called **Paopao**. Hop poses now follow a physical takeoff/flight/landing state: compression and landing hold position, stretched airborne frames carry the character toward its destination. Crying and sleeping stay stationary. Paopao rests on the same bottom baseline and may pass through others. The launcher base is behind Paopao; its barrel stays above them, including during Pause. Invisible play handles no longer draw rectangular focus outlines. The eating sequence is retained.
