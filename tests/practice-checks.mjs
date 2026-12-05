@@ -9,7 +9,7 @@ assert.equal(P.fire(m,180,260,pets,settings),'target');assert.equal(P.fire(m,180
 P.step(m,.05,{pets,settings,feed:o=>food.push(o)});assert.equal(m.targets[0].y,before.y,'Tapped target freezes');
 for(let i=0;i<100;i++)P.step(m,.02,{pets,settings,feed:o=>food.push(o)});
 assert.equal(m.hits,1);assert.equal(food.length,1,'Multiple rockets feed each target only once');assert.equal(food[0].type,'meat');assert(m.trails.length<221);
-m=P.make();m.next=999;let impacts=0;assert.equal(P.fire(m,60,617,pets,settings),'paopao');assert.equal(m.rockets.length,1);assert.equal(m.throws.length,0,'Retaliation waits for the actual rocket hit');P.fire(m,60,617,pets,settings);assert.equal(m.rockets.length,1,'Retaliation cooldown');
+m=P.make();m.next=999;let impacts=0;assert.equal(P.fire(m,60,617,pets,settings),'paopao');assert.equal(m.rockets.length,1);assert.equal(m.throws.length,0,'Retaliation waits for the actual rocket hit');assert.equal(P.fire(m,60,617,pets,settings),'paopao');assert.equal(m.rockets.length,2,'Multi-Missile permits a second Paopao shot');assert.equal(P.fire(m,60,617,pets,settings),'limit');
 assert(pets[0].practiceTargeted);for(let i=0;i<120;i++)P.step(m,.05,{pets,settings,feed(){throw Error('Paopao is not food')},impact(){impacts++}});
 assert.equal(impacts,1);assert(!pets[0].practiceTargeted);assert.equal(m.splats.length,3,'Impact triggers a three-object counterattack');assert.equal(m.hits,0);
 for(let i=0;i<90;i++)P.step(m,.05,{pets,settings,feed(){}});assert.equal(m.splats.length,0,'Every splat clears after four seconds');
@@ -59,3 +59,14 @@ for(let i=0;i<80;i++)P.step(m,.05,{pets:[],settings,feed:o=>interceptFood.push(o
 assert.equal(m.splats.length,0);assert.equal(m.throws.length,0);assert.equal(interceptFood.length,1);assert.equal(interceptFood[0].visualType,'meatball');
 m=P.make();m.next=999;m.throws=[{...projectile(),t:0}];for(let i=0;i<40;i++)P.step(m,.05,{pets:[],settings,feed(){}});assert.equal(m.splats.length,0,'There is more than two seconds to intercept');for(let i=0;i<10;i++)P.step(m,.05,{pets:[],settings,feed(){}});assert.equal(m.splats.length,1,'Unintercepted object eventually splats');
 console.log('PASS: visible arcing Paopao shots, blast-radius group retaliation and interceptable incoming objects');
+
+for(let missiles=1;missiles<=4;missiles++){
+ const range=P.make(),pair=[{x:60,y:632},{x:300,y:632}],equipped={...settings,missiles,tier:6,size:36,length:7,radius:128,trail:{id:'inferno',particleSize:6},effect:{id:'ultimate'}};range.next=999;
+ for(const p of pair){for(let n=0;n<missiles;n++)assert.equal(P.fire(range,p.x,617,pair,equipped),'paopao');assert.equal(P.fire(range,p.x,617,pair,equipped),'limit');}
+ assert.equal(range.rockets.length,missiles*2,'Multi-Missile allowance is per Paopao, not global');
+ assert(range.rockets.every(r=>r.tier===6&&r.size===36&&r.length===7&&r.radius===128&&r.trail.id==='inferno'&&r.effect.id==='ultimate'));
+ for(let i=0;i<25;i++)P.step(range,.05,{pets:pair,settings:equipped,feed(){}});
+ assert.equal(range.rockets.length,0);range.throws=[];
+ assert.equal(P.fire(range,60,617,pair,equipped),'paopao','Allowance returns when the previous rockets finish');
+}
+console.log('PASS: all four Multi-Missile levels apply per Paopao with equipped size, blast radius, trail and effect');

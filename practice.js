@@ -9,7 +9,7 @@ const MeatPractice=(()=>{
     const slot=(n*5)%12,x=angry?45+slot%4*90:85+lane*48,y=angry?120+Math.floor(slot/4)*175:190+lane*60;
     return {endX:clamp(x+(random()-.5)*65,25,335),endY:clamp(y+(random()-.5)*85,100,555),size:245+random()*100,rotation:(random()-.5)*.8,flip:random()<.5?-1:1};
   }
-  function make(){return {time:0,next:0,serial:0,counterSerial:0,lastHit:0,nextAngry:60,targets:[],rockets:[],trails:[],blasts:[],throws:[],splats:[],windups:[],retaliations:[],hits:0,cooldown:0};}
+  function make(){return {time:0,next:0,serial:0,counterSerial:0,lastHit:0,nextAngry:60,targets:[],rockets:[],trails:[],blasts:[],throws:[],splats:[],windups:[],retaliations:[],hits:0};}
   function toss(m,p){if(m.targets.length>=5)return;const n=m.serial++,launchY=p.y-30,peak=80+n%3*8;m.targets.push({id:n,x:p.x,y:launchY,vx:(180-p.x)*.35+(n%3-1)*28,vy:-Math.sqrt(520*Math.max(1,launchY-peak)),size:40,frozen:false,shots:0,kind:['steak','chicken','ham'][n%3]});p.sleepUntil=0;p.playUntil=Infinity;p.practiceThrowUntil=m.time+.5;}
   function windup(m,p,kind,jump,lane=1,angry=false){p.sleepUntil=0;jump(p);m.windups.push({pet:p,kind,lane,angry,at:m.time+.22});}
   function fire(m,x,y,pets,settings){
@@ -17,7 +17,7 @@ const MeatPractice=(()=>{
     if(incoming){if((incoming.shots||0)>=settings.missiles)return 'limit';incoming.frozen=true;incoming.shots=(incoming.shots||0)+1;const v=throwView(incoming);m.rockets.push(rocket(v.x,v.y,settings,{interceptor:incoming}));return 'incoming';}
     // Direct shots and blast splash can both provoke the hidden counterattack.
     const pet=pets.find(p=>Math.hypot(x-p.x,y-(p.y-(p.airY||0)-15))<25);
-    if(pet){if(m.time>=m.cooldown){pet.practiceTargeted=true;pet.sleepUntil=0;m.rockets.push(rocket(pet.x,pet.y-(pet.airY||0)-15,settings,{pet}));m.cooldown=m.time+5;}return 'paopao';}
+    if(pet){const inFlight=m.rockets.filter(r=>!r.dead&&r.pet===pet).length;if(inFlight>=settings.missiles)return 'limit';pet.practiceTargeted=true;pet.sleepUntil=0;m.rockets.push(rocket(pet.x,pet.y-(pet.airY||0)-15,settings,{pet}));return 'paopao';}
     const target=[...m.targets].reverse().find(t=>Math.hypot(x-t.x,y-t.y)<t.size*.65);
     if(!target)return 'miss';if(target.shots>=settings.missiles)return 'limit';target.frozen=true;target.shots++;
     m.rockets.push(rocket(target.x,target.y,settings,{target}));return 'target';
@@ -62,7 +62,7 @@ const MeatPractice=(()=>{
     canvas.addEventListener('pointerdown',e=>{if(!m)return;e.preventDefault();e.stopPropagation();canvas.focus({preventScroll:true});const r=canvas.getBoundingClientRect();fire(m,(e.clientX-r.left)*360/r.width,(e.clientY-r.top)*640/r.height,a.pets(),settings());});
     function sprite(index,x,y,size,alpha=1,rotation=0,flip=1){if(!atlas.complete||!atlas.naturalWidth)return;c.save();c.globalAlpha=alpha;c.translate(x,y);c.rotate(rotation);c.scale(flip,1);const w=atlas.naturalWidth/2,h=atlas.naturalHeight/2;c.drawImage(atlas,index%2*w,Math.floor(index/2)*h,w,h,-size/2,-size/2,size,size);c.restore();}
     function frame(now){if(!m)return;if(now-lastDraw<1000/(a.fps?.()||30)-1){raf=requestAnimationFrame(frame);return;}lastDraw=now;const dt=last?Math.min(.05,(now-last)/1000):0;last=now;if(!document.hidden&&!suspended&&document.getElementById('overlay').style.display==='none')step(m,dt,{pets:a.pets(),settings:settings(),feed:a.feed,impact:a.impact,jump:a.jump});
-      c.setTransform(2,0,0,2,0,0);c.clearRect(0,0,360,640);c.fillStyle='#071625ee';c.fillRect(0,0,360,554);c.fillStyle='#c5faff';c.font='bold 12px system-ui';c.textAlign='center';c.fillText('Equipped upgrades · '+m.hits+' targets hit',180,85);
+      c.setTransform(2,0,0,2,0,0);c.clearRect(0,0,360,640);c.fillStyle='#071625ee';c.fillRect(0,0,360,554);c.fillStyle='#c5faff';c.font='bold 12px system-ui';c.textAlign='center';c.fillText('Equipped upgrades · '+m.hits+' targets hit',180,85);c.font='10px system-ui';c.fillText('Rocket '+a.state.upgrades.rocketSize+' · Trail '+a.state.upgrades.trailLength+' · Multi '+a.state.upgrades.missiles+' · Aim '+(a.state.upgrades.crosshair||1),180,101);
       for(const b of m.blasts)a.drawBlast(c,b,(m.time-b.t)/b.life);
       for(const p of m.trails)a.drawTrail(c,p,m.time*1000);
       for(const t of m.targets){c.save();c.translate(t.x,t.y);if(!t.frozen)c.rotate(m.time*2);c.drawImage(a.sprite(t.kind),-20,-20,40,40);c.restore();if(t.frozen)c.drawImage(a.crosshair(),t.x-30,t.y-30,60,60);}
