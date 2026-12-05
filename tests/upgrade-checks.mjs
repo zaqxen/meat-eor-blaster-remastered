@@ -90,3 +90,29 @@ for(const style of styles){
 const wide=energy.explosionMote('solar',.5,2),contracted=energy.explosionMote('solar',.94,2);
 assert(Math.hypot(contracted.x,contracted.y)<Math.hypot(wide.x,wide.y),'Solar implosion contracts');
 console.log('PASS: shared explosion energy motion and Solar implosion');
+
+// Exercise actual flight updates so a slower rocket still emits trails and hits its target.
+const flightState={upgrades:{rocketSize:1,trailLength:1},rockets:[],liteMode:false};
+let trailSamples=0,hits=0;
+const flightContext={state:flightState,remaster:{ctx:null},performance:{now:()=>1000},
+  document:{createElement:()=>({style:{},remove(){this.removed=true}}),body:{contains:el=>!el.removed}},
+  game:{appendChild(){}},viewportWidth:()=>360,viewportHeight:()=>640,
+  rocketAppearanceTier:()=>flightState.upgrades.rocketSize,
+  currentTrail:()=>({density:2}),createRocketTrailParticle:()=>trailSamples++,
+  createExplosion:()=>hits++,applyBlastDamage(){},destroyObject:o=>{o.counted=true},specialUfoExplosion:()=>hits++};
+vm.createContext(flightContext);
+vm.runInContext(html.slice(html.indexOf('function rocketFontSize()'),html.indexOf('function prepareUfoForLevel()'))+
+  html.slice(html.indexOf('function rocketFlightSpeed('),html.indexOf('function createRocketTrailParticle('))+
+  html.slice(html.indexOf('function updateRockets('),html.indexOf('function destroyObject(')),flightContext);
+for(let tier=1;tier<=6;tier++){
+  flightState.upgrades.rocketSize=tier;const target={counted:false};
+  flightContext.launchRocket(target,180,100);const r=flightState.rockets[0],start=r.y;
+  flightContext.updateRockets(.2);
+  assert.equal(start-r.y,(420+tier*15)*.2);
+  assert(parseFloat(r.el.style.fontSize)<=36);
+  for(let i=0;i<200&&flightState.rockets.length;i++)flightContext.updateRockets(.02);
+  assert.equal(flightState.rockets.length,0);assert(target.counted);
+}
+assert.equal(hits,6);assert(trailSamples>100);
+flightContext.launchRocket(null,180,100,true);assert.equal(flightState.rockets[0].speed,700);
+console.log('PASS: six slower, compact rocket tiers keep trails and hit targets; UFO rocket uses reduced speed');

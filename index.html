@@ -1730,7 +1730,8 @@ html,body{width:100%;height:100%;overflow:hidden}
 .crosshair-tier-4 { border-color:#ffd16c; border-radius:20%; }
 .crosshair-tier-5 { animation:lockPulse .8s ease-in-out infinite alternate; }
 .crosshair-tier-6 { border-color:#ffd16c; animation:lockPulse .45s ease-in-out infinite alternate; }
-.shop-preview-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; margin:12px 0 22px; }
+.shop-preview-grid { display:grid; grid-auto-flow:column; grid-auto-columns:46%; gap:10px; margin:12px 0 22px; padding:2px 2px 10px; overflow-x:auto; overscroll-behavior-x:contain; scroll-snap-type:x proximity; scrollbar-width:thin; scrollbar-color:#27d8ed #10263a; }
+.shop-preview-grid:focus-visible { outline:2px solid #27d8ed; outline-offset:3px; }
 .shop-preview-card { position:relative; min-width:0; padding:5px; border:1px solid #52617d; border-radius:14px; overflow:hidden; background:#121d35; display:flex; flex-direction:column; align-items:stretch; }
 .shop-preview-card.is-active { border:2px solid #ffd66b; padding:4px; background:#302b21; box-shadow:0 0 12px #ffd66b33; }
 .shop-preview-canvas { display:block; width:100%; height:auto; aspect-ratio:4/3; }
@@ -1739,7 +1740,7 @@ html,body{width:100%;height:100%;overflow:hidden}
 .item-action { min-height:36px; margin:0!important; padding:7px 3px!important; font-size:12px!important; width:100%; }
 .shop-preview-card.is-active .item-action { color:#ffe49c; background:#4c3e1d; border-color:#b78e37; opacity:1; }
 .shop-section h2 { margin-bottom:8px; }
-.rocket-size-grid { grid-template-columns:repeat(3,minmax(0,1fr)); }
+.shop-preview-card { scroll-snap-align:start; }
 .rocket-size-grid .item-action { font-size:10px!important; }
 .fallback-blast { position:absolute; width:var(--ring); height:var(--ring); border-radius:50%; pointer-events:none; animation:fallback-soft-blast var(--life) ease-out forwards; }
 @keyframes fallback-soft-blast { from {opacity:.8;transform:translate(-50%,-50%) scale(.35)} to {opacity:0;transform:translate(-50%,-50%) scale(1)} }
@@ -3125,10 +3126,10 @@ function blastRadius() { return blastRadiusFor(state.upgrades.rocketSize,current
 
 function rocketFontSize() {
   /*
-    Bigger Rocket Size should visibly mean bigger rocket and bigger blast.
-    Approximate visual size tracks blast radius growth.
+    Keep all six tiers compact while preserving visible size progression.
+    Damage and blast radius scale independently of the artwork.
   */
-  return Math.min(78, 18 + state.upgrades.rocketSize * 8.5);
+  return 18 + rocketAppearanceTier() * 3;
 }
 
 function prepareUfoForLevel() {
@@ -3429,6 +3430,10 @@ function createMissCrosshair(x, y) {
   setTimeout(() => ch.remove(), 650);
 }
 
+function rocketFlightSpeed(isSpecialUfo = false) {
+  return isSpecialUfo ? 700 : 420 + rocketAppearanceTier() * 15;
+}
+
 function launchRocket(target, tx, ty, isSpecialUfo = false) {
   const rocket = document.createElement("div");
   rocket.className = "rocket";
@@ -3457,7 +3462,7 @@ function launchRocket(target, tx, ty, isSpecialUfo = false) {
     target,
     isSpecialUfo,
     launchedAt,
-    speed: isSpecialUfo ? 1500 : 900 + state.upgrades.rocketSize * 80,
+    speed: rocketFlightSpeed(isSpecialUfo),
     trailTimer: 999
   });
 }
@@ -4478,12 +4483,14 @@ function canBuyAnything() {
 
 function currentShopScroll() {
   const card = overlay.querySelector(".shop-card");
-  return card ? card.scrollTop : 0;
+  return card ? {top:card.scrollTop,rows:Array.from(card.querySelectorAll('.shop-preview-grid'),row=>row.scrollLeft)} : 0;
 }
 function restoreShopScroll(scrollTop) {
   requestAnimationFrame(() => {
     const card = overlay.querySelector(".shop-card");
-    if (card && Number.isFinite(scrollTop)) card.scrollTop = scrollTop;
+    if (!card) return;
+    card.scrollTop = Number.isFinite(scrollTop) ? scrollTop : scrollTop?.top || 0;
+    card.querySelectorAll('.shop-preview-grid').forEach((row,i)=>{row.scrollLeft=scrollTop?.rows?.[i]||0;});
   });
 }
 
@@ -4521,7 +4528,7 @@ function shopUpgradeSection(key){
       <button class="item-action" ${status.enabled?'':'disabled'} title="${status.reason||label}" aria-label="${status.active?'Active':status.past?'Already upgraded':'Upgrade to'} ${label}${status.next?' for '+status.cost+' credits':''}" ${status.enabled?`onclick="buyUpgrade('${key}', ${shopFromLevelEnd})"`:''}>${action}</button>
     </div>`;
   }).join('');
-  return `<section class="shop-section" aria-label="${item.name}"><h2>${item.name}</h2><div class="shop-preview-grid ${key==='rocketSize'?'rocket-size-grid':''}">${cards}</div></section>`;
+  return `<section class="shop-section" aria-label="${item.name}"><h2>${item.name}</h2><div tabindex="0" role="region" aria-label="${item.name} upgrades, scroll left or right" class="shop-preview-grid ${key==='rocketSize'?'rocket-size-grid':''}">${cards}</div></section>`;
 }
 let shopFromLevelEnd=false;
 function shopChoiceCard(item,kind){
@@ -4582,7 +4589,7 @@ function animateShopPreviews(now){
     remaster.shopLast=now;
     const bounds=card.getBoundingClientRect();
     card.querySelectorAll('canvas[data-preview]').forEach(a=>{
-      const rect=a.getBoundingClientRect();if(rect.bottom<bounds.top||rect.top>bounds.bottom)return;
+      const rect=a.getBoundingClientRect(),row=a.closest('.shop-preview-grid').getBoundingClientRect();if(rect.bottom<bounds.top||rect.top>bounds.bottom||rect.right<row.left||rect.left>row.right)return;
       const c=a.getContext('2d');if(!c)return;c.setTransform(2,0,0,2,0,0);c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';
       paintShopPreview(c,a.dataset.preview,a.dataset.style,Number(a.dataset.level),now);
     });
@@ -4625,8 +4632,8 @@ function openShop(fromLevelEnd = false, scrollTop = 0) {
       ${shopUpgradeSection('trailLength')}
       ${shopUpgradeSection('missiles')}
       ${shopUpgradeSection('crosshair')}
-      <section class="shop-section" aria-label="Explosion Effects"><h2>Explosion Effects</h2><div class="shop-preview-grid">${effectsHtml}</div></section>
-      <section class="shop-section" aria-label="Rocket Trails"><h2>Rocket Trails</h2><div class="shop-preview-grid">${trailsHtml}</div></section>
+      <section class="shop-section" aria-label="Explosion Effects"><h2>Explosion Effects</h2><div class="shop-preview-grid" tabindex="0" role="region" aria-label="Explosion effects, scroll left or right">${effectsHtml}</div></section>
+      <section class="shop-section" aria-label="Rocket Trails"><h2>Rocket Trails</h2><div class="shop-preview-grid" tabindex="0" role="region" aria-label="Rocket trails, scroll left or right">${trailsHtml}</div></section>
 
     </div>
   `;
@@ -6189,7 +6196,7 @@ function renderRemaster(now){
   for(const r of state.rockets){if(!r.el.isConnected)continue;const size=parseFloat(r.el.style.fontSize)||rocketFontSize();c.save();const visual=rocketVisualPosition(r,now,w,h);
     // Rocket body and trail share the muzzle origin. Simulation x/y remains untouched.
     c.translate(visual.x,visual.y);c.rotate(visual.angle);
-    const visualSize=size*1.55;const tier=rocketAppearanceTier();c.scale(1+tier*.025,1+tier*.035);c.drawImage(artSprite("rocket-upgrade-"+tier),-visualSize*.58,-visualSize*.5,visualSize,visualSize);c.restore()}
+    const visualSize=size*1.2;const tier=rocketAppearanceTier();c.drawImage(artSprite("rocket-upgrade-"+tier),-visualSize*.58,-visualSize*.5,visualSize,visualSize);c.restore()}
   for(const u of state.ufos){if(!u.el.isConnected)continue;renderThreatBackdrop(c,u.x+48,u.y+30,82,76);c.drawImage(artSprite("ufo"),u.x+7,u.y-8,82,76);if(u.shields>0){c.strokeStyle="#62d9ff";c.globalAlpha=.45;c.lineWidth=2;c.beginPath();c.ellipse(u.x+48,u.y+30,46,32,0,0,Math.PI*2);c.stroke();c.globalAlpha=1}if(now-u.lastTapAt<220){c.strokeStyle="#e5fcff";c.lineWidth=3;c.beginPath();c.ellipse(u.x+48,u.y+30,48,35,0,0,Math.PI*2);c.stroke();if(remaster.approved&&!state.liteMode){c.save();c.globalAlpha=1-(now-u.lastTapAt)/220;c.drawImage(artSprite("shockwave"),u.x-12,u.y-30,120,120);c.restore()}}}
   c.globalAlpha=1;
   const cost=performance.now()-start;remaster.frameCost=remaster.frameCost*.9+cost*.1;

@@ -402,3 +402,9 @@ open index.html
 ```
 
 Or just double-click the HTML file.
+
+## Workshop rows and compact rocket flights
+
+Each Workshop category is a left-to-right scrollable row, with the next card peeking into view. Swipe horizontally or focus a row and use arrow keys; buying or selecting an item keeps each row’s scroll position.
+
+Rocket artwork now grows from a compact 21 to 36 logical pixels before its Canvas sprite scale. Normal flight speed is 435–510 pixels per second across the six tiers; UFO reward rockets use 700. Slower flights give trails more screen time. Blast radius, damage, unlocks and prices are unchanged.
