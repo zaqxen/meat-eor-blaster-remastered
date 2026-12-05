@@ -1,7 +1,7 @@
 /* Cosmetic fourth-wall highlight. Its clock freezes the practice simulation. */
 const PaopaoVisit=(()=>{
-  const ACTION_END=13.6,DURATION=15.8,PUNCH=7.25;
-  const stages=[['glare',0,1.1],['inspect',1.1,3.3],['squish',3.3,5.4],['slide',5.4,6.35],['empty',6.35,6.65],['punch',6.65,7.5],['recoil',7.5,8],['silly',8,12.8],['retreat',12.8,ACTION_END]];
+  const ACTOR_END=13.6,DURATION=15.8,ACTION_END=DURATION,PUNCH=7.25;
+  const stages=[['glare',0,1.1],['inspect',1.1,3.3],['squish',3.3,5.4],['slide',5.4,6.35],['empty',6.35,6.65],['punch',6.65,7.5],['recoil',7.5,8],['silly',8,12.8],['retreat',12.8,ACTOR_END],['cracks',ACTOR_END,DURATION]];
   const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v));
   const ease=t=>{t=clamp(t);return t*t*t*(t*(t*6-15)+10)};
   const mix=(a,b,t)=>a+(b-a)*t;
@@ -14,14 +14,19 @@ const PaopaoVisit=(()=>{
   }
   function record(m,pet){
     m.paopaoHits=(m.paopaoHits||0)+1;
-    if(m.paopaoHits%30)return;
+    if(m.irritatedPet)m.irritatedPet.practiceIrritation=0;
+    m.irritatedPet=null;
+    const cycle=m.paopaoHits%30;
+    if(cycle>=24){pet.practiceIrritation=(cycle-23)/6;m.irritatedPet=pet;}
+    if(cycle)return;
     m.visitPending=(m.visitPending||0)+1;m.nextVisitPet=pet;
     if(!m.screenVisit&&m.visitArtReady?.()!==false)begin(m,pet);
   }
   function calm(m,pets){
     m.throws=[];m.splats=[];m.retaliations=[];m.windups=[];m.rockets=[];m.trails=[];m.blasts=[];
     m.lastHit=m.time;m.nextAngry=m.time+60;m.next=m.time+.8;
-    for(const p of pets){p.practiceVisit=false;p.practiceTargeted=false;p.practiceCounterUntil=0;p.practiceThrowUntil=0;p.hunger=0;p.sleepUntil=0;p.fall=null;p.hop=null;p.airY=0;p.lofted=false;p.y=632;p.nextActivity=Infinity;p.playUntil=Infinity;}
+    m.irritatedPet=null;
+    for(const p of pets){p.practiceIrritation=0;p.practiceVisit=false;p.practiceTargeted=false;p.practiceCounterUntil=0;p.practiceThrowUntil=0;p.hunger=0;p.sleepUntil=0;p.fall=null;p.hop=null;p.airY=0;p.lofted=false;p.y=632;p.nextActivity=Infinity;p.playUntil=Infinity;}
   }
   function tick(m,dt,pets){
     if(!m.screenVisit&&m.visitPending&&m.visitArtReady?.()!==false)begin(m,m.nextVisitPet||pets[0]);
@@ -31,7 +36,7 @@ const PaopaoVisit=(()=>{
     if(v.elapsed>=DURATION){m.screenVisit=null;if(m.visitPending&&m.visitArtReady?.()!==false)begin(m,m.nextVisitPet||pets[0]);}
     return busy(m);
   }
-  function cancel(m){if(m?.screenVisit)m.screenVisit.pet.practiceVisit=false;if(m){m.screenVisit=null;m.visitPending=0;}}
+  function cancel(m){if(m?.screenVisit)m.screenVisit.pet.practiceVisit=false;if(m?.irritatedPet)m.irritatedPet.practiceIrritation=0;if(m){m.irritatedPet=null;m.screenVisit=null;m.visitPending=0;}}
   function pose(v){
     const t=v.elapsed,stage=stages.find(s=>t<s[2])||stages[stages.length-1],u=clamp((t-stage[1])/(stage[2]-stage[1]));
     let sequence='face-squish',frame=0,offsetX=0,offsetY=0,alpha=1;
@@ -47,7 +52,8 @@ const PaopaoVisit=(()=>{
       if(stage[0]==='silly')alpha=ease(u*12);
       else {offsetX=ease(u)*440;offsetY=-ease(u)*300;alpha=1-ease((u-.6)/.4);}
     }
-    return {stage:stage[0],u,sequence,frame,offsetX,offsetY,alpha,visible:t<ACTION_END,
+    if(stage[0]==='cracks')alpha=0;
+    return {stage:stage[0],u,sequence,frame,offsetX,offsetY,alpha,visible:t<ACTOR_END,
       crack:clamp((t-PUNCH)/.07)*clamp((DURATION-t)/1.8),shake:t>=PUNCH&&t<PUNCH+.2?(1-(t-PUNCH)/.2)*4:0};
   }
   // Fractional indices interpolate adjacent cells, including the 23 -> 0 loop seam.

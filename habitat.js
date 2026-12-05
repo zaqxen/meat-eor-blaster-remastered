@@ -278,6 +278,11 @@ const MeatHabitat = (() => {
       drawBlob(c,h,p,pose);
       if(pose==='held'||pose==='happy'){c.fillStyle='#ffb5d0';c.font='bold 9px system-ui';c.fillText('♥',-6,-28+Math.sin(h.time*5));}
       c.restore();
+      if(p.practiceIrritation){
+        const pulse=1+Math.sin(h.time*(5+p.practiceIrritation*5))*.09;
+        c.save();c.translate(clamp(p.x+16,14,346),p.y-(p.airY||0)-47);c.scale(pulse,pulse);c.rotate(Math.sin(h.time*4)*.08);
+        c.font=(18+p.practiceIrritation*5)+'px "Segoe UI Emoji", "Apple Color Emoji", sans-serif';c.textAlign='center';c.textBaseline='middle';c.shadowColor='#ff5146';c.shadowBlur=4;c.fillText('💢',0,0);c.restore();
+      }
       if(p.sayUntil>h.time){c.save();c.fillStyle='#071b2df5';rounded(c,clamp(p.x-24,2,310),p.y-43,48,15,5);c.fill();c.fillStyle='#e6faff';c.font='700 9px system-ui';c.textAlign='center';c.fillText('pao pao',clamp(p.x,26,334),p.y-32);c.restore();}
       if(!(p.sayUntil>h.time)&&(pose==='hungry'||pose==='crying')&&(h.time+p.id*1.2)%7<2.5){c.save();c.fillStyle='#071b2de8';rounded(c,clamp(p.x-21,2,316),p.y-43,42,14,4);c.fill();c.fillStyle='#e6faff';c.font='700 7px system-ui';c.textAlign='center';c.fillText('Feed me!',clamp(p.x,23,337),p.y-33);c.restore();}
     }
