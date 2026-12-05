@@ -1,7 +1,7 @@
 /* Cosmetic fourth-wall highlight. Its clock freezes the practice simulation. */
 const PaopaoVisit=(()=>{
-  const ACTOR_END=13.6,DURATION=15.8,ACTION_END=DURATION,PUNCH=7.25;
-  const stages=[['glare',0,1.1],['inspect',1.1,3.3],['squish',3.3,5.4],['slide',5.4,6.35],['empty',6.35,6.65],['punch',6.65,7.5],['recoil',7.5,8],['silly',8,12.8],['retreat',12.8,ACTOR_END],['cracks',ACTOR_END,DURATION]];
+  const ACTOR_END=3.15,DURATION=4.8,ACTION_END=DURATION,PUNCH=1.62;
+  const stages=[['glare',0,.3],['inspect',.3,.85],['squish',.85,1.25],['fade-black',1.25,1.4],['empty',1.4,1.5],['punch',1.5,1.7],['recoil',1.7,1.8],['silly',1.8,3],['fade-out',3,ACTOR_END],['cracks',ACTOR_END,DURATION]];
   const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v));
   const ease=t=>{t=clamp(t);return t*t*t*(t*(t*6-15)+10)};
   const mix=(a,b,t)=>a+(b-a)*t;
@@ -40,26 +40,32 @@ const PaopaoVisit=(()=>{
   function pose(v){
     const t=v.elapsed,stage=stages.find(s=>t<s[2])||stages[stages.length-1],u=clamp((t-stage[1])/(stage[2]-stage[1]));
     let sequence='face-squish',frame=0,offsetX=0,offsetY=0,alpha=1;
-    if(stage[0]==='glare'){frame=u*2;alpha=ease(t/.45);}
+    if(stage[0]==='glare'){frame=u*2;alpha=ease(t/.1);}
     if(stage[0]==='inspect')frame=mix(2,11,u);
     if(stage[0]==='squish')frame=mix(11,15,u);
-    if(stage[0]==='slide'){frame=15;offsetX=ease(u)*490;}
+    if(stage[0]==='fade-black'){frame=15;alpha=1-ease(u);}
     if(stage[0]==='empty'){frame=15;alpha=0;}
-    if(stage[0]==='punch'){sequence='incoming-punch';frame=t<PUNCH?mix(0,9,clamp((t-6.65)/(PUNCH-6.65))):mix(9,11,clamp((t-PUNCH)/.25));}
+    if(stage[0]==='punch'){sequence='incoming-punch';frame=t<PUNCH?mix(0,9,ease((t-1.5)/(PUNCH-1.5))):mix(9,11,clamp((t-PUNCH)/.08));}
     if(stage[0]==='recoil'){sequence='incoming-punch';frame=mix(11,15,u);alpha=1-ease((u-.7)/.3);}
-    if(stage[0]==='silly'||stage[0]==='retreat'){
-      sequence='silly-tongue-squint';frame=((t-8)*12)%24;
-      if(stage[0]==='silly')alpha=ease(u*12);
-      else {offsetX=ease(u)*440;offsetY=-ease(u)*300;alpha=1-ease((u-.6)/.4);}
+    if(stage[0]==='silly'||stage[0]==='fade-out'){
+      sequence='silly-tongue-squint';frame=((t-1.8)*24)%24;
+      if(stage[0]==='silly')alpha=ease((t-1.8)/.06);
+      else alpha=1-ease(u);
     }
     if(stage[0]==='cracks')alpha=0;
     return {stage:stage[0],u,sequence,frame,offsetX,offsetY,alpha,visible:t<ACTOR_END,
-      crack:clamp((t-PUNCH)/.07)*clamp((DURATION-t)/1.8),shake:t>=PUNCH&&t<PUNCH+.2?(1-(t-PUNCH)/.2)*4:0};
+      backdrop:t<ACTOR_END?ease(t/.08):1-ease((t-ACTOR_END)/.12),snap:sequence==='incoming-punch',contact:t>=PUNCH,
+      crack:clamp((t-PUNCH)/.035)*clamp((DURATION-t)/.55),shake:t>=PUNCH&&t<PUNCH+.12?(1-(t-PUNCH)/.12)*4:0};
   }
   // Fractional indices interpolate adjacent cells, including the 23 -> 0 loop seam.
   function sample(frame,count,loop=false){
     const f=loop?((frame%count)+count)%count:clamp(frame,0,count-1),a=Math.floor(f);
     return {a,b:loop?(a+1)%count:Math.min(count-1,a+1),weight:f-a};
+  }
+  function samplePose(p,data){
+    const frame=p.frame*(p.sequence==='silly-tongue-squint'?data.count/24:(data.count-1)/15);
+    const key=p.snap?(p.stage==='punch'&&!p.contact?Math.floor(frame):Math.round(frame)):frame;
+    return sample(key,data.count,data.loop);
   }
   function makeCrack(id){
     const a=document.createElement('canvas');a.width=720;a.height=1280;const c=a.getContext('2d');c.scale(2,2);
@@ -85,7 +91,7 @@ const PaopaoVisit=(()=>{
     const ready=()=>Object.entries(sheets).every(([name,image])=>image.complete&&image.naturalWidth&&meta[name]?.width===image.naturalWidth&&meta[name]?.height===image.naturalHeight);
     function sprite(p){
       const image=sheets[p.sequence],data=meta[p.sequence];if(!image.complete||!image.naturalWidth||!data)return;
-      const f=sample(p.frame,data.count,data.loop),first=data.frames[0],scale=Math.max(360/(first[2]-2),640/(first[3]-2));
+      const f=samplePose(p,data),first=data.frames[0],scale=Math.max(360/(first[2]-2),640/(first[3]-2));
       // Weighted additive blending gives one premultiplied layer, avoiding dark double edges.
       bc.setTransform(2,0,0,2,0,0);bc.clearRect(0,0,360,640);bc.globalCompositeOperation='lighter';
       for(const [index,weight] of [[f.a,1-f.weight],[f.b,f.weight]]){
@@ -97,11 +103,15 @@ const PaopaoVisit=(()=>{
     function draw(m){
       c.setTransform(2,0,0,2,0,0);c.clearRect(0,0,360,640);const v=m?.screenVisit;canvas.hidden=!v;canvas.style.pointerEvents=busy(m)?'auto':'none';if(!v)return;
       const p=pose(v),t=v.elapsed;
-      if(p.visible){c.fillStyle='rgba(2,8,15,'+(.88*ease(t/.4)*(1-ease((t-12.8)/.8)))+')';c.fillRect(0,0,360,640);sprite(p);}
-      if(p.crack>0){if(crackId!==v.id){crack=makeCrack(v.id);crackId=v.id;}c.save();c.globalAlpha=p.crack;c.drawImage(crack,0,0,360,640);c.restore();if(t<PUNCH+.07){c.fillStyle='#e7fbff30';c.fillRect(0,0,360,640);}}
+      if(p.backdrop>0){c.fillStyle='rgba(0,0,0,'+p.backdrop+')';c.fillRect(0,0,360,640);}
+      if(p.visible){
+        if(p.stage==='punch'&&t<PUNCH){c.save();c.strokeStyle='#f0fbffbb';c.lineWidth=1.2;c.beginPath();for(let i=0;i<14;i++){const a=i*Math.PI*2/14,r=120+(i%3)*12;c.moveTo(180+Math.cos(a)*r,320+Math.sin(a)*r);c.lineTo(180+Math.cos(a)*480,320+Math.sin(a)*480);}c.stroke();c.restore();}
+        sprite(p);
+      }
+      if(p.crack>0){if(crackId!==v.id){crack=makeCrack(v.id);crackId=v.id;}c.save();c.globalAlpha=p.crack;c.drawImage(crack,0,0,360,640);c.restore();if(t<PUNCH+.045){c.fillStyle='#e7fbff20';c.fillRect(0,0,360,640);}}
       canvas.style.translate=p.shake?Math.sin(t*190)*p.shake+'px '+Math.cos(t*170)*p.shake+'px':'';
     }
     return {draw,get ready(){return ready();},clear(){canvas.hidden=true;c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,720,1280);canvas.style.translate='';}};
   }
-  return {record,tick,cancel,busy,pose,sample,attach,ACTION_END,DURATION,PUNCH,stages};
+  return {record,tick,cancel,busy,pose,sample,samplePose,attach,ACTION_END,DURATION,PUNCH,stages};
 })();

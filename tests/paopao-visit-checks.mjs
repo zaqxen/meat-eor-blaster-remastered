@@ -5,7 +5,7 @@ const source=readFileSync(new URL('paopao-visit.js',root),'utf8')+'\n'+readFileS
 const {P,V}=new Function(source+';return {P:MeatPractice,V:PaopaoVisit}')();
 const settings={missiles:4,speed:450,size:24,tier:2,trail:{id:'tiny',particleSize:2},length:2,radius:60,effect:{id:'simple'},life:()=>700,lite:false,blastLife:()=>1};
 const meta=JSON.parse(readFileSync(new URL('paopao-visit-art.json',root),'utf8')).sequences;
-assert.equal(Object.values(meta).reduce((n,s)=>n+s.count,0),56);
+assert.equal(Object.values(meta).reduce((n,s)=>n+s.count,0),26);
 for(const s of Object.values(meta)){
  assert.equal(s.frames.length,s.count);assert(readFileSync(new URL(s.file,root)).length>10000);
  for(const [x,y,w,h] of s.frames)assert(x>=0&&y>=0&&w>2&&h>2&&x+w<=s.width&&y+h<=s.height);
@@ -41,22 +41,30 @@ for(const dt of [1/30,1/60]){
  for(let i=0;i<30;i++)V.record(m,pets[1]);assert.equal(m.visitCount,2);assert.equal(m.screenVisit.pet,pets[1]);V.cancel(m);assert(!pets[1].practiceVisit);
 }
 for(let t=0;t<V.DURATION;t+=1/120){
- const p=V.pose({elapsed:t}),s=meta[p.sequence],f=V.sample(p.frame,s.count,s.loop);
+ const p=V.pose({elapsed:t}),s=meta[p.sequence],f=V.samplePose(p,s);
  assert(Number.isFinite(p.offsetX+p.offsetY+p.alpha));assert(f.a>=0&&f.b<s.count&&f.weight>=0&&f.weight<=1);
 }
-for(const t of [9.99999,10,10.00001,11.99999,12,12.00001]){
+for(const t of [2.79999,2.8,2.80001,2.99999,3,3.00001]){
  const p=V.pose({elapsed:t}),f=V.sample(p.frame,24,true);assert(f.a>=0&&f.b<24);
 }
 assert.equal(V.sample(23.75,24,true).b,0,'Loop blends last frame into first');
-assert.equal(V.pose({elapsed:6.5}).alpha,0,'Face is completely gone before incoming fist');
-assert(V.pose({elapsed:7.3}).frame>=9,'Huge contact frame at the crack');
+assert.equal(V.pose({elapsed:1.45}).alpha,0,'Face is completely gone before incoming fist');
+assert.equal(V.pose({elapsed:1.45}).backdrop,1,'The pre-punch beat is fully black');
+assert(V.pose({elapsed:1.325}).alpha<1&&V.pose({elapsed:1.325}).alpha>0,'Face fades over black');
+for(let t=0;t<V.DURATION;t+=.01){const p=V.pose({elapsed:t});assert.equal(p.offsetX,0);assert.equal(p.offsetY,0,'No sliding at either transition');}
+assert(V.pose({elapsed:V.PUNCH+.03}).frame>=9,'Huge contact frame at the crack');
+const fistMeta=meta['incoming-punch'];
+assert(V.samplePose(V.pose({elapsed:V.PUNCH-.001}),fistMeta).a<3,'Contact art never appears before the hit');
+assert.equal(V.samplePose(V.pose({elapsed:V.PUNCH+.01}),fistMeta).a,3,'Full-screen impact uses the sharp contact key pose');
+assert.equal(V.samplePose(V.pose({elapsed:V.PUNCH+.01}),fistMeta).weight,0,'Punch keys stay crisp rather than dissolving');
+assert(V.DURATION<=5,'Whole highlight stays short');assert(V.PUNCH<2,'Punch arrives promptly');
 const deferred=P.make(),pet={x:60,y:632};let ready=false;deferred.visitArtReady=()=>ready;
 for(let i=0;i<30;i++)V.record(deferred,pet);assert(!V.busy(deferred));assert.equal(deferred.visitPending,1);
 V.tick(deferred,.05,[pet]);assert(!deferred.screenVisit);ready=true;V.tick(deferred,.05,[pet]);assert(V.busy(deferred));
 const group=P.make(),near=[{x:60,y:632},{x:90,y:632}];group.next=999;P.fire(group,60,617,near,settings);for(let i=0;i<40;i++)P.step(group,.03,{pets:near,settings,feed(){}});assert.equal(group.paopaoHits,1,'One splash blast counts once');
 const end=P.make(),endPet={x:60,y:632};for(let i=0;i<30;i++)V.record(end,endPet);
-end.screenVisit.elapsed=15.6;assert(V.busy(end),'Input remains locked during final fade');assert(!V.pose(end.screenVisit).visible,'Only cracks remain at the end');assert(V.pose(end.screenVisit).crack>0);
+end.screenVisit.elapsed=V.DURATION-.2;assert(V.busy(end),'Input remains locked during final fade');assert(!V.pose(end.screenVisit).visible,'Only cracks remain at the end');assert(V.pose(end.screenVisit).crack>0);
 V.tick(end,.21,[endPet]);assert(!end.screenVisit&&!V.busy(end));assert.equal(V.pose({elapsed:V.DURATION}).crack,0);
 const warning=P.make(),first={x:60,y:632},second={x:90,y:632};for(let i=0;i<24;i++)V.record(warning,first);V.record(warning,second);assert.equal(first.practiceIrritation,0);assert(second.practiceIrritation>0);V.cancel(warning);assert.equal(second.practiceIrritation,0,'Leaving practice clears warning');
-console.log('PASS: actual 30-hit trigger at 30/60 FPS; progressive irritation at hits 24-29; lock through crack fade; immediate clean return; 56 frames and smooth loop; calm reset and repeat milestone');
+console.log('PASS: actual 30-hit trigger at 30/60 FPS; progressive irritation at hits 24-29; lock through crack fade; immediate clean return; 26 anime frames and smooth loop; calm reset and repeat milestone');
 
