@@ -1802,6 +1802,17 @@ html,body{width:100%;height:100%;overflow:hidden}
 #game.habitat-play #overlay>.card {max-height:510px;}
 .habitat-tip {font-size:11px;line-height:1.4;color:#b9e9f1;margin:9px 0 0;}
 
+
+/* Settings share the game's compact cyan angular controls. */
+.settings-host{position:relative;}
+#game .settings-host>.gear-button{position:absolute;top:8px;left:8px;z-index:6;min-width:32px;width:32px;height:32px;padding:0;font:24px/1 system-ui;}
+.settings-host>h1{padding:0 28px;min-height:32px;}
+.settings-host.shop-card .shop-bar{padding-top:38px;}
+.settings-card .remaster-controls label{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:32px;font-size:13px;}
+.settings-card .remaster-controls select{max-width:185px;border:1px solid #28dceb;border-radius:3px 8px 3px 8px;background:#061b2a;}
+.settings-card input{accent-color:#24deee;}
+.settings-note{font-size:12px;color:var(--muted);}
+
 </style>
 </head>
 
@@ -1830,7 +1841,7 @@ html,body{width:100%;height:100%;overflow:hidden}
     </div>
     <div class="stat-row">
       <button id="nextBtn" style="display:none"></button>
-      <button id="devInfoBtn" title="About">?</button>
+      <button id="devInfoBtn" title="Settings" aria-label="Settings">⚙</button>
       <button id="shopBtn">Shop</button>
       <button id="pauseBtn">Pause</button>
     </div>
@@ -1842,18 +1853,13 @@ html,body{width:100%;height:100%;overflow:hidden}
   <div id="ground"></div>
 
   <div id="overlay">
-    <div class="card">
+    <div class="card settings-host">
+      <button class="gear-button" type="button" aria-label="Settings" title="Settings" onclick="GameSettings.open('title')">⚙</button>
       <h1>🥩 Meat-eor Blaster Remastered</h1>
-      <p>
-        Tap falling meat-eors before they land. Choose Normal or Hard Mode at the start.
-        Bonus UFOs appear after half of some levels. The UFO is piloted by <strong>Zaqxen Rei</strong>,
-        so it flies awkwardly, unstable, and random.
-      </p>
+
 
       <div class="button-row">
-        <button onclick="startGame(false)">Normal Mode</button>
-        <button onclick="startGame(true)">Hard Mode</button>
-        <button onclick="showHelp()">Help & Instructions</button>
+        <button onclick="startGame()">Start Game</button>
       </div>
     </div>
   </div>
@@ -1862,6 +1868,7 @@ html,body{width:100%;height:100%;overflow:hidden}
 <script src="./habitat.js"></script>
 <script src="./paopao-visit.js"></script>
 <script src="./practice.js"></script>
+<script src="./settings.js"></script>
 <script>
 const game = document.getElementById("game");
 const overlay = document.getElementById("overlay");
@@ -2727,30 +2734,20 @@ function titleScreenHtml() {
   const saved = readSavedCheckpoint();
   const saveHtml = saved.payload ? `
         <p><strong>Saved run found:</strong><br>${savedRunSummary(saved.payload)}</p>
-        <p style="font-size:12px;color:var(--muted);margin-top:-2px;">Continue restarts cleanly without live falling objects. Missed targets and missed UFOs already recorded do not roll back.</p>
         ${savedThreatWasDangerous(saved.payload) ? `<p style="font-size:12px;color:#ffb23a;margin-top:-4px;">⚠️ Danger continue will be recorded: ${savedThreatLabel(saved.payload)}</p>` : ""}
         <button onclick="continueSavedGame()">Continue Saved Run</button>
-        <button onclick="clearSaveAndRenderTitle()">Delete Save</button>
       ` : saved.invalid ? `
         <p><strong>Saved run blocked:</strong><br>The local save failed its integrity check and was ignored.</p>
-        <button onclick="clearSaveAndRenderTitle()">Clear Bad Save</button>
       ` : "";
 
   return `
-    <div class="card">
+    <div class="card settings-host">
+      ${GameSettings.gear("title")}
       <h1>🥩 Meat-eor Blaster Remastered</h1>
-      <p>
-        Tap falling meat-eors before they land. Choose Normal or Hard Mode at the start.
-        Bonus UFOs appear after half of some levels. The UFO is piloted by <strong>Zaqxen Rei</strong>,
-        so it flies awkwardly, unstable, and random.
-      </p>
+
       <div class="button-row">
         ${saveHtml}
-        <button onclick="startGame(false)">Normal Mode</button>
-        <button onclick="startGame(true)">Hard Mode</button>
-        <button onclick="showHelp()">Help & Instructions</button>
-        <button onclick="showRemasterSettings(false)">Graphics</button>
-        <button onclick="showEncyclopedia()">Encyclopedia</button>
+        <button onclick="startGame()">Start · ${GameSettings.preferences.hardMode?'Hard':'Normal'} Mode</button>
       </div>
     </div>
   `;
@@ -2793,7 +2790,7 @@ window.continueSavedGame = function() {
     cycle: payload.cycle,
     hardMode: !!payload.hardMode,
     playerName: payload.playerName || "Player",
-    liteMode: !!payload.liteMode,
+    liteMode: state.liteMode,
     runId: payload.runId || makeRunId(),
     saveContinueCount: continuedCount,
     dangerContinueCount: dangerCount,
@@ -2838,6 +2835,9 @@ window.continueSavedGame = function() {
     selectedTrail: payload.selectedTrail
   });
 
+  state.total = waveTotalForLevel();
+  if (payload.nextReady) state.cleared = state.total;
+  state.bombQuota = bombQuotaForLevel();
   scavengers.reset();
   prepareUfoForLevel();
   setNextButtonVisible(false);
@@ -3160,7 +3160,9 @@ function prepareUfoForLevel() {
 
 window.showHelp = function(source = "title") {
   const fromPause = source === "pause" || (state.running && state.paused);
-  const actionButtons = fromPause
+  const actionButtons = source === "settings"
+    ? `<button onclick="GameSettings.info()">Back to Info</button>`
+    : fromPause
     ? `<button onclick="showPauseLegend()">Back to Pause</button><button onclick="resumeFromPauseLegend()">Resume</button>`
     : `<button onclick="backToTitle()">Back</button><button onclick="startGame()">Start Game</button>`;
 
@@ -3178,7 +3180,7 @@ window.showHelp = function(source = "title") {
         <div><strong>Premium meat-eors (bacon and ham)</strong><br>Destroy for 5 credits. Other meat-eors award 3 credits.</div>
         <div><strong>💣 Bomb</strong><br>Normal Mode: appears after level 12 difficulty reset. Hard Mode: appears from level 1. Bombs are extra hazards and do not count as targets.</div>
         <div><strong>🛡️ Bomb Immunity</strong><br>Every 1000 current available credits gives 1 bomb immunity. If you spend credits, available immunity can go down. If you tap a bomb by accident, immunity saves you, but costs 1000 credits and lowers Rocket Size and Multi-Missile by 1.</div>
-        <div><strong>🔥 Hard Mode</strong><br>Selectable only at the beginning. Red theme, faster falling objects, more targets, and more bombs from level 1.</div>
+        <div><strong>🔥 Hard Mode</strong><br>Choose it in Settings. Changing difficulty requires confirmation and abandons the current run. Red theme, faster falling objects, more targets, and more bombs from level 1.</div>
         <div><strong>🛸 UFO Bonus</strong><br>Appears randomly after half of some levels. Tap to break shields. Capturing it gives a big credit reward and extra lives.</div>
         <div><strong>🔢 Compact Numbers</strong><br>HUD and final result numbers shorten after 1000, for example 1000 becomes 1.0K and 1000000 becomes 1.0M. Open the Shop to see the exact current credit total.</div>
         <div><strong>🔪🔨🔧 UFO Droppings from Level 30</strong><br>Starting at level 30, UFOs can randomly drop knives, hammers, and wrenches while flying. These tool drops cannot be destroyed. If they hit the ground, you lose 1 life.</div>
@@ -3190,7 +3192,7 @@ window.showHelp = function(source = "title") {
         <div><strong>Starter Explosion</strong><br>Your starter pack includes a quick white smoke pop. Explosion effects stay circular and follow the current blast radius.</div>
         <div><strong>Rocket Size</strong><br>Changes rocket appearance and increases blast radius. Every explosion is circular and its size follows the actual damage radius.</div>
         <div><strong>Trail Length</strong><br>Makes rocket trail particles fade slower, creating longer visible trails and unlocking stronger trail styles.</div>
-        <div><strong>Target Crosshair</strong><br>Buy six target-lock designs in the Workshop. The first four stay still; Orbit Scanner and Nova Lock animate. This visual upgrade does not change damage. Lite Mode or the Graphics animation setting can keep it still.</div>
+        <div><strong>Target Crosshair</strong><br>Buy six target-lock designs in the Workshop. The first four stay still; Orbit Scanner and Nova Lock animate. This visual upgrade does not change damage. Lite Mode or the Settings animation control can keep it still.</div>
         <div><strong>Ground Crew</strong><br>Exploded meat feeds the little Paopao. They chew, swallow, and leave small poops. Garbage trucks scoop up rotten scraps and poop, then smile when the ground is clean. This does not change credits, lives, or damage. During any pause or level break, tap Paopao for a “pao pao” bubble, or drag one all the way up and release for happy bounces above the menus. You can also focus one and use the arrow keys. Hungry Paopao ask for food, then face forward and cry; fresh meat gets them moving again. Lite Mode keeps a smaller crew.</div>
       </div>
       <div class="button-row">
@@ -3204,7 +3206,10 @@ window.backToTitle = function() {
   renderTitleScreen();
 };
 
-function startGame(hardMode = false) {
+function startGame(hardMode = GameSettings.preferences.hardMode) {
+  const hadLoop = state.running;
+  GameSettings.preferences.hardMode = !!hardMode;
+  saveRemasterGraphics();
   unlockSfx();
   clearField();
   stopGameOverFireworks();
@@ -3218,7 +3223,7 @@ function startGame(hardMode = false) {
     cycle: 1,
     hardMode: !!hardMode,
     playerName: "Player",
-    liteMode: false,
+    liteMode: state.liteMode,
     runId: makeRunId(),
     saveContinueCount: 0,
     dangerContinueCount: 0,
@@ -3255,9 +3260,14 @@ function startGame(hardMode = false) {
     bombImmunitySpentCredits: 0,
     stats: { steak: 0, chicken: 0, rib: 0, meteor: 0 },
     missedTargets: 0,
-    missedUfos: 0
+    missedUfos: 0,
+    upgrades: {rocketSize:1,missiles:1,trailLength:1,crosshair:1},
+    ownedEffects: ["starter"], selectedEffect: "starter",
+    ownedTrails: ["tiny"], selectedTrail: "tiny"
   });
 
+  state.total = waveTotalForLevel();
+  state.bombQuota = bombQuotaForLevel();
   scavengers.reset();
   prepareUfoForLevel();
   setNextButtonVisible(false);
@@ -3265,7 +3275,7 @@ function startGame(hardMode = false) {
   overlay.style.background = "rgba(0,0,0,.58)";
   overlay.style.display = "none";
   updateUI();
-  requestAnimationFrame(loop);
+  if (!hadLoop) requestAnimationFrame(loop);
 }
 
 function startLevel() {
@@ -4399,7 +4409,8 @@ function showLevelComplete() {
 
   overlay.style.display = "grid";
   overlay.innerHTML = `
-    <div class="card">
+    <div class="card settings-host">
+      ${GameSettings.gear("level")}
       <h1>Level ${state.level} Cleared!</h1>
       <p>You have <strong>${formatCompactNumber(state.coins)}</strong> credits.</p>
       ${unlockText}
@@ -4651,7 +4662,8 @@ function openShop(fromLevelEnd = false, scrollTop = 0) {
   overlay.style.background = "rgba(0,0,0,.58)";
   overlay.style.display = "grid";
   overlay.innerHTML = `
-    <div class="card shop-card">
+    <div class="card shop-card settings-host">
+      ${GameSettings.gear("shop")}
       <div class="shop-bar">
         <h1>Rocket Workshop</h1>
         <div class="shop-credit">🪙 ${formatExactNumber(state.coins)} Credits</div>
@@ -4662,7 +4674,6 @@ function openShop(fromLevelEnd = false, scrollTop = 0) {
         </div>
       </div>
 
-      <div class="lite-mode-shop-control"><span>Lite Mode</span><button onclick="toggleLiteModeFromShop(${fromLevelEnd})">${state.liteMode?'On':'Off'}</button></div>
       ${shopUpgradeSection('rocketSize')}
       ${shopUpgradeSection('trailLength')}
       ${shopUpgradeSection('missiles')}
@@ -4678,16 +4689,13 @@ function openShop(fromLevelEnd = false, scrollTop = 0) {
 }
 
 
+// Compatibility entry points route visual preferences through the same settings store.
 window.toggleLiteModeFromShop = function(fromLevelEnd = false) {
-  state.liteMode = !state.liteMode;
-  saveCheckpoint("lite-mode");
-  showMessage(state.liteMode ? "Lite Mode on: simpler effects" : "Lite Mode off: full effects");
+  GameSettings.setLite(!state.liteMode);
   openShop(fromLevelEnd, currentShopScroll());
 };
+window.toggleLiteMode = function() { GameSettings.setLite(!state.liteMode); };
 
-window.toggleLiteMode = function() {
-  toggleLiteModeFromShop(false);
-};
 
 window.closeShop = function() {
   if (state.running && state.nextReady) {
@@ -5082,9 +5090,10 @@ function showPauseLegend() {
   overlay.style.background = "rgba(0,0,0,.58)";
   overlay.style.display = "grid";
   overlay.innerHTML = `
-    <div class="card" data-habitat-pause>
+    <div class="card settings-host" data-habitat-pause>
+      ${GameSettings.gear("pause")}
       <h1>Paused</h1>
-      <p>Here is what the top icons mean during gameplay. Tap the small ? button here anytime to reopen the full Help & Instructions.</p>
+      <p>Here is what the top icons mean during gameplay. Open the gear menu for settings, game information and instructions.</p>
       <div class="pause-stat-grid">
         <div><strong>⭐ Level</strong>Current level: ${formatCompactNumber(state.level)}</div>
         <div><strong>🔁 Run</strong>Difficulty cycle: ${formatCompactNumber(state.cycle)}</div>
@@ -5099,8 +5108,6 @@ function showPauseLegend() {
       <div class="button-row">
         <button onclick="resumeFromPauseLegend()">Continue</button>
         <button onclick="openShop(false)">Shop</button>
-        <button onclick="showRemasterSettings(true)">Graphics</button>
-        <button class="small-help-btn" title="Help & Instructions" onclick="showHelp('pause')">?</button>
       </div>
       <p class="habitat-tip">Play with Paopao during any pause, including between levels. Drag one up and release for happy bounces, or focus it and use the arrow keys.</p>
     </div>
@@ -5116,7 +5123,7 @@ window.resumeFromPauseLegend = function() {
 };
 
 
-function showDeveloperInfo() {
+function showDeveloperInfo(source = "game") {
   const wasPaused = state.paused;
   if (state.running) state.paused = true;
   overlay.style.background = "rgba(0,0,0,.58)";
@@ -5134,7 +5141,7 @@ function showDeveloperInfo() {
         Dedicated to his son, <strong>Zaqxen Rei</strong>, the pilot of the awkward and unpredictable UFO.
       </p>
       <div class="button-row">
-        <button onclick="closeDeveloperInfo(${wasPaused ? "true" : "false"})">Back</button>
+        <button onclick="${source === "settings" ? "GameSettings.info()" : `closeDeveloperInfo(${wasPaused ? "true" : "false"})`}">Back</button>
       </div>
     </div>
   `;
@@ -5348,7 +5355,7 @@ game.addEventListener("pointerdown", e=>{
 });
 game.addEventListener("touchstart", handleTouchMultiTap, { passive: true });
 
-ui.devInfoBtn.addEventListener("click", () => showDeveloperInfo());
+ui.devInfoBtn.addEventListener("click", () => GameSettings.open());
 ui.shopBtn.addEventListener("click", () => openShop(false));
 
 ui.pauseBtn.addEventListener("click", () => {
@@ -5424,21 +5431,20 @@ function remasterRead(key,fallback){try{return JSON.parse(localStorage.getItem("
 function remasterWrite(key,value){try{localStorage.setItem("meatEorBlasterRemastered."+key,JSON.stringify(value))}catch{}}
 function initRemaster(){
   const opts=remasterRead("graphics",{})||{};
+  GameSettings.init(opts);
   remaster.fps=opts.fps===60?60:30; remaster.adaptive=opts.adaptive!==false;remaster.motion=opts.motion!==false;
   const saved=remasterRead("encyclopedia",{}); if(saved&&typeof saved==="object")for(const k of Object.keys(remasterNames))if(Number.isFinite(saved[k]))remaster.discoveries[k]=Math.max(0,Math.floor(saved[k]));
   remaster.canvas=document.getElementById("remasterCanvas");
   try{remaster.ctx=remaster.canvas.getContext("2d",{alpha:true});}catch{}
   if(remaster.ctx){game.classList.add("remaster-active");try{remaster.world=document.getElementById("worldCanvas").getContext("2d")}catch{}if(remaster.world)game.classList.add("remaster-world");try{remaster.hud=document.getElementById("hudCanvas").getContext("2d")}catch{}if(remaster.hud)game.classList.add("remaster-hud");loadApprovedSprites();loadWorldArt();loadUpgradeArt();}
 }
-function saveRemasterGraphics(){remasterWrite("graphics",{fps:remaster.fps,adaptive:remaster.adaptive,motion:remaster.motion})}
+function saveRemasterGraphics(){remasterWrite("graphics",{fps:remaster.fps,adaptive:remaster.adaptive,motion:remaster.motion,liteMode:state.liteMode,hardMode:GameSettings.preferences.hardMode})}
 window.setRemasterMotion=function(v){remaster.motion=!!v;saveRemasterGraphics()};
 window.setRemasterFPS=function(v){remaster.fps=Number(v)===60?60:30;saveRemasterGraphics()};
 window.setRemasterAdaptive=function(v){remaster.adaptive=!!v;remaster.quality=1;saveRemasterGraphics()};
-window.showRemasterSettings=function(paused){
-  overlay.style.display="grid";overlay.innerHTML='<div class="card"><h1>Graphics & Performance</h1><div class="remaster-controls"><label>Frame rate <select onchange="setRemasterFPS(this.value)"><option value="30" '+(remaster.fps===30?'selected':'')+'>30 FPS — Classic</option><option value="60" '+(remaster.fps===60?'selected':'')+'>60 FPS — Smooth</option></select></label><label><input type="checkbox" onchange="setRemasterAdaptive(this.checked)" '+(remaster.adaptive?'checked':'')+'> Adaptive effects</label><label><input type="checkbox" onchange="setRemasterMotion(this.checked)" '+(remaster.motion?'checked':'')+'> Animate scenery & advanced crosshairs</label><p>Lite Mode is available in the Rocket Workshop. Settings do not change gameplay speed.</p></div><button onclick="'+(paused?'showPauseLegend()':'renderTitleScreen()')+'">Back</button></div>';
-};
-window.showEncyclopedia=function(){
-  overlay.style.display="grid";overlay.innerHTML='<div class="card"><h1>Meat-eor Encyclopedia</h1><p>Lifetime discoveries on this browser.</p><div class="shop-grid">'+Object.entries(remasterNames).map(([k,v])=>'<div class="shop-item"><div>'+((remaster.discoveries[k]||0)>0?'<img alt="" width="48" height="48" src="'+remasterSpriteUrl(k)+'">':'<span style="display:inline-block;width:48px;text-align:center;font-size:26px">?</span>')+'<strong>'+((remaster.discoveries[k]||0)>0?v:"Undiscovered")+'</strong><small>'+((remaster.discoveries[k]||0)>0?remaster.discoveries[k]+' '+(k==='ufo'?'captured':'destroyed'):'?')+'</small></div></div>').join("")+'</div><button onclick="renderTitleScreen()">Back</button></div>';
+window.showRemasterSettings=function(paused){GameSettings.open(paused?'pause':'title')};
+window.showEncyclopedia=function(source="title"){
+  overlay.style.display="grid";overlay.innerHTML='<div class="card"><h1>Meat-eor Encyclopedia</h1><p>Lifetime discoveries on this browser.</p><div class="shop-grid">'+Object.entries(remasterNames).map(([k,v])=>'<div class="shop-item"><div>'+((remaster.discoveries[k]||0)>0?'<img alt="" width="48" height="48" src="'+remasterSpriteUrl(k)+'">':'<span style="display:inline-block;width:48px;text-align:center;font-size:26px">?</span>')+'<strong>'+((remaster.discoveries[k]||0)>0?v:"Undiscovered")+'</strong><small>'+((remaster.discoveries[k]||0)>0?remaster.discoveries[k]+' '+(k==='ufo'?'captured':'destroyed'):'?')+'</small></div></div>').join("")+'</div><button onclick="'+(source==='settings'?'GameSettings.info()':'renderTitleScreen()')+'">Back</button></div>';
 };
 function chooseMeatVisual(obj){
   if(obj.type!=="meat")return obj.type;
@@ -5517,8 +5523,8 @@ function renderRemasterHud(){
   c.fillStyle='#030b15';c.fillRect(198,38,53,2);if(state.cleared>0){c.fillStyle='#40e5ee';c.fillRect(198,38,53*Math.min(1,state.cleared/Math.max(1,state.total)),2)}
   const available=canBuyAnything();
   panel(264,8,24,37);panel(291,8,29,37,available?'#ffd26a':'#27def1');panel(323,8,31,37);
-  c.font='900 14px system-ui';c.fillStyle='#d5fcff';c.fillText('?',276,25);
-  c.font='800 5px system-ui';c.fillText('HELP',276,38);
+  c.font='900 14px system-ui';c.fillStyle='#d5fcff';c.fillText('⚙',276,25);
+  c.font='800 5px system-ui';c.fillText('SET',276,38);
   c.strokeStyle='#b5fbff';c.lineWidth=1.2;c.beginPath();c.moveTo(297,19);c.lineTo(300,19);c.lineTo(302,29);c.lineTo(313,29);c.lineTo(315,22);c.lineTo(301,22);c.stroke();
   for(const x of [304,311]){c.beginPath();c.arc(x,32,1,0,Math.PI*2);c.stroke()}
   c.font='800 5px system-ui';c.fillStyle='#d5fcff';c.fillText('SHOP',305.5,38);

@@ -22,7 +22,7 @@ A modern 2.5D, low-spec-first remaster of [Meat-eor Blaster V1](https://github.c
 - Transitional Canvas 2D gameplay renderer with support for the approved illustrated sprite atlas (`approved-sprites.webp`, 640 × 512 pixels, 5 columns × 4 rows of 128-pixel tiles). The approved atlas is installed at the repository root; procedural sprites remain available only as a fallback if loading fails.
 - Animated rocket launch code: target aiming, recoil, muzzle flash, three exhaust frames and visual transition from the launcher to the existing V1 rocket trajectory. The exhaust frames use the installed approved atlas. The new independent barrel and base use the optional world atlas.
 - V1 simulation and rocket-only attacks retained. DOM-based lifecycle elements and menus are transitional, not the final architecture; the gameplay pointer path now uses logical coordinate hit detection. The requested final build uses Canvas-rendered gameplay, HUD, menus, Workshop, encyclopedia, results and coordinate hit detection, with native text input where necessary.
-- Graphics menu: default 30 FPS, optional 60 FPS and adaptive effects. Existing Lite Mode remains in the Rocket Workshop.
+- Gear menu: default 30 FPS, optional 60 FPS, Lite Mode, adaptive effects, animation and difficulty settings in one place.
 - Six rocket appearances tied to Rocket Size, remastered trails and blasts, animated target lock, UFO shield feedback, life-dependent terrain and scavenger population, local encyclopedia and rotating planet themes.
 - Separate checkpoint and graphics storage namespace.
 - Scoped HTTPS service worker for offline caching of the page, approved artwork and original audio.
@@ -35,7 +35,7 @@ A modern 2.5D, low-spec-first remaster of [Meat-eor Blaster V1](https://github.c
 - All 34 cards use 384 × 288 live Canvas previews, with only visible cards animated at 30 FPS. Previews share the actual effect and trail renderers; long low-resolution preview strips are no longer generated.
 - Explosion outline rings and decorative shockwaves are removed in full graphics, Lite Mode and the fallback presentation. The artwork remains clipped to the actual circular damage radius and scales with Rocket Size, including smaller secondary blasts. White Smoke Pop stays a quick 280ms puff; Ultimate remains a 3.6-second circular nova with a hot core, plasma corona and embers. The source WebP sheets and existing economy are unchanged.
 - Plain White Thread now has a bright cached 3× white core, stretched between consecutive emission samples of each individual rocket. This removes gaps and avoids accidental connections between simultaneous rockets. Other trails use sharper 3× sprite textures over a connected colored base. Trail Length still controls fade lifetime; previews show the same longer-lived path and fading.
-- Existing six crosshair tiers and animated terrain remain. Tiers 5–6 animate in full graphics. Graphics can disable scenery/crosshair animation, and Lite Mode keeps simpler visuals. Older checkpoint compatibility is retained; no save schema or upgrade prices changed. Offline cache version is refreshed.
+- Existing six crosshair tiers and animated terrain remain. Tiers 5–6 animate in full graphics. Settings can disable scenery/crosshair animation, and Lite Mode keeps simpler visuals. Older checkpoint compatibility is retained; no save schema or upgrade prices changed. Offline cache version is refreshed.
 - Validation: 444 existing source checks, expanded upgrade/card eligibility checks and 257 local Chrome checks pass. Browser checks cover all purchase/use/active transitions, exact charges, yellow borders, sequential upgrade/max behavior, no downgrade controls, signed saves, ring-free painters, 34 preview buffers, white-core brightness, gap-free rendering, per-rocket sample connections, actual white trail emission/rendering and Trail Length previews. Visual review covered the compact shop and connected trails. Physical-device performance and real offline operation remain unverified.
 
 ## Organic trail motion and matching explosion energy
@@ -73,7 +73,7 @@ Sleeping Paopao now lies flat face down on its belly, using eight prone poses in
 
 Tap a Paopao for a short “pao pao” speech bubble; dragging does not trigger the tap response.
 
-Paopao can be picked up in every paused state, including level-complete breaks, Shop, Help, Graphics, and automatic viewport pauses. Floating Paopao remain available to pick up again even after play resumes.
+Paopao can be picked up in every paused state, including level-complete breaks, Shop, Help, Settings, and automatic viewport pauses. Floating Paopao remain available to pick up again even after play resumes.
 
 During paused play, Paopao can be dragged up to the top of the logical screen. Release starts a gravity-driven happy fall with three diminishing rebounds. A separate transparent foreground canvas keeps held/falling Paopao above every in-game dialog and the launcher, without blocking other controls outside their small grab areas. Falling Paopao can be picked up again even after switching dialogs. Meals wait until they finish falling; hidden time does not advance the physics. Grounded Paopao retain their normal launcher depth after settling.
 
@@ -99,7 +99,7 @@ The latest creatures are smooth, unspotted, footless blobs using `scavenger-blob
 - Garbage trucks collect both rotten scraps and poop. A tiny brush and a 0.2-second curved pickup show waste being scooped into the bin. Heavy buildup dispatches two trucks from opposite sides with separate assignments. A cleanup pass finishes in about two seconds. The big all-clean smile requires no fresh scraps, rotten scraps, poop or pending pickup animation on the ground.
 - The habitat has its own visible-time animation clock and keeps moving during Pause while combat positions, rockets, spawning and level timers remain frozen. The Pause panel leaves the bottom habitat visible for pointer dragging and keyboard play. Capture is canceled on release, cancellation, focus loss, resume or leaving the Pause panel. Scenery/crosshair animation settings remain separate; Lite Mode reduces habitat detail and population.
 - Work is bounded to four creatures, eight food scraps, four poop piles, two trucks and twelve short pickup flecks. New food is skipped at capacity, existing food rots and is collected, and a creature can defer its poop until a waste slot is free. Cosmetic movement does not consume gameplay randomness. Habitat state is reset for a new/saved run and is not added to signed checkpoints.
-- Every existing button now shares the compact cyan cut-corner frame, including Back, Copy, Graphics and Workshop actions. Active cards/buttons remain yellow and Hard Mode remains amber; action handlers and upgrade/equip behavior are retained.
+- Every existing button now shares the compact cyan cut-corner frame, including Back, Copy, Settings and Workshop actions. Active cards/buttons remain yellow and Hard Mode remains amber; action handlers and upgrade/equip behavior are retained.
 
 ### Transparent habitat artwork
 
@@ -171,7 +171,7 @@ The approved WebP artwork is present and wired into the renderer. Source checks 
 
 ### Hard Mode
 
-- Hard Mode is selected only at the beginning of a run.
+- Hard Mode is selected in Settings. Changing difficulty abandons the current run after confirmation and restarts at Level 1.
 - Uses a red theme.
 - Faster falling objects.
 - More targets per level.
@@ -369,7 +369,7 @@ A small **?** button inside the game shows this developer and dedication informa
 
 ## Lite Mode
 
-Lite Mode is available inside the Rocket Workshop for low-spec devices.
+Lite Mode is available in the gear menu for low-spec devices.
 
 It keeps the gameplay rules the same, but replaces heavier visual effects:
 
@@ -440,3 +440,11 @@ The approved 56-frame art uses three optimized WebP sheets (about 961 KiB total)
 Shooting, Back and Escape are blocked through the entire roughly 15.8-second sequence, including the final crack fade. Practice time, counterthrows and the ground crew freeze, and hidden or unfocused time does not advance the highlight. The milestone waits for its art to load before locking controls. Paopao exits the close-up before the cracks finish fading. As soon as the last cracks disappear, the screen returns immediately to normal: all Paopao calm down, queued attacks, old splats and irritation marks clear, and practice resumes together. Credits, lives, score and upgrades remain unchanged. Leaving practice resets the session hit count.
 
 `paopao-visit-art.json` records exact cell rectangles because generated atlas dimensions are not always evenly divisible. The renderer preserves each frame’s viewport alignment, samples one pixel inside the cell to avoid neighboring edges, and covers the screen without stretching the character. All five highlight files are included in the offline cache. New art is generated with the built-in image generation tool from the approved short-fur storyboard.
+
+## Gear menu and difficulty changes
+
+The upper-left gear on the intro, level-clear, pause and Workshop cards opens the same Settings menu. The HUD gear is also available during a run. Frame rate (30/60 FPS), Lite Mode, adaptive effects, scenery/crosshair animation and difficulty live there. Visual preferences persist on this browser and apply to new or continued runs without changing gameplay speed. Returning from settings restores the original menu, including the Workshop row positions and a cleared level waiting for Continue.
+
+The intro keeps the play/continue actions. Its introductory text, Help & Instructions, Encyclopedia and About live in Settings → Info. Saved-run deletion is in Settings when no run is active.
+
+Selecting a different difficulty while a run is active or saved asks for confirmation. Cancel preserves progress and the save. Confirm abandons the old run; an active run restarts at Level 1 with five lives, zero credits/score and starter upgrades, effects and trails. A saved-only run is cleared and the new difficulty is selected for the next start. Graphics preferences and lifetime Encyclopedia discoveries remain intact.
