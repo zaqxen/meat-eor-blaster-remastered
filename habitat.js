@@ -53,7 +53,7 @@ const MeatHabitat = (() => {
       h.trucks.push({id:h.nextId++,dir,x:start,start,end,phase:'sweep',elapsed:0,targets:group.map(s=>s.id),smile:false,countedSmile:false});
     });h.dispatches++;
   }
-  function tick(h,dt,{lives=5,lite=false,running=true,visible=true}={}){
+  function tick(h,dt,{lives=5,lite=false,running=true,visible=true,practice=false}={}){
     if(!visible||!Number.isFinite(dt)||dt<=0)return;
     dt=Math.min(.1,dt);h.time+=dt;sync(h,lives,lite);const starts=h.pets.map(p=>p.x);
     const dragging=id=>h.drag&&h.drag.pet===id;
@@ -65,8 +65,9 @@ const MeatHabitat = (() => {
     h.pickups=h.pickups.filter(p=>h.time-p.born<.2);
     for(const p of h.pets){
       if(running)p.hunger+=dt;
+      if(practice){p.sleepUntil=0;p.nextActivity=Infinity;}
       if(p.poopPending)dropPoop(h,p);
-      if(dragging(p.id))continue;
+      if(dragging(p.id)||p.practiceTargeted)continue;
       if(p.fall){fallStep(p,dt,h.time);continue;}
       if(p.lofted){if(h.time<p.frontUntil)continue;p.lofted=false;}
       p.y=632;
@@ -287,14 +288,14 @@ const MeatHabitat = (() => {
     let h=makeState(),last=0,lastDraw=0,scale=0,capture=null,c=null;try{c=canvas.getContext('2d')}catch{}
     const air=airCanvas.getContext('2d');
     if(!c){canvas.hidden=true;return {get model(){return h;},reset(){h=makeState()},sync(){},emit(){return 0},cancel(){}};}
-    const play=()=>!!state.paused;
+    const play=()=>!!state.paused&&!state.practiceMode;
     const point=e=>{const r=game.getBoundingClientRect();return {x:(e.clientX-r.left)*360/r.width,y:(e.clientY-r.top)*640/r.height};};
     const finish=()=>{release(h);if(capture){const {el,id}=capture;capture=null;if(el.hasPointerCapture(id))el.releasePointerCapture(id);}};
     for(let id=0;id<LIMITS.pets;id++){
       const b=document.createElement('button');b.type='button';b.className='scavenger-handle';b.dataset.scavenger=id;b.setAttribute('aria-label','Play with Paopao '+(id+1)+'. Drag, or use arrow keys.');b.hidden=true;
-      b.addEventListener('pointerdown',e=>{if(!(play()||h.pets[id]?.lofted)||!grab(h,id,e.pointerId))return;const wasAir=!!h.pets[id].fall||h.pets[id].y<632;e.preventDefault();e.stopPropagation();b.focus({preventScroll:true});b.setPointerCapture(e.pointerId);capture={el:b,id:e.pointerId,start:point(e),moved:false,wasAir};});
+      b.addEventListener('pointerdown',e=>{if(state.practiceMode||!(play()||h.pets[id]?.lofted)||!grab(h,id,e.pointerId))return;const wasAir=!!h.pets[id].fall||h.pets[id].y<632;e.preventDefault();e.stopPropagation();b.focus({preventScroll:true});b.setPointerCapture(e.pointerId);capture={el:b,id:e.pointerId,start:point(e),moved:false,wasAir};});
       b.addEventListener('lostpointercapture',()=>{if(h.drag&&h.drag.pet===id)finish();});
-      b.addEventListener('keydown',e=>{const p=h.pets.find(p=>p.id===id);if(!p||!(play()||p.lofted))return;const moves={ArrowLeft:[-7,0],ArrowRight:[7,0],ArrowUp:[0,-5],ArrowDown:[0,5]};if(moves[e.key]){e.preventDefault();if(p.lofted){p.x=laneX(p.x+moves[e.key][0]);p.y=clamp(p.y+moves[e.key][1],40,632);if(p.fall)p.fall.vy=0;p.playUntil=h.time+10;return;}const from=h.pets.map(p=>p.x);p.sleepUntil=0;p.nextActivity=h.time+12;if(moves[e.key][0])p.dir=Math.sign(moves[e.key][0]);startHop(p,p.x+moves[e.key][0]);p.y=632;p.playUntil=h.time+1;separate(h);for(const actor of h.pets)recordWalk(actor,Math.abs(actor.x-from[actor.id]));}else if(e.key===' '||e.key==='Enter'){e.preventDefault();p.playUntil=h.time+1;}});
+      b.addEventListener('keydown',e=>{const p=h.pets.find(p=>p.id===id);if(state.practiceMode||!p||!(play()||p.lofted))return;const moves={ArrowLeft:[-7,0],ArrowRight:[7,0],ArrowUp:[0,-5],ArrowDown:[0,5]};if(moves[e.key]){e.preventDefault();if(p.lofted){p.x=laneX(p.x+moves[e.key][0]);p.y=clamp(p.y+moves[e.key][1],40,632);if(p.fall)p.fall.vy=0;p.playUntil=h.time+10;return;}const from=h.pets.map(p=>p.x);p.sleepUntil=0;p.nextActivity=h.time+12;if(moves[e.key][0])p.dir=Math.sign(moves[e.key][0]);startHop(p,p.x+moves[e.key][0]);p.y=632;p.playUntil=h.time+1;separate(h);for(const actor of h.pets)recordWalk(actor,Math.abs(actor.x-from[actor.id]));}else if(e.key===' '||e.key==='Enter'){e.preventDefault();p.playUntil=h.time+1;}});
       handles.append(b);
     }
     game.addEventListener('pointermove',e=>{h.pointer=point(e);if(h.drag&&h.drag.pointerId===e.pointerId){if(capture&&Math.hypot(h.pointer.x-capture.start.x,h.pointer.y-capture.start.y)>5)capture.moved=true;drag(h,h.pointer.x,h.pointer.y);e.preventDefault();e.stopPropagation();}},{capture:true,passive:false});
@@ -303,12 +304,12 @@ const MeatHabitat = (() => {
     const suspend=()=>{last=0;h.pointer=null;finish();};window.addEventListener('blur',suspend);document.addEventListener('visibilitychange',suspend);
     const updateHandles=()=>{
       const enabled=play();game.classList.toggle('habitat-play',enabled);if(capture&&!h.drag)finish();
-      for(const b of handles.children){const p=h.pets[Number(b.dataset.scavenger)];b.hidden=!p||(!enabled&&!p.lofted);if(p){b.style.left=(p.x-17)+'px';b.style.top=(p.y-27)+'px';}}
+      for(const b of handles.children){const p=h.pets[Number(b.dataset.scavenger)];b.hidden=!p||state.practiceMode||(!enabled&&!p.lofted);if(p){b.style.left=(p.x-17)+'px';b.style.top=(p.y-27)+'px';}}
     };
     function frame(now){
       const dt=last?Math.min(.05,Math.max(0,(now-last)/1000)):0;last=now;
       if(!document.hidden){
-        tick(h,dt,{lives:state.lives,lite:state.liteMode,running:state.running});updateHandles();
+        tick(h,dt,{lives:state.lives,lite:state.liteMode,running:state.running,practice:!!state.practiceMode});updateHandles();
         if(c&&now-lastDraw>=1000/fps()-1){lastDraw=now;const wanted=state.liteMode?1:Math.min(3,Math.max(1,window.devicePixelRatio||1));if(wanted!==scale){scale=wanted;canvas.width=360*scale;canvas.height=640*scale;airCanvas.width=360*scale;airCanvas.height=640*scale;}render(c,{...h,pets:h.pets.filter(p=>!p.lofted)},{lite:state.liteMode,scale,paintGround:play()?paintBase:undefined});if(play()&&paintLauncher)paintLauncher(c,now);if(air)render(air,{...h,pets:h.pets.filter(p=>p.lofted),scraps:[],waste:[],pickups:[],trucks:[]},{lite:state.liteMode,scale});}
       }
       requestAnimationFrame(frame);

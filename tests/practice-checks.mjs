@@ -1,0 +1,46 @@
+import {readFileSync} from 'node:fs';
+import assert from 'node:assert/strict';
+const P=new Function(readFileSync(new URL('../practice.js',import.meta.url),'utf8')+';return MeatPractice')();
+const settings={missiles:2,speed:450,size:24,tier:2,trail:{id:'tiny',particleSize:2},length:2,radius:60,effect:{id:'simple'},life:()=>700,lite:false,blastLife:()=>1};
+const pets=[{x:60,y:632,playUntil:0}],food=[];let m=P.make();m.next=999;P.toss(m,pets[0]);
+const initial=m.targets[0].y;P.step(m,.05,{pets,settings,feed:o=>food.push(o)});assert(m.targets[0].y<initial,'Toss starts upward');
+m.targets[0].x=180;m.targets[0].y=260;const before={...m.targets[0]};
+assert.equal(P.fire(m,180,260,pets,settings),'target');assert.equal(P.fire(m,180,260,pets,settings),'target');assert.equal(P.fire(m,180,260,pets,settings),'limit');
+P.step(m,.05,{pets,settings,feed:o=>food.push(o)});assert.equal(m.targets[0].y,before.y,'Tapped target freezes');
+for(let i=0;i<100;i++)P.step(m,.02,{pets,settings,feed:o=>food.push(o)});
+assert.equal(m.hits,1);assert.equal(food.length,1,'Multiple rockets feed each target only once');assert.equal(food[0].type,'meat');assert(m.trails.length<221);
+m=P.make();m.next=999;let impacts=0;assert.equal(P.fire(m,60,617,pets,settings),'paopao');assert.equal(m.rockets.length,1);assert.equal(m.throws.length,0,'Retaliation waits for the actual rocket hit');P.fire(m,60,617,pets,settings);assert.equal(m.rockets.length,1,'Retaliation cooldown');
+assert(pets[0].practiceTargeted);for(let i=0;i<80;i++)P.step(m,.05,{pets,settings,feed(){throw Error('Paopao is not food')},impact(){impacts++}});
+assert.equal(impacts,1);assert(!pets[0].practiceTargeted);assert.equal(m.splats.length,3,'Impact triggers a three-object counterattack');assert.equal(m.hits,0);
+for(let i=0;i<90;i++)P.step(m,.05,{pets,settings,feed(){}});assert.equal(m.splats.length,0,'Every splat clears after four seconds');
+m=P.make();m.next=999;m.targets=[{x:180,y:260,size:40,frozen:true,shots:0,kind:'steak'},{x:200,y:260,size:40,frozen:true,shots:0,kind:'ham'}];P.fire(m,180,260,pets,settings);for(let i=0;i<100;i++)P.step(m,.02,{pets,settings,feed(){}});assert.equal(m.hits,2,'Equipped blast radius clears nearby targets');
+assert.equal(P.fire(m,300,200,pets,settings),'miss');
+m=P.make();for(let i=0;i<10;i++)P.toss(m,pets[0]);assert.equal(m.targets.length,5,'Target population bounded');
+console.log('PASS: practice arcs, target lock, missile limits, blast splash, food exactly once, retaliation cooldown, splat expiry and bounded objects');
+const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');
+const guards=new Function('state',html.slice(html.indexOf('function restoreLevelCompleteIfNeeded()'),html.indexOf('function refreshViewportLayout()'))+
+  html.slice(html.indexOf('function shouldPauseForViewportChange()'),html.indexOf('window.resumeAfterInterruption ='))+
+  ';return {restoreLevelCompleteIfNeeded,shouldPauseForViewportChange,pauseForInterruption}')({practiceMode:true,running:true,nextReady:true});
+assert.equal(guards.restoreLevelCompleteIfNeeded(),false);assert.equal(guards.shouldPauseForViewportChange(),false);guards.pauseForInterruption();
+console.log('PASS: level-complete and interruption handlers keep practice isolated and paused');
+
+m=P.make();let jumps=0;P.step(m,.05,{pets,settings,feed(){},jump(){jumps++}});assert.equal(jumps,1);assert.equal(m.targets.length,0,'Jump precedes target release');
+for(let i=0;i<5;i++)P.step(m,.05,{pets,settings,feed(){},jump(){jumps++}});assert.equal(m.targets.length,1,'Target releases near the jump apex');
+m=P.make();m.next=999;for(let i=0;i<1199;i++)P.step(m,.05,{pets,settings,feed(){},jump(){jumps++}});assert.equal(m.splats.length,0);assert.equal(m.throws.length,0,'No idle counterthrows before one minute');
+for(let i=0;i<450;i++)P.step(m,.05,{pets,settings,feed(){},jump(){jumps++}});assert(m.splats.length>=8&&m.splats.length<=18,'Idle counterthrows build screen coverage within bounded limits');
+m.targets=[{x:180,y:260,size:40,frozen:true,shots:0,kind:'steak'}];P.fire(m,180,260,pets,settings);for(let i=0;i<30;i++)P.step(m,.05,{pets,settings,feed(){},jump(){jumps++}});assert(m.time-m.lastHit<1);assert(m.splats.every(s=>s.life<=s.age+1.5),'A successful target hit clears built-up splats faster');
+console.log('PASS: jump windup, release timing, one-minute impatience, escalating bounded splats and recovery on a target hit');
+let seed=17;const random=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296};
+const placements=Array.from({length:24},(_,n)=>P.splatPlacement(n,true,1,random));
+assert(placements.every(p=>p.endX>=25&&p.endX<=335&&p.endY>=100&&p.endY<=555&&p.size>=245&&p.size<=345));
+assert(Math.min(...placements.map(p=>p.endX))<70&&Math.max(...placements.map(p=>p.endX))>290);
+assert(Math.min(...placements.map(p=>p.endY))<150&&Math.max(...placements.map(p=>p.endY))>460);
+assert(new Set(placements.map(p=>p.size)).size>20);assert(new Set(placements.map(p=>p.rotation)).size>20);assert.equal(new Set(placements.map(p=>p.flip)).size,2);
+assert.notEqual(placements[0].endX,placements[12].endX,'Repeated screen regions get fresh random placement');
+console.log('PASS: varied splat positions, angles, sizes and flips still cover all screen regions');
+for(const dt of [1/30,1/60])for(let i=0;i<3;i++){
+ const high=P.make();high.next=999;high.serial=i;P.toss(high,{x:120,y:589});const target=high.targets[0];let peak=target.y;
+ for(let frame=0;frame<240;frame++){P.step(high,dt,{pets:[],settings,feed(){}});peak=Math.min(peak,target.y);}
+ assert(peak>=79&&peak<=97,'High toss reaches near the top while staying visible at 30 and 60 FPS');
+}
+console.log('PASS: tossed meat reaches the highest safe visible region at both frame rates');

@@ -19,3 +19,5 @@ for(let i=0;i<8;i++){const before=H.sleepBlend((i+1)/2.5-1e-5),after=H.sleepBlen
 
 h=H.makeState();H.sync(h,1);H.grab(h,0,44);H.drag(h,180,-100);assert.equal(h.pets[0].y,40);assert(h.pets[0].lofted);H.release(h);let maxBounces=0,highestRebound=0;for(let i=0;i<600;i++){H.tick(h,.01,{lives:1});const p=h.pets[0];if(p.fall){maxBounces=Math.max(maxBounces,p.fall.bounces);assert.equal(H.mood(h,p),'happy');assert(p.lofted);if(p.fall.bounces)highestRebound=Math.max(highestRebound,632-p.y);}}assert.equal(maxBounces,3);assert(highestRebound>30);assert(!h.pets[0].fall);console.log('PASS: top-of-screen release falls happily, rebounds three times and settles');
 h=H.makeState();H.sync(h,1);H.grab(h,0,45);H.drag(h,150,80);H.release(h);H.tick(h,.1,{lives:1});assert(H.grab(h,0,46));assert(!h.pets[0].fall);H.drag(h,220,100);assert.equal(h.pets[0].y,100);console.log('PASS: falling Paopao can be picked up again');
+
+h=H.makeState();H.sync(h);h.pets.forEach(p=>p.sleepUntil=100);for(let i=0;i<3000;i++)H.tick(h,.01,{practice:true});assert(h.pets.every(p=>!p.sleepUntil));console.log('PASS: Paopao never sleep during target practice');

@@ -116,3 +116,17 @@ for(let tier=1;tier<=6;tier++){
 assert.equal(hits,6);assert(trailSamples>100);
 flightContext.launchRocket(null,180,100,true);assert.equal(flightState.rockets[0].speed,700);
 console.log('PASS: six slower, compact rocket tiers keep trails and hit targets; UFO rocket uses reduced speed');
+
+const swerve=new Function(html.slice(html.indexOf('function rocketSwerve('),html.indexOf('function rocketVisualPosition('))+';return rocketSwerve')();
+const paths=[];
+for(const seed of [.1,.5,.9]){
+ const positions=[];
+ for(const progress of [0,.2,.4,.6,.8,1]){
+  const r={x:180,y:566-(400-14)*progress,tx:180,ty:166,arrival:14,curveSeed:seed};const p=swerve(r);
+  assert(Number.isFinite(p.angle));assert(Math.hypot(p.x-r.x,p.y-r.y)<28);
+  if(progress===0||progress===1){assert(Math.abs(p.x-r.x)<1e-8);assert(Math.abs(p.y-r.y)<1e-8);}
+  positions.push(p.x);
+ }paths.push(positions);
+}
+assert.notDeepEqual(paths[0],paths[1]);assert.notDeepEqual(paths[1],paths[2]);
+console.log('PASS: varied, bounded rocket swerves taper to zero at launch and impact');

@@ -408,3 +408,19 @@ Or just double-click the HTML file.
 Each Workshop category is a left-to-right scrollable row, with the next card peeking into view. Swipe horizontally or focus a row and use arrow keys; buying or selecting an item keeps each row’s scroll position.
 
 Rocket artwork now grows from a compact 21 to 36 logical pixels before its Canvas sprite scale. Normal flight speed is 435–510 pixels per second across the six tiers; UFO reward rockets use 700. Slower flights give trails more screen time. Blast radius, damage, unlocks and prices are unchanged.
+
+## Paopao practice range
+
+Workshop rows open with the active item at the left and the next upgrade to the right. Drag a row with the mouse or swipe; dragging a Buy button scrolls without purchasing. Purchases and returning from practice retain row positions.
+
+Choose Target Practice in the Workshop to try the equipped rocket size, flight speed, trail style/length, crosshair, explosion and Multi-Missile limit. Paopao toss meat targets in arcs. A hit freezes the target while the rocket approaches; blast radius can clear nearby targets. Destroyed practice meat drops real cosmetic food for Paopao. Practice does not award credits or affect lives, score, targets cleared, discoveries, or upgrades. Back to Workshop or Escape exits.
+
+Hidden joke: deliberately shoot a grounded Paopao in practice and a rocket still launches and hits it. Paopao bounces from the impact, then counters with three meatballs toward the camera. Each grows from small to large before a glossy gravy splat obscures part of the range. Splats drip and fade within four seconds; the exit control stays clear. Practice time stops when the tab is hidden, and all practice effects clear on exit.
+
+Rockets follow small varied swerves or loops on their approach, with matching heading and trails. The curve tapers away near impact so the shot stays accurate; damage radius is unchanged. Practice uses the same flight curve as live rockets.
+
+During practice Paopao stay awake and jump before each throw, releasing targets near the apex to propel them high. If no tossed target is destroyed for 60 seconds of visible, focused practice, they grow impatient and repeatedly throw at the player. The rate increases over the next 30 seconds; longer-lived splats accumulate across the range (at most 18). A successful target hit calms them and clears built-up splats faster. The Workshop exit stays accessible.
+
+Splat positions visit different screen regions in a shuffled order with random offsets, angles, sizes and horizontal flips. Each projectile approaches its own impact position, keeping the buildup varied while still covering the range.
+
+Target tosses reach about 80–96 logical pixels from the top, keeping the entire meat sprite visible just below the practice controls. Launch speed is calculated from each Paopao’s release height, with the same peak at 30 and 60 FPS.
