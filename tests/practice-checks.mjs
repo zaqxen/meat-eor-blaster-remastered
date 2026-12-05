@@ -10,7 +10,7 @@ P.step(m,.05,{pets,settings,feed:o=>food.push(o)});assert.equal(m.targets[0].y,b
 for(let i=0;i<100;i++)P.step(m,.02,{pets,settings,feed:o=>food.push(o)});
 assert.equal(m.hits,1);assert.equal(food.length,1,'Multiple rockets feed each target only once');assert.equal(food[0].type,'meat');assert(m.trails.length<221);
 m=P.make();m.next=999;let impacts=0;assert.equal(P.fire(m,60,617,pets,settings),'paopao');assert.equal(m.rockets.length,1);assert.equal(m.throws.length,0,'Retaliation waits for the actual rocket hit');P.fire(m,60,617,pets,settings);assert.equal(m.rockets.length,1,'Retaliation cooldown');
-assert(pets[0].practiceTargeted);for(let i=0;i<80;i++)P.step(m,.05,{pets,settings,feed(){throw Error('Paopao is not food')},impact(){impacts++}});
+assert(pets[0].practiceTargeted);for(let i=0;i<120;i++)P.step(m,.05,{pets,settings,feed(){throw Error('Paopao is not food')},impact(){impacts++}});
 assert.equal(impacts,1);assert(!pets[0].practiceTargeted);assert.equal(m.splats.length,3,'Impact triggers a three-object counterattack');assert.equal(m.hits,0);
 for(let i=0;i<90;i++)P.step(m,.05,{pets,settings,feed(){}});assert.equal(m.splats.length,0,'Every splat clears after four seconds');
 m=P.make();m.next=999;m.targets=[{x:180,y:260,size:40,frozen:true,shots:0,kind:'steak'},{x:200,y:260,size:40,frozen:true,shots:0,kind:'ham'}];P.fire(m,180,260,pets,settings);for(let i=0;i<100;i++)P.step(m,.02,{pets,settings,feed(){}});assert.equal(m.hits,2,'Equipped blast radius clears nearby targets');
@@ -44,3 +44,18 @@ for(const dt of [1/30,1/60])for(let i=0;i<3;i++){
  assert(peak>=79&&peak<=97,'High toss reaches near the top while staying visible at 30 and 60 FPS');
 }
 console.log('PASS: tossed meat reaches the highest safe visible region at both frame rates');
+
+const group=[{id:0,x:90,y:632},{id:1,x:130,y:632},{id:2,x:300,y:632}],affected=[];
+m=P.make();m.next=999;P.fire(m,90,617,group,settings);for(let i=0;i<10;i++)P.step(m,.05,{pets:group,settings,feed(){},impact:p=>affected.push(p.id)});
+assert.equal(affected.length,0,'Paopao rocket remains visible for a clear approach');assert.equal(m.rockets.length,1);assert(m.rockets[0].arcHeight>=95);
+for(let i=0;i<10;i++)P.step(m,.05,{pets:group,settings,feed(){},impact:p=>affected.push(p.id)});
+assert.deepEqual(affected,[0,1],'Only Paopao within equipped blast radius react');
+assert.equal(m.retaliations.length,2,'Each affected Paopao prepares its own counterattack');
+const projectile=()=>({x:50,y:590,endX:180,endY:250,size:290,rotation:0,flip:1,t:1.2});
+m=P.make();m.next=999;m.throws=[projectile()];const view=P.throwView(m.throws[0]),interceptFood=[];
+assert.equal(P.fire(m,view.x,view.y,[],settings),'incoming');const locked=m.throws[0].t;
+P.step(m,.05,{pets:[],settings,feed:o=>interceptFood.push(o)});assert.equal(m.throws[0].t,locked,'Incoming object waits for the launched rocket');
+for(let i=0;i<80;i++)P.step(m,.05,{pets:[],settings,feed:o=>interceptFood.push(o)});
+assert.equal(m.splats.length,0);assert.equal(m.throws.length,0);assert.equal(interceptFood.length,1);assert.equal(interceptFood[0].visualType,'meatball');
+m=P.make();m.next=999;m.throws=[{...projectile(),t:0}];for(let i=0;i<40;i++)P.step(m,.05,{pets:[],settings,feed(){}});assert.equal(m.splats.length,0,'There is more than two seconds to intercept');for(let i=0;i<10;i++)P.step(m,.05,{pets:[],settings,feed(){}});assert.equal(m.splats.length,1,'Unintercepted object eventually splats');
+console.log('PASS: visible arcing Paopao shots, blast-radius group retaliation and interceptable incoming objects');

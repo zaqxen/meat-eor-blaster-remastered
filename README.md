@@ -424,3 +424,7 @@ During practice Paopao stay awake and jump before each throw, releasing targets 
 Splat positions visit different screen regions in a shuffled order with random offsets, angles, sizes and horizontal flips. Each projectile approaches its own impact position, keeping the buildup varied while still covering the range.
 
 Target tosses reach about 80–96 logical pixels from the top, keeping the entire meat sprite visible just below the practice controls. Launch speed is calculated from each Paopao’s release height, with the same peak at 30 and 60 FPS.
+
+Paopao-directed rockets now take at least 0.9 seconds and make a visible arcing approach above the launcher before impact. All Paopao inside the equipped blast radius bounce and prepare their own three-object counterattack, with a short per-creature cooldown to avoid duplicate volleys from one blast.
+
+Rocket routes alternate between gentle swerves and occasional smooth loops; headings use the curve’s tangent and trails follow the same route. Incoming meatballs take 2.4 seconds to reach the screen. Tap one to lock it while a rocket approaches; destroying it prevents its splat and drops food. Blast splash can intercept nearby incoming objects too.

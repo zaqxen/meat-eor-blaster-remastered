@@ -3603,7 +3603,7 @@ function updateRockets(dt, onlySpecial = false) {
 
     r.trailTimer += dt * 1000;
     const trail = currentTrail();
-    const particleDelay = Math.max(16, 54 - trail.density * 4 - state.upgrades.trailLength * 2);
+    const particleDelay = Math.max(16, (54 - trail.density * 4 - state.upgrades.trailLength * 2)*(r.curveSeed>.62?.7:1));
 
     if (r.trailTimer >= particleDelay) {
       r.trailTimer = 0;
@@ -4555,7 +4555,7 @@ function wireShopRowDragging(){
 let practiceRange=null;
 function openTargetPractice(){
   if(!practiceRange)practiceRange=MeatPractice.attach({game,state,fps:()=>remaster.fps,pets:()=>scavengers.model.pets,
-    sprite:artSprite,visual:rocketSwerve,jump:pet=>{pet.lofted=true;pet.hop=null;pet.airY=0;pet.sleepUntil=0;pet.fall={vy:-360,bounces:3};pet.playUntil=scavengers.model.time+3;},impact:pet=>{pet.practiceTargeted=false;pet.lofted=true;pet.hop=null;pet.airY=0;pet.sleepUntil=0;pet.fall={vy:-380,bounces:0};pet.playUntil=scavengers.model.time+8;},rocketSize:rocketFontSize,speed:rocketFlightSpeed,trail:currentTrail,effect:currentEffect,radius:blastRadius,
+    sprite:artSprite,visual:rocketSwerve,jump:pet=>{pet.lofted=true;pet.hop=null;pet.airY=0;pet.sleepUntil=0;pet.fall={vy:-360,bounces:3};pet.playUntil=scavengers.model.time+3;},impact:pet=>{pet.practiceTargeted=false;pet.lofted=true;pet.y-=pet.airY||0;pet.hop=null;pet.airY=0;pet.sleepUntil=0;pet.fall={vy:-380,bounces:0};pet.playUntil=scavengers.model.time+8;},rocketSize:rocketFontSize,speed:rocketFlightSpeed,trail:currentTrail,effect:currentEffect,radius:blastRadius,
     trailLife:trailLifetime,drawTrail:renderTrailSample,drawBlast:drawCircularBlast,blastLife:id=>explosionVisualPlan(id).life/1000,
     crosshair:()=>crosshairSprite(crosshairTier(),crosshairFrame(crosshairTier(),performance.now(),state.liteMode,!remaster.motion)),
     feed:obj=>scavengers.emit(obj),back:scroll=>openShop(shopFromLevelEnd,scroll),scroll:currentShopScroll});
@@ -6104,12 +6104,16 @@ function launcherGeometry(w,h){
 }
 function rocketSwerve(r){
   const sx=r.startX??180,sy=r.startY??566,dx=r.tx-sx,dy=r.ty-sy,length=Math.hypot(dx,dy)||1;
-  const ux=dx/length,uy=dy/length,seed=r.curveSeed??.3,turns=1+Math.floor(seed*3),phase=seed*Math.PI*2;
-  const travel=Math.max(1,length-(r.arrival||14)),progress=Math.max(0,Math.min(1,1-(Math.hypot(r.tx-r.x,r.ty-r.y)-(r.arrival||14))/travel));
-  const offset=p=>{const envelope=Math.sin(Math.PI*p)**2,angle=phase+p*Math.PI*2*turns,amplitude=Math.min(24,10+seed*16,length*.09)*envelope;return {side:Math.sin(angle)*amplitude,along:Math.cos(angle)*amplitude*.5};};
-  const a=offset(progress),next=offset(Math.min(1,progress+.002)),delta=Math.max(.0001,Math.min(1,progress+.002)-progress);
-  const vx=ux*travel+ux*(next.along-a.along)/delta-uy*(next.side-a.side)/delta,vy=uy*travel+uy*(next.along-a.along)/delta+ux*(next.side-a.side)/delta;
-  return {x:r.x+ux*a.along-uy*a.side,y:r.y+uy*a.along+ux*a.side,angle:Math.atan2(vy,vx)};
+  const ux=dx/length,uy=dy/length,seed=r.curveSeed??.3,circle=seed>.62,turns=circle?1:1+Math.floor(seed*2),phase=circle?0:seed*Math.PI*2;
+  const timed=Number.isFinite(r.flightProgress),travel=timed?length:Math.max(1,length-(r.arrival||14));
+  const progress=timed?Math.max(0,Math.min(1,r.flightProgress)):Math.max(0,Math.min(1,1-(Math.hypot(r.tx-r.x,r.ty-r.y)-(r.arrival||14))/travel));
+  const envelope=Math.sin(Math.PI*progress)**2,slope=Math.PI*Math.sin(2*Math.PI*progress),angle=phase+progress*Math.PI*2*turns,omega=Math.PI*2*turns;
+  const amplitude=circle?Math.min(48,length*.15):Math.min(24,10+seed*16,length*.09),alongScale=circle?2.1:.5,sideSign=seed>.8?-1:1;
+  const side=Math.sin(angle)*amplitude*envelope*sideSign,along=Math.cos(angle)*amplitude*envelope*alongScale;
+  const dSide=amplitude*(slope*Math.sin(angle)+envelope*Math.cos(angle)*omega)*sideSign,dAlong=amplitude*alongScale*(slope*Math.cos(angle)-envelope*Math.sin(angle)*omega);
+  const arc=r.arcHeight||0,arcY=-4*arc*progress*(1-progress),dArcY=-4*arc*(1-2*progress);
+  const vx=ux*travel+ux*dAlong-uy*dSide,vy=uy*travel+uy*dAlong+ux*dSide+dArcY;
+  return {x:r.x+ux*along-uy*side,y:r.y+uy*along+ux*side+arcY,angle:Math.atan2(vy,vx)};
 }
 function rocketVisualPosition(r,now,w,h){
   const angle=Math.atan2(r.ty-r.y,r.tx-r.x),age=Math.max(0,now-(r.launchedAt||now));

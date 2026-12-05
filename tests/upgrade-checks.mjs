@@ -123,10 +123,16 @@ for(const seed of [.1,.5,.9]){
  const positions=[];
  for(const progress of [0,.2,.4,.6,.8,1]){
   const r={x:180,y:566-(400-14)*progress,tx:180,ty:166,arrival:14,curveSeed:seed};const p=swerve(r);
-  assert(Number.isFinite(p.angle));assert(Math.hypot(p.x-r.x,p.y-r.y)<28);
+  assert(Number.isFinite(p.angle));assert(Math.hypot(p.x-r.x,p.y-r.y)<105);
   if(progress===0||progress===1){assert(Math.abs(p.x-r.x)<1e-8);assert(Math.abs(p.y-r.y)<1e-8);}
   positions.push(p.x);
  }paths.push(positions);
 }
 assert.notDeepEqual(paths[0],paths[1]);assert.notDeepEqual(paths[1],paths[2]);
 console.log('PASS: varied, bounded rocket swerves taper to zero at launch and impact');
+
+let previous=null,reversed=false;
+for(let i=0;i<=1000;i++){const progress=i/1000,r={x:180,y:566-386*progress,tx:180,ty:166,arrival:14,curveSeed:.9},p=swerve(r);if(previous&&p.y>previous.y)reversed=true;if(previous){const turn=Math.atan2(Math.sin(p.angle-previous.angle),Math.cos(p.angle-previous.angle));assert(Math.abs(turn)<.15,'Circle tangent changes continuously');}previous=p;}
+assert(reversed,'Some rocket routes make an actual loop before impact');
+const arc=swerve({x:135,y:591.5,startX:180,startY:566,tx:90,ty:617,flightProgress:.5,arcHeight:110,curveSeed:.3});assert(arc.y<500,'Paopao shot visibly arcs above the launcher');
+console.log('PASS: smooth loop headings and a clearly visible arcing approach to Paopao');
