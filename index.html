@@ -1735,7 +1735,9 @@ html,body{width:100%;height:100%;overflow:hidden}
 .shop-preview-grid.is-dragging {cursor:grabbing;scroll-snap-type:none;}
 #practiceCanvas {position:absolute;inset:0;width:360px;height:640px;z-index:35;touch-action:none;}
 .practice-controls {position:absolute;left:8px;right:8px;top:8px;z-index:45;display:flex;align-items:center;gap:6px;padding:6px;background:#061c2ef2;border:1px solid #28dceb;}
-.practice-controls[hidden],#practiceCanvas[hidden] {display:none;}
+#paopaoVisitCanvas {position:absolute;inset:0;width:360px;height:640px;z-index:1002;touch-action:none;}
+.practice-mode .practice-controls {z-index:45;}
+.practice-controls[hidden],#practiceCanvas[hidden],#paopaoVisitCanvas[hidden] {display:none;}
 .practice-controls span {flex:1;font-size:11px;}
 .practice-controls button {font-size:11px!important;padding:8px!important;}
 .shop-preview-grid:focus-visible { outline:2px solid #27d8ed; outline-offset:3px; }
@@ -1858,6 +1860,7 @@ html,body{width:100%;height:100%;overflow:hidden}
 </div>
 
 <script src="./habitat.js"></script>
+<script src="./paopao-visit.js"></script>
 <script src="./practice.js"></script>
 <script>
 const game = document.getElementById("game");

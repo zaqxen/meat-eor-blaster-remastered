@@ -270,6 +270,7 @@ const MeatHabitat = (() => {
       if(t.smile){c.save();c.fillStyle='#b9fff2';c.textAlign='center';c.font='800 7px system-ui';c.fillText('All clean!',clamp(t.x,25,335),577);c.restore();}
     }
     for(const p of h.pets){
+      if(p.practiceVisit)continue;
       const pose=mood(h,p),frame=Math.floor(h.time*(pose==='eating'?10:6)+p.id)%4;
       c.save();c.translate(p.x,p.y);c.scale(pose==='crying'?1:p.dir,1);
       // Walking motion comes from the distance-driven atlas; idle breathing keeps feet planted.
@@ -309,7 +310,7 @@ const MeatHabitat = (() => {
     function frame(now){
       const dt=last?Math.min(.05,Math.max(0,(now-last)/1000)):0;last=now;
       if(!document.hidden){
-        tick(h,dt,{lives:state.lives,lite:state.liteMode,running:state.running,practice:!!state.practiceMode});updateHandles();
+        if(!state.practiceRage)tick(h,dt,{lives:state.lives,lite:state.liteMode,running:state.running,practice:!!state.practiceMode});updateHandles();
         if(c&&now-lastDraw>=1000/fps()-1){lastDraw=now;const wanted=state.liteMode?1:Math.min(3,Math.max(1,window.devicePixelRatio||1));if(wanted!==scale){scale=wanted;canvas.width=360*scale;canvas.height=640*scale;airCanvas.width=360*scale;airCanvas.height=640*scale;}render(c,{...h,pets:h.pets.filter(p=>!p.lofted)},{lite:state.liteMode,scale,paintGround:play()?paintBase:undefined});if(play()&&paintLauncher)paintLauncher(c,now);if(air)render(air,{...h,pets:h.pets.filter(p=>p.lofted),scraps:[],waste:[],pickups:[],trucks:[]},{lite:state.liteMode,scale});}
       }
       requestAnimationFrame(frame);

@@ -1,6 +1,6 @@
 import {readFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
-const P=new Function(readFileSync(new URL('../practice.js',import.meta.url),'utf8')+';return MeatPractice')();
+const P=new Function(readFileSync(new URL('../paopao-visit.js',import.meta.url),'utf8')+'\n'+readFileSync(new URL('../practice.js',import.meta.url),'utf8')+';return MeatPractice')();
 const settings={missiles:2,speed:450,size:24,tier:2,trail:{id:'tiny',particleSize:2},length:2,radius:60,effect:{id:'simple'},life:()=>700,lite:false,blastLife:()=>1};
 const pets=[{x:60,y:632,playUntil:0}],food=[];let m=P.make();m.next=999;P.toss(m,pets[0]);
 const initial=m.targets[0].y;P.step(m,.05,{pets,settings,feed:o=>food.push(o)});assert(m.targets[0].y<initial,'Toss starts upward');
