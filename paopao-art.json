@@ -1,0 +1,1209 @@
+{
+  "version": 7,
+  "character": "Paopao",
+  "style": "Approved Paopao templates: raised-hand bounce, face-up C-mouth snore, right-hand eating, high-mouth fountain cry",
+  "order": "row-major",
+  "status": "Integrated approved sprites; runtime palette normalized to #A5A444",
+  "sheets": [
+    {
+      "name": "paopao-bounce",
+      "cols": 4,
+      "rows": 3,
+      "count": 12,
+      "fps": 16,
+      "description": "12-frame bounce",
+      "file": "paopao-bounce.webp",
+      "width": 1448,
+      "height": 1086,
+      "frames": [
+        {
+          "rect": [
+            0,
+            0,
+            362,
+            362
+          ],
+          "alphaBounds": [
+            85,
+            55,
+            299,
+            330
+          ],
+          "bodyBounds": [
+            92,
+            63,
+            199,
+            264
+          ],
+          "pivot": [
+            191.5,
+            327
+          ]
+        },
+        {
+          "rect": [
+            362,
+            0,
+            362,
+            362
+          ],
+          "alphaBounds": [
+            63,
+            91,
+            299,
+            331
+          ],
+          "bodyBounds": [
+            70,
+            99,
+            222,
+            224
+          ],
+          "pivot": [
+            181.0,
+            323
+          ]
+        },
+        {
+          "rect": [
+            724,
+            0,
+            362,
+            362
+          ],
+          "alphaBounds": [
+            48,
+            126,
+            301,
+            331
+          ],
+          "bodyBounds": [
+            56,
+            133,
+            237,
+            190
+          ],
+          "pivot": [
+            174.5,
+            323
+          ]
+        },
+        {
+          "rect": [
+            1086,
+            0,
+            362,
+            362
+          ],
+          "alphaBounds": [
+            48,
+            50,
+            285,
+            331
+          ],
+          "bodyBounds": [
+            55,
+            52,
+            223,
+            272
+          ],
+          "pivot": [
+            166.5,
+            324
+          ]
+        },
+        {
+          "rect": [
+            0,
+            362,
+            362,
+            362
+          ],
+          "alphaBounds": [
+            82,
+            22,
+            302,
+            325
+          ],
+          "bodyBounds": [
+            90,
+            27,
+            205,
+            290
+          ],
+          "pivot": [
+            192.5,
+            317
+          ]
+        },
+        {
+          "rect": [
+            362,
+            362,
+            362,
+            362
+          ],
+          "alphaBounds": [
+            69,
+            28,
+            293,
+            325
+          ],
+          "bodyBounds": [
+            77,
+            29,
+            209,
+            288
+          ],
+          "pivot": [
+            181.5,
+            317
+          ]
+        },
+        {
+          "rect": [
+            724,
+            362,
+            362,
+            362
+          ],
+          "alphaBounds": [
+            63,
+            39,
+            288,
+            325
+          ],
+          "bodyBounds": [
+            70,
+            46,
+            210,
+            272
+          ],
+          "pivot": [
+            175.0,
+            318
+          ]
+        },
+        {
+          "rect": [
+            1086,
+            362,
+            362,
+            362
+          ],
+          "alphaBounds": [
+            58,
+            52,
+            279,
+            325
+          ],
+          "bodyBounds": [
+            66,
+            59,
+            206,
+            259
+          ],
+          "pivot": [
+            169.0,
+            318
+          ]
+        },
+        {
+          "rect": [
+            0,
+            724,
+            362,
+            362
+          ],
+          "alphaBounds": [
+            79,
+            51,
+            306,
+            311
+          ],
+          "bodyBounds": [
+            87,
+            58,
+            212,
+            252
+          ],
+          "pivot": [
+            193.0,
+            310
+          ]
+        },
+        {
+          "rect": [
+            362,
+            724,
+            362,
+            362
+          ],
+          "alphaBounds": [
+            57,
+            77,
+            304,
+            311
+          ],
+          "bodyBounds": [
+            64,
+            84,
+            233,
+            225
+          ],
+          "pivot": [
+            180.5,
+            309
+          ]
+        },
+        {
+          "rect": [
+            724,
+            724,
+            362,
+            362
+          ],
+          "alphaBounds": [
+            53,
+            63,
+            293,
+            312
+          ],
+          "bodyBounds": [
+            60,
+            70,
+            226,
+            240
+          ],
+          "pivot": [
+            173.0,
+            310
+          ]
+        },
+        {
+          "rect": [
+            1086,
+            724,
+            362,
+            362
+          ],
+          "alphaBounds": [
+            57,
+            39,
+            277,
+            312
+          ],
+          "bodyBounds": [
+            64,
+            40,
+            206,
+            271
+          ],
+          "pivot": [
+            167.0,
+            311
+          ]
+        }
+      ],
+      "bytes": 609672,
+      "sha256": "a4c19cd61a21a03395980c7418dabefde6570a6ce9b6aa18a1d0e40730347f91",
+      "loop": true,
+      "phases": {
+        "anticipation": [
+          0,
+          2
+        ],
+        "takeoff": [
+          3,
+          3
+        ],
+        "apex": [
+          4,
+          5
+        ],
+        "descentHandsRaised": [
+          6,
+          8
+        ],
+        "landingAndSettle": [
+          9,
+          11
+        ]
+      }
+    },
+    {
+      "name": "paopao-sleep",
+      "cols": 4,
+      "rows": 2,
+      "count": 8,
+      "fps": 2.5,
+      "description": "8-frame face-up snoring",
+      "file": "paopao-sleep.webp",
+      "width": 1774,
+      "height": 887,
+      "frames": [
+        {
+          "rect": [
+            0,
+            0,
+            444,
+            444
+          ],
+          "alphaBounds": [
+            35,
+            153,
+            423,
+            350
+          ],
+          "bodyBounds": [
+            42,
+            160,
+            373,
+            183
+          ],
+          "pivot": [
+            228.5,
+            343
+          ]
+        },
+        {
+          "rect": [
+            444,
+            0,
+            443,
+            444
+          ],
+          "alphaBounds": [
+            22,
+            149,
+            415,
+            350
+          ],
+          "bodyBounds": [
+            30,
+            156,
+            377,
+            187
+          ],
+          "pivot": [
+            218.5,
+            343
+          ]
+        },
+        {
+          "rect": [
+            887,
+            0,
+            443,
+            444
+          ],
+          "alphaBounds": [
+            14,
+            140,
+            409,
+            350
+          ],
+          "bodyBounds": [
+            21,
+            147,
+            380,
+            196
+          ],
+          "pivot": [
+            211.0,
+            343
+          ]
+        },
+        {
+          "rect": [
+            1330,
+            0,
+            444,
+            444
+          ],
+          "alphaBounds": [
+            8,
+            132,
+            407,
+            350
+          ],
+          "bodyBounds": [
+            16,
+            139,
+            383,
+            204
+          ],
+          "pivot": [
+            207.5,
+            343
+          ]
+        },
+        {
+          "rect": [
+            0,
+            444,
+            444,
+            443
+          ],
+          "alphaBounds": [
+            29,
+            136,
+            420,
+            347
+          ],
+          "bodyBounds": [
+            37,
+            143,
+            376,
+            197
+          ],
+          "pivot": [
+            225.0,
+            340
+          ]
+        },
+        {
+          "rect": [
+            444,
+            444,
+            443,
+            443
+          ],
+          "alphaBounds": [
+            21,
+            144,
+            415,
+            347
+          ],
+          "bodyBounds": [
+            29,
+            152,
+            378,
+            188
+          ],
+          "pivot": [
+            218.0,
+            340
+          ]
+        },
+        {
+          "rect": [
+            887,
+            444,
+            443,
+            443
+          ],
+          "alphaBounds": [
+            15,
+            148,
+            410,
+            347
+          ],
+          "bodyBounds": [
+            22,
+            155,
+            380,
+            185
+          ],
+          "pivot": [
+            212.0,
+            340
+          ]
+        },
+        {
+          "rect": [
+            1330,
+            444,
+            444,
+            443
+          ],
+          "alphaBounds": [
+            11,
+            152,
+            408,
+            347
+          ],
+          "bodyBounds": [
+            19,
+            159,
+            381,
+            181
+          ],
+          "pivot": [
+            209.5,
+            340
+          ]
+        }
+      ],
+      "bytes": 464978,
+      "sha256": "33978564ff69e42157bb00ce594f1229755f96067006665e06f08ae95357221c",
+      "loop": true,
+      "phases": {
+        "inhale": [
+          0,
+          1
+        ],
+        "bigSnore": [
+          2,
+          3
+        ],
+        "exhale": [
+          4,
+          5
+        ],
+        "backToInhale": [
+          6,
+          7
+        ]
+      }
+    },
+    {
+      "name": "paopao-eating",
+      "cols": 4,
+      "rows": 3,
+      "count": 12,
+      "fps": 3.75,
+      "description": "12-frame eating and swallowing",
+      "file": "paopao-eating.webp",
+      "width": 1448,
+      "height": 1086,
+      "frames": [
+        {
+          "rect": [
+            0,
+            0,
+            362,
+            362
+          ],
+          "alphaBounds": [
+            79,
+            55,
+            304,
+            340
+          ],
+          "bodyBounds": [
+            86,
+            62,
+            210,
+            277
+          ],
+          "pivot": [
+            191.0,
+            339
+          ]
+        },
+        {
+          "rect": [
+            362,
+            0,
+            362,
+            362
+          ],
+          "alphaBounds": [
+            73,
+            55,
+            296,
+            340
+          ],
+          "bodyBounds": [
+            80,
+            60,
+            209,
+            279
+          ],
+          "pivot": [
+            184.5,
+            339
+          ]
+        },
+        {
+          "rect": [
+            724,
+            0,
+            362,
+            362
+          ],
+          "alphaBounds": [
+            20,
+            98,
+            328,
+            310
+          ],
+          "bodyBounds": [
+            28,
+            105,
+            293,
+            199
+          ],
+          "pivot": [
+            174.5,
+            304
+          ]
+        },
+        {
+          "rect": [
+            1086,
+            0,
+            362,
+            362
+          ],
+          "alphaBounds": [
+            44,
+            68,
+            302,
+            337
+          ],
+          "bodyBounds": [
+            51,
+            73,
+            243,
+            263
+          ],
+          "pivot": [
+            172.5,
+            336
+          ]
+        },
+        {
+          "rect": [
+            0,
+            362,
+            362,
+            362
+          ],
+          "alphaBounds": [
+            64,
+            39,
+            322,
+            305
+          ],
+          "bodyBounds": [
+            67,
+            46,
+            248,
+            252
+          ],
+          "pivot": [
+            191.0,
+            298
+          ]
+        },
+        {
+          "rect": [
+            362,
+            362,
+            362,
+            362
+          ],
+          "alphaBounds": [
+            41,
+            68,
+            327,
+            302
+          ],
+          "bodyBounds": [
+            49,
+            70,
+            270,
+            231
+          ],
+          "pivot": [
+            184.0,
+            301
+          ]
+        },
+        {
+          "rect": [
+            724,
+            362,
+            362,
+            362
+          ],
+          "alphaBounds": [
+            46,
+            39,
+            306,
+            309
+          ],
+          "bodyBounds": [
+            54,
+            46,
+            245,
+            256
+          ],
+          "pivot": [
+            176.5,
+            302
+          ]
+        },
+        {
+          "rect": [
+            1086,
+            362,
+            362,
+            362
+          ],
+          "alphaBounds": [
+            27,
+            64,
+            308,
+            304
+          ],
+          "bodyBounds": [
+            35,
+            71,
+            266,
+            226
+          ],
+          "pivot": [
+            168.0,
+            297
+          ]
+        },
+        {
+          "rect": [
+            0,
+            724,
+            362,
+            362
+          ],
+          "alphaBounds": [
+            55,
+            50,
+            321,
+            306
+          ],
+          "bodyBounds": [
+            62,
+            50,
+            252,
+            254
+          ],
+          "pivot": [
+            188.0,
+            304
+          ]
+        },
+        {
+          "rect": [
+            362,
+            724,
+            362,
+            362
+          ],
+          "alphaBounds": [
+            42,
+            54,
+            319,
+            307
+          ],
+          "bodyBounds": [
+            50,
+            55,
+            261,
+            250
+          ],
+          "pivot": [
+            180.5,
+            305
+          ]
+        },
+        {
+          "rect": [
+            724,
+            724,
+            362,
+            362
+          ],
+          "alphaBounds": [
+            15,
+            44,
+            333,
+            310
+          ],
+          "bodyBounds": [
+            22,
+            51,
+            304,
+            258
+          ],
+          "pivot": [
+            174.0,
+            309
+          ]
+        },
+        {
+          "rect": [
+            1086,
+            724,
+            362,
+            362
+          ],
+          "alphaBounds": [
+            20,
+            33,
+            322,
+            310
+          ],
+          "bodyBounds": [
+            25,
+            37,
+            289,
+            271
+          ],
+          "pivot": [
+            169.5,
+            308
+          ]
+        }
+      ],
+      "bytes": 730434,
+      "sha256": "7529ba2a955b7d3b0d6eebbc1478190faea3e090584abfc41ef8c720e3614b70",
+      "loop": false,
+      "phases": {
+        "holdFood": [
+          0,
+          0
+        ],
+        "openMouth": [
+          1,
+          1
+        ],
+        "wideBite": [
+          2,
+          2
+        ],
+        "closeMouth": [
+          3,
+          3
+        ],
+        "leftCheekMunch": [
+          4,
+          5
+        ],
+        "transferToRight": [
+          6,
+          6
+        ],
+        "rightCheekMunch": [
+          7,
+          8
+        ],
+        "swallow": [
+          9,
+          9
+        ],
+        "hugeBellySettle": [
+          10,
+          11
+        ]
+      }
+    },
+    {
+      "name": "paopao-fountain-cry",
+      "cols": 4,
+      "rows": 3,
+      "count": 12,
+      "fps": 12,
+      "description": "12-frame fountain crying",
+      "file": "paopao-fountain-cry.webp",
+      "width": 1448,
+      "height": 1086,
+      "frames": [
+        {
+          "rect": [
+            0,
+            0,
+            362,
+            362
+          ],
+          "alphaBounds": [
+            36,
+            115,
+            326,
+            320
+          ],
+          "bodyBounds": [
+            63,
+            120,
+            237,
+            199
+          ],
+          "pivot": [
+            181.5,
+            319
+          ]
+        },
+        {
+          "rect": [
+            362,
+            0,
+            362,
+            362
+          ],
+          "alphaBounds": [
+            36,
+            109,
+            327,
+            320
+          ],
+          "bodyBounds": [
+            64,
+            117,
+            236,
+            197
+          ],
+          "pivot": [
+            182.0,
+            314
+          ]
+        },
+        {
+          "rect": [
+            724,
+            0,
+            362,
+            362
+          ],
+          "alphaBounds": [
+            25,
+            100,
+            336,
+            320
+          ],
+          "bodyBounds": [
+            64,
+            115,
+            233,
+            204
+          ],
+          "pivot": [
+            180.5,
+            319
+          ]
+        },
+        {
+          "rect": [
+            1086,
+            0,
+            362,
+            362
+          ],
+          "alphaBounds": [
+            20,
+            92,
+            342,
+            320
+          ],
+          "bodyBounds": [
+            64,
+            114,
+            232,
+            204
+          ],
+          "pivot": [
+            180.0,
+            318
+          ]
+        },
+        {
+          "rect": [
+            0,
+            362,
+            362,
+            362
+          ],
+          "alphaBounds": [
+            14,
+            82,
+            350,
+            319
+          ],
+          "bodyBounds": [
+            65,
+            112,
+            232,
+            202
+          ],
+          "pivot": [
+            181.0,
+            314
+          ]
+        },
+        {
+          "rect": [
+            362,
+            362,
+            362,
+            362
+          ],
+          "alphaBounds": [
+            10,
+            80,
+            354,
+            320
+          ],
+          "bodyBounds": [
+            66,
+            112,
+            230,
+            202
+          ],
+          "pivot": [
+            181.0,
+            314
+          ]
+        },
+        {
+          "rect": [
+            724,
+            362,
+            362,
+            362
+          ],
+          "alphaBounds": [
+            13,
+            82,
+            350,
+            320
+          ],
+          "bodyBounds": [
+            65,
+            112,
+            232,
+            202
+          ],
+          "pivot": [
+            181.0,
+            314
+          ]
+        },
+        {
+          "rect": [
+            1086,
+            362,
+            362,
+            362
+          ],
+          "alphaBounds": [
+            13,
+            87,
+            349,
+            320
+          ],
+          "bodyBounds": [
+            66,
+            112,
+            230,
+            202
+          ],
+          "pivot": [
+            181.0,
+            314
+          ]
+        },
+        {
+          "rect": [
+            0,
+            724,
+            362,
+            362
+          ],
+          "alphaBounds": [
+            22,
+            90,
+            339,
+            320
+          ],
+          "bodyBounds": [
+            64,
+            113,
+            233,
+            201
+          ],
+          "pivot": [
+            180.5,
+            314
+          ]
+        },
+        {
+          "rect": [
+            362,
+            724,
+            362,
+            362
+          ],
+          "alphaBounds": [
+            32,
+            100,
+            328,
+            320
+          ],
+          "bodyBounds": [
+            65,
+            114,
+            232,
+            200
+          ],
+          "pivot": [
+            181.0,
+            314
+          ]
+        },
+        {
+          "rect": [
+            724,
+            724,
+            362,
+            362
+          ],
+          "alphaBounds": [
+            37,
+            110,
+            325,
+            320
+          ],
+          "bodyBounds": [
+            63,
+            116,
+            236,
+            198
+          ],
+          "pivot": [
+            181.0,
+            314
+          ]
+        },
+        {
+          "rect": [
+            1086,
+            724,
+            362,
+            362
+          ],
+          "alphaBounds": [
+            37,
+            114,
+            325,
+            320
+          ],
+          "bodyBounds": [
+            62,
+            119,
+            238,
+            195
+          ],
+          "pivot": [
+            181.0,
+            314
+          ]
+        }
+      ],
+      "bytes": 940976,
+      "sha256": "dac2ec10920036d48884e957639de9c729e262e2b7fdd6d5895025934dae0887",
+      "loop": true,
+      "notes": "Both eyes hidden by high mouth; both fountains pulse through the loop. Character stays stationary."
+    }
+  ],
+  "bodyColor": "#A5A444"
+}

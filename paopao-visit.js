@@ -84,11 +84,11 @@ const PaopaoVisit=(()=>{
   function attach(game){
     const canvas=document.createElement('canvas');canvas.id='paopaoVisitCanvas';canvas.width=720;canvas.height=1280;canvas.hidden=true;canvas.setAttribute('aria-hidden','true');game.append(canvas);const c=canvas.getContext('2d');
     const blended=document.createElement('canvas');blended.width=720;blended.height=1280;const bc=blended.getContext('2d');
-    const sheets={};for(const name of ['face-squish','incoming-punch','silly-tongue-squint']){const image=new Image();image.src='./paopao-visit-'+name+'.webp';sheets[name]=image;}
+    const tinted={};const sheets={};for(const name of ['face-squish','incoming-punch','silly-tongue-squint']){const image=new Image();image.onload=()=>{tinted[name]=PaopaoArt.normalize(image);};image.src='./paopao-visit-'+name+'.webp';sheets[name]=image;}
     let meta={},crack=null,crackId=0;
     fetch('./paopao-visit-art.json').then(r=>r.ok?r.json():{}).then(data=>meta=data.sequences||{}).catch(()=>{});
     canvas.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();});
-    const ready=()=>Object.entries(sheets).every(([name,image])=>image.complete&&image.naturalWidth&&meta[name]?.width===image.naturalWidth&&meta[name]?.height===image.naturalHeight);
+    const ready=()=>Object.entries(sheets).every(([name,image])=>image.complete&&image.naturalWidth&&tinted[name]&&meta[name]?.width===image.naturalWidth&&meta[name]?.height===image.naturalHeight);
     function sprite(p){
       const image=sheets[p.sequence],data=meta[p.sequence];if(!image.complete||!image.naturalWidth||!data)return;
       const f=samplePose(p,data),first=data.frames[0],scale=Math.max(360/(first[2]-2),640/(first[3]-2));
@@ -96,7 +96,7 @@ const PaopaoVisit=(()=>{
       bc.setTransform(2,0,0,2,0,0);bc.clearRect(0,0,360,640);bc.globalCompositeOperation='lighter';
       for(const [index,weight] of [[f.a,1-f.weight],[f.b,f.weight]]){
         if(!weight)continue;const [x,y,w,h]=data.frames[index],dw=(first[2]-2)*scale,dh=(first[3]-2)*scale;
-        bc.globalAlpha=weight;bc.drawImage(image,x+1,y+1,w-2,h-2,(360-dw)/2+p.offsetX,(640-dh)/2+p.offsetY,dw,dh);
+        bc.globalAlpha=weight;bc.drawImage(tinted[p.sequence]||image,x+1,y+1,w-2,h-2,(360-dw)/2+p.offsetX,(640-dh)/2+p.offsetY,dw,dh);
       }
       bc.globalAlpha=1;bc.globalCompositeOperation='source-over';c.save();c.globalAlpha=p.alpha;c.drawImage(blended,0,0,360,640);c.restore();
     }

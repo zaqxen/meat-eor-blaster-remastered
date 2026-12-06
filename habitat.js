@@ -10,11 +10,32 @@ const MeatHabitat = (() => {
     p.moving=allowed&&distance>1e-5;
     if(p.moving){p.walkDistance=((p.walkDistance||0)+distance)%LIMITS.walkCycleDistance;p.hasWalked=true;}
   }
-  function startHop(p,destination,distant=false){if(p.hop)return;p.hop={start:p.x,end:laneX(destination),t:0,flight:distant?.3:.42,height:distant?13:9};p.hopFrame=0;p.airY=0;}
-  function advanceHop(p,dt){const j=p.hop;j.t+=dt;const u=clamp((j.t-.14)/j.flight,0,1);p.x=j.start+(j.end-j.start)*u;p.airY=4*j.height*u*(1-u);p.hopFrame=j.t<.14?Math.min(3,Math.floor(j.t/.14*4)):j.t<.14+j.flight?4+Math.min(5,Math.floor(u*6)):10+Math.min(7,Math.floor((j.t-.14-j.flight)/.24*8));if(j.t>=.38+j.flight){p.hop=null;p.airY=0;p.hopFrame=0;}}
+  const HOP_PROFILES=Object.freeze([
+    Object.freeze({prepare:.085,flight:.30,land:.13,height:11,pause:.07}),
+    Object.freeze({prepare:.12,flight:.35,land:.16,height:9,pause:.15}),
+    Object.freeze({prepare:.10,flight:.32,land:.14,height:12,pause:.11}),
+    Object.freeze({prepare:.08,flight:.28,land:.12,height:13,pause:.08})
+  ]);
+  const hopProfile=p=>HOP_PROFILES[(p.id||0)%HOP_PROFILES.length];
+  function startHop(p,destination,distant=false){
+    if(p.hop)return;const style=hopProfile(p);
+    p.hop={start:p.x,end:laneX(destination),t:0,prepare:style.prepare,flight:style.flight*(distant?.82:1),land:style.land,height:style.height+(distant?3:0)};
+    p.hopFrame=0;p.hopPose=0;p.airY=0;
+  }
+  function advanceHop(p,dt,time){
+    const j=p.hop;j.t+=dt;const prepare=j.prepare??.14,land=j.land??.24,u=clamp((j.t-prepare)/j.flight,0,1);
+    p.x=j.start+(j.end-j.start)*u;p.airY=4*j.height*u*(1-u);
+    if(j.t<prepare)p.hopPose=2*clamp(j.t/prepare,0,1);
+    else if(j.t<prepare+j.flight)p.hopPose=3+5*u;
+    else {const settle=clamp((j.t-prepare-j.flight)/land,0,1);p.hopPose=9+2*(1-(1-settle)**2);}
+    p.hopFrame=Math.floor(p.hopPose);
+    if(j.t>=prepare+j.flight+land){p.hop=null;p.airY=0;p.hopFrame=0;p.hopPose=0;p.restUntil=Math.max(p.restUntil||0,time+hopProfile(p).pause);}
+  }
   function fallStep(p,dt,time){
-    const f=p.fall;f.vy+=1500*dt;p.y=Math.min(632,p.y+f.vy*dt);p.hopFrame=f.vy<0?5:8;
-    if(p.y>=632){f.bounces++;p.hopFrame=15;if(f.bounces<=3)f.vy=-Math.min(900,Math.max(120,Math.abs(f.vy)*.5));else{p.fall=null;p.frontUntil=time+.7;p.playUntil=time+1.2;p.restUntil=time+1.2;}}
+    const f=p.fall;
+    if(f.settle>0){f.settle=Math.max(0,f.settle-dt);p.y=632;p.hopPose=9+2*(1-f.settle/.065);p.hopFrame=Math.floor(p.hopPose);return;}
+    p.y=Math.min(632,p.y+f.vy*dt+750*dt*dt);f.vy+=1500*dt;p.hopFrame=f.vy<0?5:8;p.hopPose=p.hopFrame;
+    if(p.y>=632){f.bounces++;p.hopFrame=9;p.hopPose=9;if(f.bounces<=3){f.vy=-Math.min(900,Math.max(120,Math.abs(f.vy)*.5));f.settle=.065;}else{p.fall=null;p.frontUntil=time+.7;p.playUntil=time+1.2;p.restUntil=time+1.2;}}
   }
   function separate(h){} // Moving blobs may pass through one another.
   function makeState(){return {time:0,nextId:1,pets:[],scraps:[],waste:[],pickups:[],trucks:[],pointer:null,drag:null,cleanCount:0,poopCleaned:0,pooped:0,eaten:0,smiles:0,dispatches:0};}
@@ -72,7 +93,7 @@ const MeatHabitat = (() => {
       if(p.lofted){if(h.time<p.frontUntil)continue;p.lofted=false;}
       p.y=632;
       if(p.sleepUntil>h.time){p.hop=null;p.airY=0;p.hopFrame=0;p.moving=false;continue;}
-      if(p.hop){advanceHop(p,dt);continue;}
+      if(p.hop){advanceHop(p,dt,h.time);continue;}
       if(p.sleepUntil){p.hop=null;p.airY=0;p.hopFrame=0;p.sleepUntil=0;p.nextActivity=h.time+8+hash(p.id+h.time)*15;}
       if(p.chew>0){
         p.chew=Math.max(0,p.chew-dt);p.mealElapsed=LIMITS.meal-p.chew;
@@ -111,128 +132,56 @@ const MeatHabitat = (() => {
   function grab(h,id,pointerId){
     const p=h.pets.find(p=>p.id===id);if(!p||h.drag)return false;
     if(p.target){const food=h.scraps.find(s=>s.id===p.target);if(food)food.claimed=null;}
-    p.lofted=true;p.fall=null;p.hop=null;p.airY=0;p.hopFrame=0;p.sleepUntil=0;p.nextActivity=h.time+12;p.target=null;if(!p.meal)p.chew=0;h.drag={pet:id,pointerId,neighbors:h.pets.filter(o=>o.side===p.side&&o!==p).map(o=>({id:o.id,left:p.x<o.x}))};return true;
+    p.lofted=true;p.dragTilt=0;p.fall=null;p.hop=null;p.airY=0;p.hopFrame=0;p.hopPose=0;p.sleepUntil=0;p.nextActivity=h.time+12;p.target=null;if(!p.meal)p.chew=0;h.drag={pet:id,pointerId,neighbors:h.pets.filter(o=>o.side===p.side&&o!==p).map(o=>({id:o.id,left:p.x<o.x}))};return true;
   }
-  function drag(h,x,y){const p=h.drag&&h.pets.find(p=>p.id===h.drag.pet);if(p){p.x=laneX(x);p.y=clamp(y,40,632);}}
+  function drag(h,x,y){const p=h.drag&&h.pets.find(p=>p.id===h.drag.pet);if(p){p.dragTilt=clamp((x-p.x)*.006,-.12,.12);p.x=laneX(x);p.y=clamp(y,40,632);}}
   function release(h){if(!h.drag)return;const p=h.pets.find(p=>p.id===h.drag.pet);if(p){p.playUntil=h.time+10;p.lofted=true;p.fall={vy:0,bounces:0};}h.drag=null;}
   function mood(h,p){return h.drag&&h.drag.pet===p.id?'held':p.fall||p.lofted?'happy':p.sleepUntil>h.time?'sleeping':p.hop?'hopping':p.chew>0?'eating':p.playUntil>h.time?'happy':p.target!==null?'seeking':p.hunger>=LIMITS.crying?'crying':p.hunger>=LIMITS.hungry?'hungry':'idle';}
+  function performancePose(h,p,pose){
+    if(['sleeping','crying','eating'].includes(pose))return {tilt:0,stretch:1,blink:0};
+    const id=p.id||0,cycle=3.1+id*.47,phase=(h.time+hash(id+19)*cycle)%cycle,react=p.reactAt===undefined?Infinity:h.time-p.reactAt;
+    let blink=phase<.18?Math.sin(phase/.18*Math.PI)**2:0,tilt=0,stretch=1;
+    if(p.hop){const j=p.hop,u=clamp((j.t-(j.prepare??.14))/j.flight,0,1);tilt=p.airY>0?Math.sin(u*Math.PI)*.035:0;blink=0;}
+    else if(p.fall){tilt=p.fall.settle?0:Math.sin(h.time*5+id)*.045;blink=0;}
+    else if(pose==='held'){tilt=p.dragTilt||0;stretch=1.02;}
+    else {tilt=Math.sin(h.time*(1.3+id*.13)+id*2.7)*.018;stretch=1+Math.sin(h.time*(2+id*.15)+id)*.009;}
+    if(react>=0&&react<.45){tilt+=Math.sin(react*28)*.07*(1-react/.45);if(react<.18)blink=Math.max(blink,Math.sin(react/.18*Math.PI)**2);}
+    return {tilt,stretch,blink};
+  }
 
-  const palettes=[['#bef7c7','#5abca4','#277485'],['#ffd1e4','#e48bb1','#8d4f93'],['#ffe6a4','#d7af5a','#9c6b49'],['#cfceff','#9298e2','#525b9c']];
   const sprites=new Map();
-  let creatureArt=null,artStatus='pending',truckArt=null,truckArtStatus='pending',walkArt=null,cryArt=null,cycleStatus='pending',chewArt=null,digestArt=null,feedStatus='pending';
-  const CHEW_BOXES=[[32,46,353,325],[27,46,349,325],[22,47,343,325],[17,47,338,325],[33,43,353,322],[28,42,349,322],[24,43,342,322],[17,43,339,322],[32,42,353,321],[27,42,349,321],[22,42,343,321],[18,43,339,321]];
-  const DIGEST_BOXES=[[23,42,346,317],[24,42,346,317],[25,42,346,317],[25,42,345,317],[23,43,346,317],[23,43,346,317],[24,43,346,317],[21,53,344,317],[22,61,348,317],[18,56,351,316],[23,44,346,316],[25,43,345,316]];
-  function loadMealArt(){
-    if(feedStatus!=='pending')return;feedStatus='loading';let ready=0;
-    for(const [kind,file] of [['chew','scavenger-chew.webp'],['digest','scavenger-digest.webp']]){const image=new Image();image.onload=()=>{if(image.naturalWidth!==1448||image.naturalHeight!==1086){feedStatus='fallback';return;}if(kind==='chew')chewArt=image;else digestArt=image;if(++ready===2)feedStatus='ready';};image.onerror=()=>{feedStatus='fallback'};image.src='./'+file;}
-  }
+  let artStatus='pending',truckArt=null,truckArtStatus='pending',cycleStatus='pending',feedStatus='pending';
   function mealFrame(elapsed){return elapsed<2.4?{kind:'chew',frame:Math.floor(elapsed*10)%12}:{kind:'digest',frame:clamp(Math.floor((elapsed-2.4)*10+1e-8),0,11)};}
-  const WALK_BOXES=[[40,58,335,313],[42,58,334,312],[39,59,334,312],[37,67,337,314],[32,67,331,313],[34,62,334,312],[37,69,336,314],[39,70,339,314],[34,63,339,313],[39,59,336,306],[43,59,335,312],[41,60,336,313]];
-  function loadCycleArt(){
-    if(cycleStatus!=='pending')return;cycleStatus='loading';let ready=0;
-    for(const [kind,file] of [['walk','scavenger-walk.webp'],['cry','scavenger-cry.webp']]){const image=new Image();image.onload=()=>{if(image.naturalWidth!==1448||image.naturalHeight!==1086){cycleStatus='fallback';return;}if(kind==='walk')walkArt=image;else cryArt=image;if(++ready===2)cycleStatus='ready';};image.onerror=()=>{cycleStatus='fallback'};image.src='./'+file;}
-  }
-  // Original 4x4 generated atlas. Per-cell trims anchor the feet despite pose changes.
-  const CREATURE_BOXES=[[22,48,296,280],[20,50,301,280],[25,60,295,278],[23,50,298,279],[23,47,297,279],[28,39,304,279],[24,42,298,278],[27,51,295,279],[22,38,301,279],[22,23,307,277],[28,53,287,279],[29,62,285,279],[28,35,303,274],[24,20,299,253],[25,52,296,282],[21,53,302,283]];
-  const CREATURE_EYES=[[[133,96],[250,103]],[[134,97],[251,105]],[[138,114],[247,119]],[[140,97],[256,105]],[[133,97],[250,101]],[[135,88],[253,95]],[[137,91],[250,97]],[[145,98],[258,104]],[[134,86],[250,93]],[[138,70],[253,84]],[[137,121],[250,124]],[[145,135],[256,142]],[[135,76],[250,82]],[[137,60],[251,72]],[[138,87],[252,92]],[[146,90],[258,99]]];
   function creatureFrame(pose,time,id=0){const n=Math.floor(time*5+id);return pose==='eating'?4+n%4:pose==='hungry'?8+n%2:pose==='crying'?10+n%2:pose==='held'?12+n%2:pose==='happy'?14+n%2:n%4;}
-  function loadCreatureArt(){
-    if(artStatus!=='pending')return;artStatus='loading';const image=new Image();
-    image.onload=()=>{if(image.naturalWidth===1269&&image.naturalHeight===1240){creatureArt=image;artStatus='ready';}else artStatus='fallback';};image.onerror=()=>{artStatus='fallback'};image.src='./scavenger-creatures.webp';
-  }
   function loadTruckArt(){
     if(truckArtStatus!=='pending')return;truckArtStatus='loading';const image=new Image();
     image.onload=()=>{if(image.naturalWidth===1254&&image.naturalHeight===1254){truckArt=image;truckArtStatus='ready';}else truckArtStatus='fallback';};image.onerror=()=>{truckArtStatus='fallback'};image.src='./cleanup-trucks.webp';
   }
-  const LOOP_DEFS={"fountain": {"file": "blob-fountain.webp", "cols": 4, "rows": 3, "box": [2, 108, 357, 327]}, "sleep": {"file": "blob-sleep-prone.webp", "cols": 4, "rows": 2, "box": [31, 143, 416, 330]}, "bounce": {"file": "blob-bounce.webp", "cols": 6, "rows": 3, "box": [21, 17, 277, 279]}};
-  const loopArt={};
-  function loadLoopArt(){for(const [kind,def] of Object.entries(LOOP_DEFS)){const image=new Image();image.onload=()=>loopArt[kind]=image;image.src='./'+def.file;}}
-  let sleepBlendCanvas=null,sleepBlendTime=-1;
   function sleepBlend(time){const phase=time*2.5,frame=Math.floor(phase)%8,t=phase-Math.floor(phase);return {frame,next:(frame+1)%8,mix:t*t*(3-2*t)};}
-  function drawSleeping(c,time){
-    const image=loopArt.sleep;if(!image)return false;const d=LOOP_DEFS.sleep,b=d.box,w=40,h=w*(b[3]-b[1])/(b[2]-b[0]);
-    if(!sleepBlendCanvas){sleepBlendCanvas=document.createElement('canvas');sleepBlendCanvas.width=144;sleepBlendCanvas.height=Math.round(144*h/w);}
-    if(sleepBlendTime!==time){sleepBlendTime=time;const cc=sleepBlendCanvas.getContext('2d'),pose=sleepBlend(time);cc.clearRect(0,0,sleepBlendCanvas.width,sleepBlendCanvas.height);cc.globalCompositeOperation='source-over';
-      for(const [frame,alpha] of [[pose.frame,1-pose.mix],[pose.next,pose.mix]]){cc.globalAlpha=alpha;cc.drawImage(image,Math.round(frame%d.cols*image.width/d.cols)+b[0],Math.round(Math.floor(frame/d.cols)*image.height/d.rows)+b[1],b[2]-b[0],b[3]-b[1],0,0,sleepBlendCanvas.width,sleepBlendCanvas.height);cc.globalCompositeOperation='lighter';}cc.globalAlpha=1;cc.globalCompositeOperation='source-over';}
-    c.drawImage(sleepBlendCanvas,-w/2,5-h,w,h);return true;
+  function loopFrame(kind,time){return Math.floor(time*(kind==='sleep'?2.5:kind==='fountain'?12:16))%(kind==='sleep'?8:12);}
+  // Keep the bite and alternating cheek munches before the existing swallow event at 3s.
+  function eatingPose(time){
+    const keys=[[0,0],[.25,0],[.45,1],[.75,2],[.95,3],[1.15,4],[1.4,5],[1.6,6],[1.85,7],[2.1,8],[2.45,7],[2.65,8],[2.9,9],[3.1,10],[3.4,11],[3.6,11]];
+    for(let i=1;i<keys.length;i++)if(time<keys[i][0]){const [t,a]=keys[i-1],[end,b]=keys[i],u=clamp((time-t)/(end-t),0,1);return a+(b-a)*u*u*(3-2*u);}
+    return 11;
   }
-  function loopFrame(kind,time){const count=kind==='fountain'?12:kind==='sleep'?8:18;return Math.floor(time*(kind==='sleep'?2.5:kind==='fountain'?10:18))%count;}
-  function drawLoop(c,kind,time,poseFrame){if(kind==='sleep')return drawSleeping(c,time);const image=loopArt[kind];if(!image)return false;const def=LOOP_DEFS[kind],frame=poseFrame??loopFrame(kind,time),b=def.box,w=kind==='fountain'?60:40,h=w*(b[3]-b[1])/(b[2]-b[0]);c.drawImage(image,Math.round(frame%def.cols*image.width/def.cols)+b[0],Math.round(Math.floor(frame/def.cols)*image.height/def.rows)+b[1],b[2]-b[0],b[3]-b[1],-w/2,5-h,w,h);return true;}
-  let blobArt=null;
-  const BLOB_BOXES=[[39,70,288,296],[24,109,293,298],[32,33,273,296],[29,61,275,296],[42,52,290,287],[39,46,288,286],[36,43,285,288],[35,49,282,287],[40,30,291,270],[37,33,289,270],[31,22,288,270],[31,47,288,270],[39,21,292,268],[35,23,291,268],[31,34,285,268],[23,57,283,265]];
-  function loadBlobArt(){const image=new Image();artStatus='loading';image.onload=()=>{blobArt=image;artStatus='ready';cycleStatus='ready';feedStatus='ready';};image.onerror=()=>artStatus='fallback';image.src='./scavenger-blobs.webp';}
   function drawBlob(c,h,p,pose){
-    const elapsed=p.mealElapsed||0;
-    const frame=pose==='sleeping'?14+Math.floor(h.time*1.2)%2:pose==='crying'?13:pose==='hungry'?12:pose==='eating'?(elapsed<.8?4+Math.min(3,Math.floor(elapsed*5)):elapsed<2.4?8+Math.floor(elapsed*5)%2:elapsed<3?10:11):0;
-    const box=BLOB_BOXES[frame],width=36,height=width*(box[3]-box[1])/(box[2]-box[0]);
-    const airborne=pose!=='sleeping'&&pose!=='crying'&&pose!=='eating'&&pose!=='held';
-    const phase=p.moving?(p.walkDistance||0)/24*Math.PI*2:h.time*7;
-    const bounce=airborne?(p.airY||0):0;
-    c.save();c.translate(0,-bounce);const squash=1;c.scale(1/squash,squash);
-    const loopKind=pose==='crying'?'fountain':pose==='sleeping'?'sleep':airborne&&(p.hop||p.fall)?'bounce':null;
-    if(loopKind&&drawLoop(c,loopKind,h.time,loopKind==='bounce'?p.hopFrame:undefined)){}
-    else if(blobArt){c.drawImage(blobArt,Math.round(frame%4*blobArt.width/4)+box[0],Math.round(Math.floor(frame/4)*blobArt.height/4)+box[1],box[2]-box[0],box[3]-box[1],-18,5-height,width,height);}
-    else{ellipse(c,0,-10,17,15,'#a4c568');ellipse(c,-6,-17,3,4,'#182332');ellipse(c,6,-17,3,4,'#182332');}
-    if(pose==='sleeping'){c.fillStyle='#bfeeff';c.font='bold 8px system-ui';c.fillText('z Z',-5,-height-3+Math.sin(h.time)*2);}
-    if(!loopArt.fountain&&pose==='crying'){for(const dir of [-1,1]){const phase=(h.time*2+p.id*.1)%1;ellipse(c,dir*(9+phase*13),-20+phase*11,1,1.6,'#91eaff');}}
-    if(!loopKind){const handY=pose==='eating'?-12:-7;ellipse(c,-12,handY,1.7,2.6,'#9db752');ellipse(c,12,handY,1.7,2.6,'#c1cf78');}
+    const airborne=!['sleeping','crying','eating','held'].includes(pose),acting=performancePose(h,p,pose);
+    c.save();c.translate(0,-(airborne?(p.airY||0):0)+5);c.rotate(acting.tilt);c.scale(1/acting.stretch,acting.stretch);c.translate(0,-5);
+    const kind=pose==='sleeping'?'sleep':pose==='crying'?'fountain-cry':pose==='eating'?'eating':'bounce';
+    const time=h.time+(p.id||0)*.37;
+    const frame=kind==='sleep'?time*2.5%8:kind==='fountain-cry'?time*12%12:kind==='eating'?eatingPose(p.mealElapsed||0):airborne&&(p.hop||p.fall)?(p.hopPose??p.hopFrame):0;
+    if(typeof PaopaoArt==='undefined'||!PaopaoArt.draw(c,kind,frame)){
+      ellipse(c,0,-13,15,18,'#A5A444');ellipse(c,0,-5,11,10,'#fff0cf');
+      for(const x of [-6,6]){ellipse(c,x,-21,5,6,'#fff');ellipse(c,x,-21,4,5,'#101620');ellipse(c,x-1,-23,1.5,1.7,'#fff');ellipse(c,x+1,-19,.6,.6,'#fff');}
+    }
+    if(pose==='sleeping'){c.fillStyle='#bfeeff';c.font='bold 8px system-ui';c.fillText('z Z',-5,-24+Math.sin(h.time)*2);}
     c.restore();
   }
   function ellipse(c,x,y,rx,ry,color){c.fillStyle=color;c.beginPath();c.ellipse(x,y,rx,ry,0,0,Math.PI*2);c.fill();}
   function rounded(c,x,y,w,h,r){c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath();}
-  function fallbackPetSprite(id,frame){
-    const key='pet'+id+':'+frame;if(sprites.has(key))return sprites.get(key);
-    const a=document.createElement('canvas');a.width=96;a.height=90;const c=a.getContext('2d');c.scale(3,3);const [light,body,dark]=palettes[id%4];
-    c.strokeStyle=dark;c.lineWidth=1.6;c.lineCap='round';for(let i=0;i<3;i++){const xx=7+i*7,dy=Math.sin(frame*Math.PI/2+i*2)*1.5;c.beginPath();c.moveTo(xx,19);c.lineTo(xx-2,23+dy);c.lineTo(xx+1,24+dy);c.stroke();}
-    const g=c.createLinearGradient(0,8,0,22);g.addColorStop(0,light);g.addColorStop(.5,body);g.addColorStop(1,dark);ellipse(c,15,15,12.5,8.7,g);ellipse(c,23,13,7.5,8,g);
-    c.globalAlpha=.65;ellipse(c,11,10,5.3,2,light);c.globalAlpha=1;
-    c.strokeStyle=dark;c.lineWidth=.8;for(const xx of [7,12,17]){c.beginPath();c.moveTo(xx,14);c.quadraticCurveTo(xx-1,18,xx+1,20);c.stroke();}
-    c.strokeStyle=body;c.lineWidth=1.2;for(const xx of [20,27]){c.beginPath();c.moveTo(xx,8);c.quadraticCurveTo(xx-2,3,xx-1,2);c.stroke();ellipse(c,xx-1,2,1.7,1.5,light);}
-    sprites.set(key,a);return a;
-  }
-  function illustratedPetSprite(id,frame){
-    const key='frog'+id+':'+frame;if(sprites.has(key))return sprites.get(key);
-    const box=CREATURE_BOXES[frame],cw=creatureArt.naturalWidth/4,ch=creatureArt.naturalHeight/4;
-    const a=document.createElement('canvas');a.width=108;a.height=Math.round(108*(box[3]-box[1])/(box[2]-box[0]));const c=a.getContext('2d');
-    // Subtle skin variants retain the reference creature's warm green materials.
-    c.filter='hue-rotate('+[0,16,-12,38][id%4]+'deg)';
-    c.drawImage(creatureArt,Math.round(frame%4*cw)+box[0],Math.round(Math.floor(frame/4)*ch)+box[1],box[2]-box[0],box[3]-box[1],0,0,a.width,a.height);
-    sprites.set(key,a);return a;
-  }
   function cycleFrame(pose,distance,time,id=0){return pose==='crying'?Math.floor(time*10+id*2)%12:Math.floor((distance||0)/LIMITS.walkCycleDistance*12+1e-8)%12;}
-  function cyclePetSprite(kind,id,frame){
-    const key=kind+id+':'+frame;if(sprites.has(key))return sprites.get(key);
-    const box=kind==='cry'?[8,60,353,322]:WALK_BOXES[frame],a=document.createElement('canvas');a.width=kind==='cry'?129:108;a.height=Math.round(a.width*(box[3]-box[1])/(box[2]-box[0]));
-    const c=a.getContext('2d');c.filter='hue-rotate('+[0,16,-12,38][id%4]+'deg)';c.drawImage(kind==='cry'?cryArt:walkArt,frame%4*362+box[0],Math.floor(frame/4)*362+box[1],box[2]-box[0],box[3]-box[1],0,0,a.width,a.height);sprites.set(key,a);return a;
-  }
-  function drawCyclePet(c,h,p,pose){
-    const crying=pose==='crying',frame=cycleFrame(pose,p.walkDistance,h.time,p.id),box=crying?[8,60,353,322]:WALK_BOXES[frame],width=crying?43:36,s=width/(box[2]-box[0]),height=(box[3]-box[1])*s;
-    c.drawImage(cyclePetSprite(crying?'cry':'walk',p.id,frame),-width/2,5-height,width,height);
-    if(!crying)return;
-    const look=h.pointer?{x:clamp((h.pointer.x-p.x)/70,-1,1),y:clamp((h.pointer.y-p.y)/100,-1,1)}:{x:0,y:0};
-    c.save();c.translate(-width/2,5-height);c.scale(s,s);
-    for(const [x,angle] of [[126,.22],[240,-.22]]){c.save();c.translate(x-box[0]+look.x*7,147-box[1]+look.y*5);c.rotate(angle);const iris=c.createRadialGradient(-5,-8,1,0,0,23);iris.addColorStop(0,'#4d4b37');iris.addColorStop(.4,'#18252b');iris.addColorStop(.8,'#071321');iris.addColorStop(1,'#42616a');ellipse(c,0,0,17,23,iris);ellipse(c,-5,-9,5,4,'#ffffff');ellipse(c,6,9,2,2,'#bdebf0');c.restore();}c.restore();
-  }
-  function drawMealPet(c,p){
-    const {kind,frame}=mealFrame(p.mealElapsed||0),box=(kind==='chew'?CHEW_BOXES:DIGEST_BOXES)[frame],key=kind+p.id+':'+frame;
-    if(!sprites.has(key)){const a=document.createElement('canvas');a.width=108;a.height=Math.round(108*(box[3]-box[1])/(box[2]-box[0]));const cc=a.getContext('2d');cc.filter='hue-rotate('+[0,16,-12,38][p.id%4]+'deg)';cc.drawImage(kind==='chew'?chewArt:digestArt,frame%4*362+box[0],Math.floor(frame/4)*362+box[1],box[2]-box[0],box[3]-box[1],0,0,a.width,a.height);sprites.set(key,a);}
-    const height=36*(box[3]-box[1])/(box[2]-box[0]);c.drawImage(sprites.get(key),-18,5-height,36,height);
-  }
   function drawPoop(c,x,y,size=1){c.save();c.translate(x,y);c.scale(size*1.8,size*1.8);ellipse(c,0,1.6,4.3,1.1,'#100c1766');ellipse(c,0,0,4,2,'#80573d');ellipse(c,-.3,-1.6,2.8,1.8,'#a37b50');ellipse(c,.5,-3,1.7,1.3,'#b89161');ellipse(c,-.2,-3.5,.7,.5,'#d0ac78');c.restore();}
-  function drawIllustratedPet(c,h,p,pose){
-    const frame=(pose==='idle'||pose==='seeking')&&!p.moving?0:creatureFrame(pose,h.time,p.id),box=CREATURE_BOXES[frame],s=36/(box[2]-box[0]),height=(box[3]-box[1])*s;
-    c.drawImage(illustratedPetSprite(p.id,frame),-18,5-height,36,height);
-    c.save();c.translate(-18,5-height);c.scale(s,s);
-    const look=pose==='crying'&&h.pointer?{x:clamp((h.pointer.x-p.x)*p.dir/70,-1,1),y:clamp((h.pointer.y-p.y)/100,-1,1)}:{x:.15,y:0};
-    for(let i=0;i<2;i++){
-      const [ex,ey]=CREATURE_EYES[frame][i],rx=i?11:20,ry=i?22:26;
-      c.save();c.translate(ex-box[0]+look.x*(i?4:7),ey-box[1]+look.y*6);c.rotate(i?-.36:.35);
-      // A shaded iris and pinpoint reflections sit on the atlas's dimensional eyeballs.
-      const iris=c.createRadialGradient(-rx*.3,-ry*.35,1,0,0,ry);iris.addColorStop(0,'#4d4b37');iris.addColorStop(.42,'#18252b');iris.addColorStop(.8,'#071321');iris.addColorStop(1,'#42616a');
-      ellipse(c,0,0,rx,ry,iris);ellipse(c,-rx*.28,-ry*.4,rx*.27,ry*.19,'#ffffff');ellipse(c,rx*.35,ry*.4,rx*.12,ry*.09,'#bdebf0');c.restore();
-    }
-    c.restore();
-  }
   function truckSprite(){
     const key='truck';if(sprites.has(key))return sprites.get(key);
     const a=document.createElement('canvas');a.width=150;a.height=99;const c=a.getContext('2d');c.scale(3,3);
@@ -272,9 +221,8 @@ const MeatHabitat = (() => {
     for(const p of h.pets){
       if(p.practiceVisit)continue;
       const pose=mood(h,p),frame=Math.floor(h.time*(pose==='eating'?10:6)+p.id)%4;
-      c.save();c.translate(p.x,p.y);c.scale(pose==='crying'?1:p.dir,1);
-      // Walking motion comes from the distance-driven atlas; idle breathing keeps feet planted.
-      if(!p.moving&&!['crying','eating','held','sleeping'].includes(pose)){c.translate(0,5);c.scale(1,1+Math.sin(h.time*2+p.id)*.009);c.translate(0,-5);}
+      c.save();c.translate(p.x,p.y);// Front-facing art keeps food in Paopao's right hand regardless of travel direction.
+      // The bottom anchor stays fixed; hop physics alone supplies travel and elevation.
       drawBlob(c,h,p,pose);
       if(pose==='held'||pose==='happy'){c.fillStyle='#ffb5d0';c.font='bold 9px system-ui';c.fillText('♥',-6,-28+Math.sin(h.time*5));}
       c.restore();
@@ -301,11 +249,11 @@ const MeatHabitat = (() => {
       const b=document.createElement('button');b.type='button';b.className='scavenger-handle';b.dataset.scavenger=id;b.setAttribute('aria-label','Play with Paopao '+(id+1)+'. Drag, or use arrow keys.');b.hidden=true;
       b.addEventListener('pointerdown',e=>{if(state.practiceMode||!(play()||h.pets[id]?.lofted)||!grab(h,id,e.pointerId))return;const wasAir=!!h.pets[id].fall||h.pets[id].y<632;e.preventDefault();e.stopPropagation();b.focus({preventScroll:true});b.setPointerCapture(e.pointerId);capture={el:b,id:e.pointerId,start:point(e),moved:false,wasAir};});
       b.addEventListener('lostpointercapture',()=>{if(h.drag&&h.drag.pet===id)finish();});
-      b.addEventListener('keydown',e=>{const p=h.pets.find(p=>p.id===id);if(state.practiceMode||!p||!(play()||p.lofted))return;const moves={ArrowLeft:[-7,0],ArrowRight:[7,0],ArrowUp:[0,-5],ArrowDown:[0,5]};if(moves[e.key]){e.preventDefault();if(p.lofted){p.x=laneX(p.x+moves[e.key][0]);p.y=clamp(p.y+moves[e.key][1],40,632);if(p.fall)p.fall.vy=0;p.playUntil=h.time+10;return;}const from=h.pets.map(p=>p.x);p.sleepUntil=0;p.nextActivity=h.time+12;if(moves[e.key][0])p.dir=Math.sign(moves[e.key][0]);startHop(p,p.x+moves[e.key][0]);p.y=632;p.playUntil=h.time+1;separate(h);for(const actor of h.pets)recordWalk(actor,Math.abs(actor.x-from[actor.id]));}else if(e.key===' '||e.key==='Enter'){e.preventDefault();p.playUntil=h.time+1;}});
+      b.addEventListener('keydown',e=>{const p=h.pets.find(p=>p.id===id);if(state.practiceMode||!p||!(play()||p.lofted))return;const moves={ArrowLeft:[-7,0],ArrowRight:[7,0],ArrowUp:[0,-5],ArrowDown:[0,5]};if(moves[e.key]){e.preventDefault();if(p.lofted){p.x=laneX(p.x+moves[e.key][0]);p.y=clamp(p.y+moves[e.key][1],40,632);if(p.fall)p.fall.vy=0;p.playUntil=h.time+10;return;}const from=h.pets.map(p=>p.x);p.sleepUntil=0;p.nextActivity=h.time+12;if(moves[e.key][0])p.dir=Math.sign(moves[e.key][0]);startHop(p,p.x+moves[e.key][0]);p.y=632;p.playUntil=h.time+1;separate(h);for(const actor of h.pets)recordWalk(actor,Math.abs(actor.x-from[actor.id]));}else if(e.key===' '||e.key==='Enter'){e.preventDefault();p.playUntil=h.time+1;p.reactAt=h.time;p.restUntil=Math.max(p.restUntil||0,h.time+.45);}});
       handles.append(b);
     }
     game.addEventListener('pointermove',e=>{h.pointer=point(e);if(h.drag&&h.drag.pointerId===e.pointerId){if(capture&&Math.hypot(h.pointer.x-capture.start.x,h.pointer.y-capture.start.y)>5)capture.moved=true;drag(h,h.pointer.x,h.pointer.y);e.preventDefault();e.stopPropagation();}},{capture:true,passive:false});
-    for(const type of ['pointerup','pointercancel'])game.addEventListener(type,e=>{if(h.drag&&h.drag.pointerId===e.pointerId){const p=h.pets.find(p=>p.id===h.drag.pet),tap=type==='pointerup'&&capture&&!capture.moved,groundTap=tap&&!capture.wasAir;if(tap&&p)p.sayUntil=h.time+1.6;finish();if(groundTap&&p){p.fall=null;p.lofted=false;p.y=632;p.hopFrame=0;}e.stopPropagation();}if(e.pointerType==='touch')h.pointer=null;},true);
+    for(const type of ['pointerup','pointercancel'])game.addEventListener(type,e=>{if(h.drag&&h.drag.pointerId===e.pointerId){const p=h.pets.find(p=>p.id===h.drag.pet),tap=type==='pointerup'&&capture&&!capture.moved,groundTap=tap&&!capture.wasAir;if(tap&&p)p.sayUntil=h.time+1.6;finish();if(groundTap&&p){p.reactAt=h.time;p.restUntil=Math.max(p.restUntil||0,h.time+.45);p.dragTilt=0;p.fall=null;p.lofted=false;p.y=632;p.hopFrame=0;p.hopPose=0;}e.stopPropagation();}if(e.pointerType==='touch')h.pointer=null;},true);
     game.addEventListener('pointerleave',()=>{if(!h.drag)h.pointer=null;});
     const suspend=()=>{last=0;h.pointer=null;finish();};window.addEventListener('blur',suspend);document.addEventListener('visibilitychange',suspend);
     const updateHandles=()=>{
@@ -320,8 +268,8 @@ const MeatHabitat = (() => {
       }
       requestAnimationFrame(frame);
     }
-    loadBlobArt();loadLoopArt();loadTruckArt();sync(h,state.lives,state.liteMode);requestAnimationFrame(frame);
+    if(typeof PaopaoArt!=='undefined'){artStatus='loading';PaopaoArt.load().then(()=>{artStatus=cycleStatus=feedStatus='ready';}).catch(()=>{artStatus='fallback';});}loadTruckArt();sync(h,state.lives,state.liteMode);requestAnimationFrame(frame);
     return {get model(){return h;},reset(){finish();h=makeState();last=0;sync(h,state.lives,state.liteMode);updateHandles();},emit(obj){return emit(h,obj,state.liteMode);},sync(){sync(h,state.lives,state.liteMode);updateHandles();},cancel:finish};
   }
-  return {LIMITS,makeState,sync,emit,tick,grab,drag,release,mood,render,attach,creatureFrame,cycleFrame,mealFrame,loopFrame,sleepBlend,get artStatus(){return artStatus;},get truckArtStatus(){return truckArtStatus;},get cycleStatus(){return cycleStatus;},get feedStatus(){return feedStatus;}};
+  return {LIMITS,makeState,sync,emit,tick,grab,drag,release,mood,render,attach,creatureFrame,cycleFrame,mealFrame,loopFrame,sleepBlend,eatingPose,hopProfile,performancePose,get artStatus(){return artStatus;},get truckArtStatus(){return truckArtStatus;},get cycleStatus(){return cycleStatus;},get feedStatus(){return feedStatus;}};
 })();

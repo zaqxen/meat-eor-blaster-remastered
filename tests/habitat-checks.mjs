@@ -10,9 +10,9 @@ h=H.makeState();H.sync(h);h.pets.forEach(p=>p.nextActivity=Infinity);h.scraps=[f
 const before=h.time;H.tick(h,20,{visible:false});check(h.time===before,'No hidden-time accumulation');
 console.log('PASS '+checks+' blob checks');
 
-for(const [kind,count,fps] of [['fountain',12,10],['sleep',8,2.5],['bounce',18,18]]){assert.equal(new Set(Array.from({length:count},(_,i)=>H.loopFrame(kind,(i+.2)/fps))).size,count);assert.equal(H.loopFrame(kind,count/fps),0);}console.log('PASS: 12 fountain, 8 sleep and 18 bounce frames, all looping');
+for(const [kind,count,fps] of [['fountain',12,12],['sleep',8,2.5],['bounce',12,16]]){assert.equal(new Set(Array.from({length:count},(_,i)=>H.loopFrame(kind,(i+.2)/fps))).size,count);assert.equal(H.loopFrame(kind,count/fps),0);}console.log('PASS: 12 fountain, 8 sleep and 12 bounce frames, all looping');
 
-h=H.makeState();H.sync(h,1);h.scraps=[food(99,250)];let grounded=0,air=0,landed=0;for(let i=0;i<250;i++){const p=h.pets[0],x=p.x,wasAir=p.airY||0;H.tick(h,.01,{lives:1});if(!wasAir&&!p.airY){assert.equal(p.x,x,'No sliding while on the ground');grounded++;}else if(p.x!==x)air++;if(p.hopFrame>=10){assert.equal(p.airY,0,'Landing frames stay grounded');landed++;}}assert(grounded&&air&&landed);console.log('PASS: takeoff and landing stay fixed; only airborne phases translate');
+h=H.makeState();H.sync(h,1);h.scraps=[food(99,250)];let grounded=0,air=0,landed=0;for(let i=0;i<250;i++){const p=h.pets[0],x=p.x,wasAir=p.airY||0;H.tick(h,.01,{lives:1});if(!wasAir&&!p.airY){assert.equal(p.x,x,'No sliding while on the ground');grounded++;}else if(p.x!==x)air++;if(p.hopFrame>=9){assert.equal(p.airY,0,'Landing frames stay grounded');landed++;}}assert(grounded&&air&&landed);console.log('PASS: takeoff and landing stay fixed; only airborne phases translate');
 h=H.makeState();H.sync(h,1);h.pets[0].hunger=100;const still=h.pets[0].x;step(h,2);assert.equal(h.pets[0].x,still);assert(!h.pets[0].hop);console.log('PASS: crying Paopao stays stationary');
 
 for(let i=0;i<8;i++){const before=H.sleepBlend((i+1)/2.5-1e-5),after=H.sleepBlend((i+1)/2.5+1e-5);assert.equal(before.next,after.frame);assert(before.mix>.99999&&after.mix<.00001);}console.log('PASS: eight-frame sleep blends continuously, including last-to-first seam');

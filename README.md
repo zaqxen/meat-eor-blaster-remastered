@@ -67,7 +67,7 @@ A modern 2.5D, low-spec-first remaster of [Meat-eor Blaster V1](https://github.c
 - The logical 360 × 54 HUD size, control hit areas, compact number formatting and gameplay behavior are unchanged. Existing menu panels and controls use matching colors; Hard Mode retains an amber treatment and active Workshop cards retain their yellow border.
 - Verified that all JavaScript outside HUD painting and all existing control markup are unchanged. All 444 source checks and the upgrade/flight checks pass. Local browser checks passed: 87 responsive HUD checks at 320/360/430px, 123 control/flight checks and 257 Workshop checks. Large values and Hard Mode were included. Physical-device performance remains unmeasured. This is a visual update only.
 
-Sleeping Paopao now lies flat face down on its belly, using eight prone poses in `blob-sleep-prone.webp`. Sleep poses now blend continuously over a slower 3.2-second breathing loop, including the last-to-first seam. A premultiplied-alpha blend avoids transparent flashing; the extra idle-breath scaling is disabled during sleep. The nap duration remains twenty seconds.
+Sleeping Paopao lies flat face-up with one closed eye and a C-shaped snoring mouth, using eight poses in `paopao-sleep.webp`. Sleep poses now blend continuously over a slower 3.2-second breathing loop, including the last-to-first seam. A premultiplied-alpha blend avoids transparent flashing; the extra idle-breath scaling is disabled during sleep. The nap duration remains twenty seconds.
 
 ## Full-screen Paopao play
 
@@ -83,19 +83,15 @@ The ground crew is called **Paopao**. Hop poses now follow a physical takeoff/fl
 
 ## Fountain crying, sleep and bounce loops
 
-Current presentation: twelve fountain-cry frames with a wide wailing mouth, eight sleeping frames and eighteen body-bounce movement frames. Hands have small thumbs. The existing eating sequence is retained. Food chunks and poop are 1.8× larger. A foreground launcher pass keeps the ground crew behind the launcher during Pause as well as active gameplay. The new transparent atlases are `blob-fountain.webp` (4×3), `blob-sleep.webp` (4×2) and `blob-bounce.webp` (6×3); all are cached offline.
-
-## Footless bouncing update
-
-The latest creatures are smooth, unspotted, footless blobs using `scavenger-blobs.webp` (1261 × 1247, 4 × 4 poses). They rest on one bottom baseline, overlap and pass each other, and bounce faster toward distant food. Idle choices include random jumps and full twenty-second naps; grabbing wakes them. Eating begins with lifting and shoving food into the mouth, then chewing, swallowing and poop. Food, poop and truck cleanup are retained. Older walking/spacing notes below describe the previous version. Current checks cover bottom placement, overlap, naps, jumps, faster chases, meals and cleanup.
+The current approved set uses twelve fountain-cry, twelve bounce and twelve eating frames, plus eight face-up sleeping frames. Paopao has no ears, feet, tail or back spots. All actions share the #A5A444 body palette and cute glossy eyes. Exact atlas cells and pivots are defined in `paopao-art.json`; details appear under Paopao artwork, motion and palette below.
 
 ## Scavenger ground crew and fast cleanup
 
-- Cute shaded frog-like scavengers replace the growing plants. Their population reflects remaining lives: four normally, two at low life, one at critical life; Lite Mode caps the crew at two. The launcher stays clear, and creatures maintain at least 46 logical pixels of horizontal separation so front-facing characters cannot overlap.
+- Cute Paopao replace the growing plants. Their population reflects remaining lives: four normally, two at low life, one at critical life; Lite Mode caps the crew at two. Grounded Paopao may overlap and pass one another while hopping.
 - Confirmed meat-eor destruction drops edible scraps. Bombs and UFOs never become food. Ground scraps rot after eight visible seconds; fresh food remains for the creatures. The habitat changes no rewards, damage, difficulty, credits, lives, upgrade prices or signed-save schema.
-- Walking uses a 12-frame sprite cycle driven by actual horizontal travel: one cycle per 24 logical pixels. Faster movement advances the gait faster, turns preserve the step phase, and stopping holds the current walking pose. Being carried does not advance footsteps. Idle breathing scales around the feet rather than lifting the whole body.
-- A meal lasts 3.6 seconds: two cycles of twelve chewing poses, then twelve swallowing/relief poses. Hunger resets at the swallow, and a small cartoon poop appears afterward. Picking up an eating creature suspends its meal; releasing it resumes the same meal without duplicate food or poop.
-- Creatures ask for food after 45 visible run seconds without a meal. At 90 seconds they stop walking and face forward, using twelve crying frames with outward tears and live pointer-following pupils. Fresh food ends the crying and starts food-seeking. Hunger does not accumulate while the page is hidden or closed, or on title/end screens.
+- Twelve bounce poses follow physical anticipation, airborne travel and landing. Horizontal movement happens only in the air. Hands remain raised during descent; landed poses stay on the fixed bottom baseline.
+- A meal lasts 3.6 seconds: twelve approved poses show the right-hand bite, alternating cheek munches, swallow and huge belly. Hunger resets at the swallow, and a small cartoon poop appears afterward. Picking up an eating creature suspends its meal; releasing it resumes the same meal without duplicate food or poop.
+- Creatures ask for food after 45 visible run seconds without a meal. At 90 seconds they stop hopping and face forward, using twelve fountain-tear frames with a high open mouth hiding their eyes. Fresh food ends the crying and starts food-seeking. Hunger does not accumulate while the page is hidden or closed, or on title/end screens.
 - Garbage trucks collect both rotten scraps and poop. A tiny brush and a 0.2-second curved pickup show waste being scooped into the bin. Heavy buildup dispatches two trucks from opposite sides with separate assignments. A cleanup pass finishes in about two seconds. The big all-clean smile requires no fresh scraps, rotten scraps, poop or pending pickup animation on the ground.
 - The habitat has its own visible-time animation clock and keeps moving during Pause while combat positions, rockets, spawning and level timers remain frozen. The Pause panel leaves the bottom habitat visible for pointer dragging and keyboard play. Capture is canceled on release, cancellation, focus loss, resume or leaving the Pause panel. Scenery/crosshair animation settings remain separate; Lite Mode reduces habitat detail and population.
 - Work is bounded to four creatures, eight food scraps, four poop piles, two trucks and twelve short pickup flecks. New food is skipped at capacity, existing food rots and is collected, and a creature can defer its poop until a waste slot is free. Cosmetic movement does not consume gameplay randomness. Habitat state is reset for a new/saved run and is not added to signed checkpoints.
@@ -103,25 +99,24 @@ The latest creatures are smooth, unspotted, footless blobs using `scavenger-blob
 
 ### Transparent habitat artwork
 
-The original generated artwork is installed at the repository root. `habitat.js` uses fixed cell grids and foot anchors; cached poses are rendered at up to 3× resolution. Files preserve the generated PNG dimensions and alpha exactly.
+The active transparent habitat artwork is installed at the repository root. Exact frame rectangles preserve uneven generated cell dimensions and grounded alignment.
 
 | File | Dimensions | Grid / frames |
 | --- | --- | --- |
-| `scavenger-creatures.webp` | 1269 × 1240 | 4 × 4, sixteen base/expression poses |
-| `scavenger-walk.webp` | 1448 × 1086 | 4 × 3, twelve walking frames |
-| `scavenger-cry.webp` | 1448 × 1086 | 4 × 3, twelve front-facing crying frames |
-| `scavenger-chew.webp` | 1448 × 1086 | 4 × 3, twelve chewing frames |
-| `scavenger-digest.webp` | 1448 × 1086 | 4 × 3, twelve swallow/relief frames |
+| `paopao-bounce.webp` | 1448 × 1086 | 4 × 3, twelve bounce poses |
+| `paopao-eating.webp` | 1448 × 1086 | 4 × 3, twelve meal poses |
+| `paopao-fountain-cry.webp` | 1448 × 1086 | 4 × 3, twelve crying poses |
+| `paopao-sleep.webp` | 1774 × 887 | 4 × 2, eight snoring poses |
 | `cleanup-trucks.webp` | 1254 × 1254 | 2 × 2, driving and all-clean faces |
 
-All six WebP atlases total approximately 2.62 MB. The versioned service worker caches the habitat code and every atlas. Procedural creature/truck art remains a loading/error fallback; loss of Canvas does not stop the existing gameplay fallback.
+The four new Paopao sheets total about 2.75 MB. The versioned service worker caches code, metadata and artwork. Previous artwork is retained in the repository but no longer loaded by the character renderer. A simple cute-eyed fallback keeps Paopao visible if artwork fails to load.
 
 ### Habitat validation
 
 - `node tests/source-checks.mjs`: 444 checks pass.
 - `node tests/upgrade-checks.mjs` and `node tests/enemy-flight-checks.mjs`: pass.
 - `node tests/habitat-checks.mjs`: 12 current blob checks pass; older coverage included meals, swallow-before-poop, rot, fast cleanup, honest smiles, two-truck assignments, hidden time, separation, dragging, 12-frame reachability and gait measured against ground travel at different speeds.
-- `node tests/habitat-offline-checks.mjs`: all seven habitat code/art assets install and serve byte-identical cached responses with the network unavailable; activation preserves unrelated cache data.
+- `node tests/habitat-offline-checks.mjs`: all current habitat, practice and screen-punch assets install and serve byte-identical cached responses with the network unavailable; activation preserves unrelated cache data.
 - Local browser: 112 habitat checks, 35 checks at 320/360/430px and the existing 257 Workshop checks pass. Actual normal rockets, unlocked targets, spawning and level time stayed frozen during Pause while the habitat clock advanced. All twelve walking, crying, chewing and swallow/relief frames rendered distinctly; stopping retained its walking sprite. Mouse dragging and keyboard play were observed.
 - All six files were verified as real transparent WebP with original dimensions and exact alpha preservation. Physical-phone touch behavior, device performance and a hosted offline session remain unverified. The in-app browser does not support touch-event emulation.
 
@@ -448,3 +443,13 @@ The upper-left gear on the intro, level-clear, pause and Workshop cards opens th
 The intro keeps the play/continue actions. Its introductory text, Help & Instructions, Encyclopedia and About live in Settings → Info. Saved-run deletion is in Settings when no run is active.
 
 Selecting a different difficulty while a run is active or saved asks for confirmation. Cancel preserves progress and the save. Confirm abandons the old run; an active run restarts at Level 1 with five lives, zero credits/score and starter upgrades, effects and trails. A saved-only run is cleared and the new difficulty is selected for the next start. Graphics preferences and lifetime Encyclopedia discoveries remain intact.
+
+## Paopao artwork, motion and palette
+
+The approved transparent WebP sheets are integrated: 12 bounce frames, 12 eating frames, 12 fountain-cry frames and eight face-up sleeping frames. `paopao-art.json` supplies exact cell rectangles and grounded pivots; a fixed scale preserves body squash, cheek bulges and the huge swallowed-food belly. Adjacent poses blend smoothly without dark double edges.
+
+Paopao's shared body color is **#A5A444**. `paopao-art.js` normalizes olive skin once when each sheet loads, including the extreme close-up face, incoming fist and silly tongue/squint sheets. Cream bellies, glossy cute eyes, outlines, mouth and tears retain their colors. Individuals no longer receive hue shifts; the fallback uses the same body color.
+
+Four hop rhythms vary anticipation, flight, landing and rest. Distant food produces faster, higher hops. Only airborne frames translate; raised hands stay beside the head during descent, and grounded, crying and sleeping Paopao remain still. Paused taps say “pao pao”; dragging tilts the body and releasing produces three happy rebounds. Cosmetic activity continues in every pause state.
+
+Eating keeps food in Paopao's right hand even when traveling left: hold, open, bite, close, alternate bulging cheeks, swallow and huge belly. The existing 3-second swallow and 3.6-second meal/poop timing remain intact. Sleeping cycles inhale, big C-shaped snore, exhale and inhale, lying face-up with one closed eye and a rounded breathing belly. Fountain crying raises the mouth over both eyes with tears on both sides. All new files are cached for offline play. Combat, rewards, upgrades, practice retaliation and cleanup timing are unchanged.
