@@ -590,6 +590,10 @@
           "pivot": [
             191.0,
             339
+          ],
+          "feedingPivot": [
+            190.5,
+            339
           ]
         },
         {
@@ -613,6 +617,10 @@
           ],
           "pivot": [
             184.5,
+            339
+          ],
+          "feedingPivot": [
+            182.5,
             339
           ]
         },
@@ -638,6 +646,10 @@
           "pivot": [
             174.5,
             304
+          ],
+          "feedingPivot": [
+            177.5,
+            304
           ]
         },
         {
@@ -660,6 +672,10 @@
             263
           ],
           "pivot": [
+            172.5,
+            336
+          ],
+          "feedingPivot": [
             172.5,
             336
           ]
@@ -686,6 +702,10 @@
           "pivot": [
             191.0,
             298
+          ],
+          "feedingPivot": [
+            186.5,
+            298
           ]
         },
         {
@@ -709,6 +729,10 @@
           ],
           "pivot": [
             184.0,
+            301
+          ],
+          "feedingPivot": [
+            177.0,
             301
           ]
         },
@@ -734,6 +758,10 @@
           "pivot": [
             176.5,
             302
+          ],
+          "feedingPivot": [
+            176.0,
+            302
           ]
         },
         {
@@ -757,6 +785,10 @@
           ],
           "pivot": [
             168.0,
+            297
+          ],
+          "feedingPivot": [
+            171.0,
             297
           ]
         },
@@ -782,6 +814,10 @@
           "pivot": [
             188.0,
             304
+          ],
+          "feedingPivot": [
+            193.0,
+            304
           ]
         },
         {
@@ -805,6 +841,10 @@
           ],
           "pivot": [
             180.5,
+            305
+          ],
+          "feedingPivot": [
+            179.5,
             305
           ]
         },
@@ -830,6 +870,10 @@
           "pivot": [
             174.0,
             309
+          ],
+          "feedingPivot": [
+            174.0,
+            309
           ]
         },
         {
@@ -853,6 +897,10 @@
           ],
           "pivot": [
             169.5,
+            308
+          ],
+          "feedingPivot": [
+            171.0,
             308
           ]
         }
@@ -897,7 +945,8 @@
           10,
           11
         ]
-      }
+      },
+      "alignment": "Lower cream belly center keeps the torso grounded while cheeks bulge independently."
     },
     {
       "name": "paopao-fountain-cry",

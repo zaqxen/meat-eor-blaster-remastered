@@ -22,10 +22,10 @@ const PaopaoArt=(()=>{
     // A fixed scale preserves anticipation squash, mouth stretch and the swollen belly.
     if(!blend){blend=document.createElement('canvas');blend.width=384;blend.height=384;}
     const b=blend.getContext('2d');b.setTransform(1,0,0,1,0,0);b.clearRect(0,0,384,384);b.setTransform(4,0,0,4,192,288);b.globalCompositeOperation='lighter';
-    const a=Math.floor(pose),fraction=pose-a,next=s.loop?(a+1)%s.count:Math.min(s.count-1,a+1);
+    const a=typeof pose==='number'?Math.floor(pose):pose.frame,fraction=typeof pose==='number'?pose-a:pose.mix,next=typeof pose==='number'?(s.loop?(a+1)%s.count:Math.min(s.count-1,a+1)):pose.next;
     for(const [index,weight] of [[a%s.count,1-fraction],[next,fraction]]){
       if(!weight)continue;const f=s.frames[index],[x,y,w,h]=f.rect;b.globalAlpha=weight;
-      b.drawImage(s.image,x,y,w,h,-f.pivot[0]*scale,5-f.pivot[1]*scale,w*scale,h*scale);
+      b.drawImage(s.image,x,y,w,h,-(f.feedingPivot||f.pivot)[0]*scale,5-f.pivot[1]*scale,w*scale,h*scale);
     }
     b.globalAlpha=1;b.globalCompositeOperation='source-over';c.drawImage(blend,-48,-72,96,96);return true;
   }
