@@ -19,6 +19,14 @@ const PaopaoArt=(()=>{
   function draw(c,kind,pose){
     const s=sheets[kind];if(!s)return false;
     const ref=s.frames[0].bodyBounds,scale=kind==='sleep'?44/ref[2]:kind==='fountain-cry'?36/ref[2]:36/ref[3];
+    // Eating must paint exactly one opaque cel; crossfading mouths creates visible leftovers.
+    if(kind==='eating'){
+      const index=typeof pose==='number'?Math.round(pose):pose.mix>=.5?pose.next:pose.frame;
+      const f=s.frames[Math.max(0,Math.min(s.count-1,index))],[x,y,w,h]=f.rect;
+      c.save();c.globalCompositeOperation='source-over';
+      c.drawImage(s.image,x,y,w,h,-(f.feedingPivot||f.pivot)[0]*scale,5-f.pivot[1]*scale,w*scale,h*scale);
+      c.restore();return true;
+    }
     // A fixed scale preserves anticipation squash, mouth stretch and the swollen belly.
     if(!blend){blend=document.createElement('canvas');blend.width=384;blend.height=384;}
     const b=blend.getContext('2d');b.setTransform(1,0,0,1,0,0);b.clearRect(0,0,384,384);b.setTransform(4,0,0,4,192,288);b.globalCompositeOperation='lighter';

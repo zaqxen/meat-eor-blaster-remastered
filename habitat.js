@@ -159,17 +159,15 @@ const MeatHabitat = (() => {
   }
   function sleepBlend(time){const phase=time*2.5,frame=Math.floor(phase)%8,t=phase-Math.floor(phase);return {frame,next:(frame+1)%8,mix:t*t*(3-2*t)};}
   function loopFrame(kind,time){return Math.floor(time*(kind==='sleep'?2.5:kind==='fountain'?12:16))%(kind==='sleep'?8:12);}
-  // Hold readable poses, then blend directly to the next one in 55ms.
-  // Explicit frame pairs avoid scrubbing through unrelated poses on a reverse munch.
+  // Eating uses clean held cels: mixing different mouth silhouettes leaves ghost outlines.
   const EATING_KEYS=[[0,0],[.14,1],[.28,2],[.42,3]];
   const MUNCH=[4,5,6,7,8,7,6,5];
   for(let i=0;i<21;i++)EATING_KEYS.push([.56+i*.11,MUNCH[i%MUNCH.length]]);
   EATING_KEYS.push([2.88,9],[3.04,10],[3.2,11]);
   function eatingPose(time){
     let i=0;while(i+1<EATING_KEYS.length&&time>=EATING_KEYS[i+1][0])i++;
-    const [at,frame]=EATING_KEYS[i],previous=EATING_KEYS[Math.max(0,i-1)][1];
-    const u=clamp((time-at)/.055,0,1),mix=u*u*(3-2*u);
-    return mix<1?{frame:previous,next:frame,mix}:{frame,next:frame,mix:0};
+    const frame=EATING_KEYS[i][1];
+    return {frame,next:frame,mix:0};
   }
   function drawBlob(c,h,p,pose){
     const airborne=!['sleeping','crying','eating','held'].includes(pose),acting=performancePose(h,p,pose);
